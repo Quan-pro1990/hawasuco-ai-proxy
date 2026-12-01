@@ -14,7 +14,8 @@
     để có đúng 2 bảng của phụ lục – bảng quản lý, chuyên môn, nghiệp vụ thừa hành, phục vụ (C01–C03, D01–D06) và bảng công nhân,
     nhân viên trực tiếp (A01–A03); mức tiền đúng phụ lục, dùng cho mức lương và lương đóng BH, nâng bậc 3 năm. Dữ liệu mới có sẵn 2 bảng này.
   - Sau đó bấm **Chuyển xếp lương nhân viên theo quy chế…** (xem [Xếp lương, nâng bậc](#huongdan?p=xep-luong-nang-bac)).
-- **Sản phẩm (lương SP)**: tên, đơn vị tính, đơn giá (vd hoá đơn ghi thu 1.200 đ/HĐ).
+- **Sản phẩm (lương SP)**: tên, đơn vị tính, đơn giá ban đầu (vd hoá đơn ghi thu 1.200 đ/HĐ). Đơn giá thay đổi từ một kỳ: **Mức lương theo kỳ**.
+  Số lượng hằng tháng nhập ở **Bảng chấm công → Sản phẩm (ghi TLK)**.
 - **Phụ cấp**: cơm trưa (mức chung 50.000 đ/ngày), phụ cấp khác; cách tính theo ngày / theo công / cố định; chịu thuế, đóng BH.
 - **Ký hiệu chấm công**: ký hiệu, ý nghĩa, số công đi làm / hưởng lương, nhóm (đi làm, phép, BHXH, không lương…).
 - **Ngày lễ, Tết**: bấm **Tạo tự động** cho từng năm (có lịch âm), thêm / xoá ngày nghỉ hoán đổi theo thông báo của Chính phủ.

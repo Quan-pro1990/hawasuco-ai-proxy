@@ -473,9 +473,32 @@
   function thang(db, y, m, taoMoi) {
     var k = khoaKy(y, m);
     var t = db.thang[k];
-    if (!t && taoMoi) t = db.thang[k] = { cc: {}, ot: {}, muon: {}, vr: {}, dc: {}, khoa: false, chot: null };
-    if (t) { ['cc', 'ot', 'muon', 'vr', 'dc'].forEach(function (f) { if (!t[f]) t[f] = {}; }); }
-    return t || { cc: {}, ot: {}, muon: {}, vr: {}, dc: {}, khoa: false, chot: null, rong: true };
+    if (!t && taoMoi) t = db.thang[k] = { cc: {}, ot: {}, muon: {}, vr: {}, sp: {}, dc: {}, khoa: false, chot: null };
+    if (t) { ['cc', 'ot', 'muon', 'vr', 'sp', 'dc'].forEach(function (f) { if (!t[f]) t[f] = {}; }); }
+    return t || { cc: {}, ot: {}, muon: {}, vr: {}, sp: {}, dc: {}, khoa: false, chot: null, rong: true };
+  }
+
+  /* ----- Sản lượng sản phẩm theo kỳ (Bảng chấm công → Sản phẩm, theo mẫu "Bảng tổng hợp số lượng sản phẩm ghi TLK tiền nước"):
+     T.sp[nvId] = { 'HD.f': tổng phải ghi kỳ này, 'HD.g': đã ghi được, 'HD.e': còn lại kỳ trước chưa trả lương (nhập tay), 'HD.gc': ghi chú } */
+  function kyTruoc(y, m) { return m === 1 ? { y: y - 1, m: 12 } : { y: y, m: m - 1 }; }
+  function soSL(v) { return v == null || v === '' ? null : +v || 0; }
+  /** Sản lượng 1 sản phẩm của 1 người trong kỳ lương:
+      c, d, e – kỳ trước: tổng phải ghi, đã trả lương, còn lại chưa trả lương (= c − d, tự chuyển sang; hoặc nhập tay)
+      f, g, h – kỳ này: tổng phải ghi, đã ghi được, còn lại chưa trả lương (= f − g, chuyển sang kỳ sau)
+      i = e + g: tổng số được trả lương kỳ này */
+  function sanLuongSP(db, y, m, nvId, ma) {
+    var Tn = db.thang[khoaKy(y, m)], kt = kyTruoc(y, m), Tp = db.thang[khoaKy(kt.y, kt.m)];
+    var o = (Tn && Tn.sp && Tn.sp[nvId]) || {}, p = (Tp && Tp.sp && Tp.sp[nvId]) || {};
+    var c = soSL(p[ma + '.f']), d = soSL(p[ma + '.g']), eTay = soSL(o[ma + '.e']);
+    var e = eTay != null ? eTay : c != null || d != null ? Math.max(0, (c || 0) - (d || 0)) : 0;
+    var f = soSL(o[ma + '.f']), g = soSL(o[ma + '.g']);
+    var h = f != null || g != null ? (f || 0) - (g || 0) : null;
+    return { c: c, d: d, e: e, eTay: eTay != null, f: f, g: g, h: h, i: e + (g || 0), gc: o[ma + '.gc'] || '', co: eTay != null || f != null || g != null || e > 0 };
+  }
+  /** Đơn giá sản phẩm áp dụng tại kỳ (Mức lương theo kỳ; chưa điều chỉnh thì theo danh mục Sản phẩm) */
+  function donGiaSPKy(db, sp, ky) {
+    var v = traCuuDot(db, ky, function (d) { var x = d.sanPham && d.sanPham[sp.ma]; return x != null && x !== '' ? +x || 0 : undefined; });
+    return v !== undefined ? v : +sp.donGia || 0;
   }
   /** Giá trị 1 ô của nhân viên tại 1 ngày thật. kho: cc | ot (số giờ hoặc khung giờ, xem gioOT) | muon | vr */
   function oNgay(db, kho, nvId, y, m, d) {
@@ -857,6 +880,7 @@
     var kq = { luongCoSo: luongCoSoKy(db, ky), mienThueAnCa: mienThueAnCaKy(db, ky), phuCap: {}, bang: {},
       tamUng: { macDinh: +tu.macDinh || 0, theoChucVu: (tu.theoChucVu || []).map(function (x) { return { chucVu: x.chucVu, muc: +x.muc || 0 }; }) } };
     (db.phuCap || []).forEach(function (pc) { var m = mucChungPC(db, pc, ky); if (m || pc.mucChung) kq.phuCap[pc.ma] = m; });
+    kq.sanPham = {}; (db.sanPham || []).forEach(function (sp) { kq.sanPham[sp.ma] = donGiaSPKy(db, sp, ky); });
     (db.thangLuong || []).forEach(function (b) {
       var x = { mucCoSo: '', ngach: {} };
       var mcs = traCuuDot(db, ky, function (d) { var y = d.bang && d.bang[b.ma]; return y && +y.mucCoSo > 0 ? +y.mucCoSo : undefined; });
@@ -1172,18 +1196,21 @@
     var maSP = nv.maSP || (dsSP[0] && dsSP[0].ma) || '';
     var slMap = Object.assign({}, dc.sp || {});
     if (+dc.slSP && !slMap[maSP]) slMap[maSP] = +dc.slSP; // dữ liệu cũ
+    // số lượng ở Bảng chấm công → Sản phẩm (còn lại kỳ trước + đã ghi được kỳ này) ưu tiên hơn số nhập tay ở bảng lương
+    var spBang = {};
+    dsSP.forEach(function (sp) { var s = sanLuongSP(db, y, m, nv.id, sp.ma); if (s.co) { slMap[sp.ma] = s.i; spBang[sp.ma] = 1; } });
     var spChiTiet = [], luongSP = 0;
     dsSP.forEach(function (sp) {
       var sl = +slMap[sp.ma] || 0;
       if (!sl) return;
-      var dg = sp.ma === maSP && +nv.donGiaSP > 0 ? +nv.donGiaSP : (+sp.donGia || 0);
+      var dg = sp.ma === maSP && +nv.donGiaSP > 0 ? +nv.donGiaSP : donGiaSPKy(db, sp, kyTinh);
       var tien = r0(sl * dg);
       spChiTiet.push({ ma: sp.ma, ten: sp.ten, dvt: sp.dvt || '', sl: sl, donGia: dg, tien: tien });
       luongSP += tien;
     });
     var slSP = +slMap[maSP] || 0;
     var spChinh = dsSP.filter(function (x) { return x.ma === maSP; })[0];
-    var donGiaSP = +nv.donGiaSP > 0 ? +nv.donGiaSP : (spChinh ? +spChinh.donGia || 0 : 0);
+    var donGiaSP = +nv.donGiaSP > 0 ? +nv.donGiaSP : (spChinh ? donGiaSPKy(db, spChinh, kyTinh) : 0);
 
     // Làm thêm giờ: phần 100% chịu thuế, phần chênh lệch được miễn thuế
     var hs = cd.heSoOT || {}, hsd = heSoOTDem(cd);
@@ -1292,7 +1319,7 @@
       hinhThuc: hinhThuc, cachTinhThue: cachThue, tiLeHuong: Math.round(tl * 10000) / 100, thuViec: tvKy,
       cong: c, congChuan: c.congChuan,
       luongCB: cb, luongNgay: r0(luongNgay), luongGio: r0(luongGio),
-      maSP: maSP, slSP: slSP, donGiaSP: donGiaSP, luongSP: luongSP, spChiTiet: spChiTiet, congTinh: congTinh,
+      maSP: maSP, slSP: slSP, donGiaSP: donGiaSP, luongSP: luongSP, spChiTiet: spChiTiet, spBang: spBang, congTinh: congTinh,
       loaiLD: nv.loaiLD || '',
       luongTG: luongTG, luongNgung: luongNgung, luongCong: luongCong,
       tienOT: tienOT, otMienThue: otMienThue,
@@ -1504,7 +1531,7 @@
     phut: phut, hhmm: hhmm, congNgay: congNgay,
     taoNgayLe: taoNgayLe, bangNgayLe: bangNgayLe, bangLoaiLe: bangLoaiLe, loaiNgayLe: loaiNgayLe, heSoCongNgay: heSoCongNgay, heSoLeNgay: heSoLeNgay, heSoLeMacDinh: heSoLeMacDinh, bangHeSoLe: bangHeSoLe, loaiNgay: loaiNgay, congChuan: congChuan, nghiTuanNV: nghiTuanNV,
     ngayDauKy: ngayDauKy, ngayKy: ngayKy, batDauKy: batDauKy, ketThucKy: ketThucKy, kyCuaNgay: kyCuaNgay, oNgay: oNgay,
-    thang: thang, nvTrongKy: nvTrongKy, nvLamNgay: nvLamNgay, dsNhanVienKy: dsNhanVienKy, tenPhongBan: tenPhongBan,
+    thang: thang, kyTruoc: kyTruoc, sanLuongSP: sanLuongSP, donGiaSPKy: donGiaSPKy, nvTrongKy: nvTrongKy, nvLamNgay: nvLamNgay, dsNhanVienKy: dsNhanVienKy, tenPhongBan: tenPhongBan,
     bangKyHieu: bangKyHieu, tongHopCong: tongHopCong,
     thueLuyTien: thueLuyTien, tinhLuongNV: tinhLuongNV, tinhBangLuong: tinhBangLuong, congTong: cong,
     chotThang: chotThang, moKhoaThang: moKhoaThang,

@@ -8,7 +8,7 @@
   var App = window.App, TL = window.TL, h = App.h;
   var MC = App.mayChu = { bat: false, phienBan: 0, nguoi: '', capNhat: '', toi: null, canLuu: false, dangLuu: false, loi: '', luuLuc: null };
   var hen = null, henHoi = null;
-  var KHO_CONG = ['cc', 'ot', 'muon', 'vr'];
+  var KHO_CONG = ['cc', 'ot', 'muon', 'vr', 'sp'];   // sp: sản lượng sản phẩm theo kỳ (ô "HD.f", "HD.g"…)
   var VAI_TRO = { quan_tri: 'Quản trị', nhap_lieu: 'Cấp công ty', cham_cong: 'Cấp phòng / đội' };
 
   /* ---------------- phân quyền ----------------

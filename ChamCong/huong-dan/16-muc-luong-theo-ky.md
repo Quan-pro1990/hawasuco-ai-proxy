@@ -2,11 +2,12 @@
 <!-- trang: mucluong | nhom: Thiết lập -->
 
 **Dùng để:** khai báo các mức thay đổi **từ một tháng**: giá trị bậc lương, lương cơ sở, tiền cơm, mức miễn thuế tiền ăn giữa ca,
-tạm ứng kỳ I theo chức vụ. Kỳ trước giữ mức cũ, kỳ từ tháng áp dụng trở đi dùng mức mới.
+**đơn giá sản phẩm** (vd hoá đơn ghi thu đ/HĐ), tạm ứng kỳ I theo chức vụ. Kỳ trước giữ mức cũ, kỳ từ tháng áp dụng trở đi dùng mức mới.
 
 ## Cách làm khi có thay đổi
 1. Bấm **Mức mới áp dụng từ tháng…** → chọn kỳ lương bắt đầu áp dụng, số quyết định.
-2. Có thể **tăng đồng loạt %** các bậc, đổi lương cơ sở, tiền cơm ngay trong hộp → lưu.
+2. Có thể **tăng đồng loạt %** các bậc, đổi lương cơ sở, tiền cơm, **đơn giá sản phẩm** ngay trong hộp → lưu.
+   Vd đơn giá hoá đơn ghi thu tăng từ 1.200 lên 1.300 đ/HĐ từ kỳ lương tháng 01/2027: tạo mức từ 01/2027, gõ 1.300 – các kỳ trước vẫn tính 1.200.
 3. Sửa tiếp từng ô: giá trị từng bậc, lương cơ sở, tiền cơm, tạm ứng theo chức vụ. Ô khác mức trước được tô đậm kèm % thay đổi.
 
 ## Lương đóng bảo hiểm theo bậc lương hiện tại

@@ -1035,7 +1035,7 @@ namespace ChamCong
         // ----- tài khoản chấm công theo phòng / đội
 
         static readonly string[] TruongNV = { "id", "ma", "maChamCong", "hoTen", "gioiTinh", "phongBan", "chucVu", "loaiLD", "congChuanRieng", "ngayVao", "ngayNghi", "trangThai", "hinhThuc", "maSP" };
-        static readonly string[] KhoCong = { "cc", "ot", "muon", "vr" };
+        static readonly string[] KhoCong = { "cc", "ot", "muon", "vr", "sp" };   // sp: sản lượng sản phẩm theo kỳ (ô "HD.f", "HD.g", "HD.e", "HD.gc")
 
         static JavaScriptSerializer Js() { return new JavaScriptSerializer { MaxJsonLength = int.MaxValue, RecursionLimit = 200 }; }
         static Dictionary<string, object> D(object o) { return o as Dictionary<string, object>; }
@@ -1165,15 +1165,36 @@ namespace ChamCong
                             object a = null;
                             if (cu != null) cu.TryGetValue(pd.Key, out a);
                             if (js.Serialize(a) == js.Serialize(pd.Value)) continue;
-                            int dd;
-                            if (!int.TryParse(pd.Key, out dd) || dd < 1 || dd > DateTime.DaysInMonth(y, m)) throw new LoiApi(400, "Ngày không hợp lệ: " + pd.Key + "/" + m + "/" + y);
-                            if (pd.Value is string && ((string)pd.Value).Length > 60) throw new LoiApi(400, "Giá trị ô chấm công không hợp lệ.");   // ký hiệu, hoặc khung giờ làm thêm "17:00-21:00,22:00-02:00"
-                            int ky = y, km = m;
-                            if (dauKy > 1 && dd >= dauKy) { km++; if (km > 12) { km = 1; ky++; } }
-                            string kk = ky + "-" + km.ToString("00");
+                            string kk;
+                            int km = m;
+                            if (loai == "sp")
+                            {
+                                // sản lượng theo kỳ lương: khoá "mã SP.f|g|e|gc"; số lượng 0 – 10 triệu, ghi chú tối đa 120 ký tự
+                                if (!Regex.IsMatch(pd.Key, "^[A-Za-z0-9_-]{1,20}\\.(f|g|e|gc)$")) throw new LoiApi(400, "Ô sản lượng không hợp lệ: " + pd.Key);
+                                if (pd.Value != null)
+                                {
+                                    if (pd.Key.EndsWith(".gc")) { if (!(pd.Value is string) || ((string)pd.Value).Length > 120) throw new LoiApi(400, "Ghi chú sản lượng không hợp lệ."); }
+                                    else
+                                    {
+                                        double so;
+                                        if (pd.Value is string || !double.TryParse(Convert.ToString(pd.Value, CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture, out so) || so < 0 || so > 10000000)
+                                            throw new LoiApi(400, "Số lượng sản phẩm không hợp lệ: " + pd.Key);
+                                    }
+                                }
+                                kk = pm.Key;
+                            }
+                            else
+                            {
+                                int dd;
+                                if (!int.TryParse(pd.Key, out dd) || dd < 1 || dd > DateTime.DaysInMonth(y, m)) throw new LoiApi(400, "Ngày không hợp lệ: " + pd.Key + "/" + m + "/" + y);
+                                if (pd.Value is string && ((string)pd.Value).Length > 60) throw new LoiApi(400, "Giá trị ô chấm công không hợp lệ.");   // ký hiệu, hoặc khung giờ làm thêm "17:00-21:00,22:00-02:00"
+                                int ky = y;
+                                if (dauKy > 1 && dd >= dauKy) { km++; if (km > 12) { km = 1; ky++; } }
+                                kk = ky + "-" + km.ToString("00");
+                            }
                             var TK = thang.ContainsKey(kk) ? D(thang[kk]) : null;
                             if (TK != null && TK.ContainsKey("khoa") && TK["khoa"] is bool && (bool)TK["khoa"])
-                                throw new LoiApi(423, "Kỳ công tháng " + km + "/" + ky + " đã chốt lương – không sửa chấm công được nữa.");
+                                throw new LoiApi(423, "Kỳ công tháng " + int.Parse(kk.Substring(5)) + "/" + kk.Substring(0, 4) + " đã chốt lương – không sửa " + (loai == "sp" ? "sản lượng" : "chấm công") + " được nữa.");
                             if (T == null) { T = new Dictionary<string, object>(); thang[pm.Key] = T; }
                             if (cuL == null) { cuL = new Dictionary<string, object>(); T[loai] = cuL; }
                             if (cu == null) { cu = new Dictionary<string, object>(); cuL[pn.Key] = cu; }

@@ -255,7 +255,12 @@
       TL.dsNhanVienKy(db, ky, km).forEach(function (nv, idx) {
         var dc = {};
         if (kyTet && kyTet.y === ky && kyTet.m === km && nv.hinhThuc === 'thang') dc.thuong = Math.round(nv.luongCB / 100000) * 100000;
-        if (ghiThu(nv)) dc.sp = { HD: 1500 + Math.floor(R() * 1100) };
+        if (ghiThu(nv)) {
+          // bảng tổng hợp ghi TLK: phải ghi / đã ghi được; phần chưa ghi xong tự chuyển sang kỳ sau
+          var f = 1800 + Math.floor(R() * 900), xongHet = R() < 0.6, g = xongHet ? f : f - 300 - Math.floor(R() * 500);
+          TK.sp[nv.id] = { 'HD.f': f, 'HD.g': g };
+          if (xongHet) TK.sp[nv.id]['HD.gc'] = 'Ngày ' + (18 + Math.floor(R() * 3)) + '/' + km + ' ghi xong';
+        }
         if (congNhanSC(nv)) dc.sp = { DH: 6 + Math.floor(R() * 15) };
         if (nv.id === 'nv7' && R() < 0.5) dc.sp = Object.assign(dc.sp || {}, { DH: 2 + Math.floor(R() * 4) });
         if (R() < 0.04 && idx > 3) { dc.khauTru = 150000; dc.ghiChu = 'Bồi thường làm hỏng dụng cụ'; }

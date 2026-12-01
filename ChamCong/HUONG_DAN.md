@@ -90,7 +90,8 @@ Trò chuyện vui: “bạn là ai”, “bạn khỏe không”, “nhảy đi�
    - **Loại lao động & công chuẩn**: mặc định *Nhân viên văn phòng* = **22 công** (nghỉ thứ 7, chủ nhật) và
      *Công nhân* = **26 công** (nghỉ chủ nhật). Công chuẩn là số cố định, không đổi theo tháng; để trống thì phần mềm
      đếm số ngày làm việc thực tế trong kỳ. Thêm loại khác được (vd bảo vệ, trực ca).
-   - **Sản phẩm (lương SP)**: tên, đơn vị tính, đơn giá – vd *Hoá đơn ghi thu 1.200 đ/HĐ*, *Lắp đặt đồng hồ … đ/cái*.
+   - **Sản phẩm (lương SP)**: tên, đơn vị tính, đơn giá – vd *Hoá đơn ghi thu 1.200 đ/HĐ*, *Lắp đặt đồng hồ … đ/cái*;
+     đơn giá điều chỉnh từ một kỳ ở *Mức lương theo kỳ* (các kỳ trước giữ đơn giá cũ).
    - **Phụ cấp**: *Cơm trưa* mặc định **50.000 đ/ngày** áp dụng cho mọi nhân viên (cột *Mức chung*).
    - **Phòng, đội**: cột *Bảng lương* cho biết phòng / đội in chung bảng lương nào (Văn phòng công ty gồm Ban GĐ và các phòng;
      mỗi đội 1 bảng); thẻ *Bảng lương và ngân hàng chi lương*: tiêu đề in, ngân hàng chi lương, số tài khoản công ty.
@@ -258,6 +259,11 @@ Trang **Tổng quan** nhắc: đơn nghỉ chờ duyệt, hợp đồng sắp / 
   nhiều khung cách nhau dấu phẩy `17-19, 22-2`, qua nửa đêm `22-2`; gõ số (`2`, `1,5`) nếu chỉ biết số giờ (tính ban ngày). Phần mềm tự tính số giờ,
   tách giờ **ban đêm 22:00 – 06:00**, cảnh báo ô vượt 12 giờ/ngày (làm bình thường + làm thêm) và người vượt 40 giờ/tháng. Xuất Excel có thêm
   trang *Chi tiết làm thêm* (từng lần: ngày, khung giờ, giờ ban ngày / ban đêm, hệ số, chữ ký). Áp dụng giờ vào / ra cũng ghi theo khung giờ.
+- **Chấm công sản phẩm** (thẻ *Sản phẩm (ghi TLK)*): *Bảng tổng hợp số lượng sản phẩm ghi TLK tiền nước* theo mẫu Phòng Kinh doanh – Vật tư:
+  kỳ trước (1) tổng phải ghi, (2) đã trả lương, (3) còn lại chưa trả lương – tự chuyển từ kỳ trước; kỳ này (4) tổng phải ghi, (5) đã ghi được,
+  (6) còn lại = (4) − (5) – tự chuyển sang kỳ sau; **(7) tổng số được trả lương = (3) + (5)** × đơn giá (theo *Mức lương theo kỳ*) vào lương sản phẩm.
+  Gõ số + Enter, dán cột từ Excel, nút *Phải ghi = kỳ trước*, *Đã ghi xong*; **Nhập từ Excel** tệp bảng tổng hợp theo mẫu (.xlsx), **Xuất Excel** / **In**
+  đúng bố cục mẫu (mỗi phòng / đội 1 trang, chữ ký phòng và người lập biểu). Tài khoản chấm công của đội nhập được cho người của đội.
 - **Xuất Excel (mẫu 01a)**: mỗi bộ phận 1 trang tính theo mẫu 01a-LĐTL, có phần *Quy ra công*:
   32 công lương sản phẩm · 33 công lương thời gian (*Lương*, gồm cả ngày nghỉ lễ) và ngày tính cơm (*Cơm*, chỉ ngày có đi làm) · 34 nghỉ hưởng 100% lương ·
   35 nghỉ không hưởng lương · 36 hưởng BHXH, kèm ký hiệu chấm công và chữ ký *Người chấm công – Phụ trách bộ phận – Người duyệt*.
@@ -289,6 +295,7 @@ BHXH 8% · BHYT 1,5% · BHTN 1% · Công đoàn 0,5% · Thuế TNCN · Khấu tr
 - Ô nền vàng nhập trực tiếp: **số lượng sản phẩm chính**, thưởng, khoản cộng khác, khấu trừ khác, ghi chú.
   **Tạm ứng kỳ I** tự điền theo chức vụ (chữ nghiêng); gõ số khác để nhập tay cho kỳ này (kể cả 0), xoá trống để trở về tự động.
   Người làm nhiều loại sản phẩm trong tháng: bấm nút **…** cạnh ô số lượng để nhập từng loại.
+  Người có số ở **Bảng chấm công → Sản phẩm (ghi TLK)** thì ô số lượng tự lấy *Tổng số TLK được trả lương* của bảng đó.
 - Chọn **bảng lương** (Văn phòng công ty, từng đội), lọc theo **phòng / đội** và **loại lao động**; bảng chấm công cũng lọc được.
   Xuất Excel khi chọn *Tất cả bảng lương* thì mỗi bảng lương 1 sheet, tiêu đề riêng (vd *BẢNG THANH TOÁN TIỀN LƯƠNG ĐỘI CẤP NƯỚC SỐ 1*).
 - Bấm tên nhân viên để xem **chi tiết cách tính** từng con số.

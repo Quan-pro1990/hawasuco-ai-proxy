@@ -157,6 +157,10 @@
       var x = '<tr data-id="' + r.nvId + '">';
       cot.forEach(function (c, ci) {
         if (c.stt) { x += '<td class="giua">' + stt + '</td>'; return; }
+        if (c.nhap === 'slSP' && r.spBang && r.spBang[r.maSP]) {
+          x += '<td data-c="' + ci + '" class="so"><a href="#" data-sanluong="1" title="Lấy từ Bảng chấm công → Sản phẩm (còn lại kỳ trước + đã ghi được kỳ này) – bấm để mở">' + App.tien(r.slSP) + '</a></td>';
+          return;
+        }
         if (c.nhap === 'slSP' && !khoa) {
           var nhieu = (App.db.sanPham || []).length > 1, khac = (r.spChiTiet || []).some(function (x) { return x.ma !== r.maSP; });
           x += '<td data-c="' + ci + '"><div style="display:flex;gap:3px;align-items:center"><input class="o-nhap" data-f="slSP" data-ma="' + h(r.maSP) + '" value="' + (r.slSP ? App.tien(r.slSP) : '') + '" title="' + h(NHAP.slSP + (r.donGiaSP ? ' (' + App.tien(r.donGiaSP) + ' đ)' : '')) + '" inputmode="numeric" style="min-width:64px">' +
@@ -222,6 +226,7 @@
     bang.onclick = function (e) {
       var a = e.target.closest('[data-ct]'); if (a) App.chiTietLuong(a.dataset.ct);
       var b = e.target.closest('[data-spct]'); if (b) nhapNhieuSP(b.dataset.spct);
+      if (e.target.closest('[data-sanluong]')) { e.preventDefault(); if (App.moSanLuong) App.moSanLuong(); }
     };
   }
 
@@ -266,9 +271,11 @@
       tieuDe: 'Lương sản phẩm – ' + r.hoTen + ' – tháng ' + m + '/' + y, co: 'hep',
       than: '<table class="bang"><thead><tr><th>Sản phẩm</th><th class="so">Đơn giá</th><th class="so">Số lượng</th></tr></thead><tbody>' +
         db.sanPham.map(function (p) {
-          var dg = p.ma === r.maSP && +nv.donGiaSP > 0 ? +nv.donGiaSP : p.donGia;
+          var dg = p.ma === r.maSP && +nv.donGiaSP > 0 ? +nv.donGiaSP : TL.donGiaSPKy(db, p, TL.khoaKy(y, m));
+          var tuBang = r.spBang && r.spBang[p.ma], ct = (r.spChiTiet || []).filter(function (x) { return x.ma === p.ma; })[0];
           return '<tr><td>' + h(p.ten) + (p.ma === r.maSP ? ' <span class="the-tt lam">chính</span>' : '') + '</td><td class="so">' + App.tien(dg) + ' đ/' + h(p.dvt || 'đv') + '</td>' +
-            '<td><input class="o-nhap" data-sp="' + h(p.ma) + '" value="' + (sl[p.ma] ? App.tien(sl[p.ma]) : '') + '" inputmode="numeric"></td></tr>';
+            (tuBang ? '<td class="so" title="Lấy từ Bảng chấm công → Sản phẩm">' + App.tien(ct ? ct.sl : 0) + ' <span class="mo nho">(bảng sản phẩm)</span></td></tr>'
+              : '<td><input class="o-nhap" data-sp="' + h(p.ma) + '" value="' + (sl[p.ma] ? App.tien(sl[p.ma]) : '') + '" inputmode="numeric"></td></tr>');
         }).join('') + '</tbody></table>',
       moRa: function (el) { App.$$('input', el).forEach(App.ganOTien); },
       nut: [{ ten: 'Huỷ' }, {

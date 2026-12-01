@@ -119,7 +119,7 @@
 
       '<div class="cot2">' +
       // lương cơ sở, phụ cấp mức chung
-      '<div class="the"><h3>' + (hienLCS ? 'Lương cơ sở, tiền cơm' : 'Tiền cơm, tiền ăn giữa ca') + '</h3><div class="form" style="grid-template-columns:1fr 1fr">' +
+      '<div class="the"><h3>' + (hienLCS ? 'Lương cơ sở, tiền cơm' : 'Tiền cơm, tiền ăn giữa ca') + ((db.sanPham || []).length ? ', đơn giá sản phẩm' : '') + '</h3><div class="form" style="grid-template-columns:1fr 1fr">' +
       (hienLCS ? App.F.o('Lương cơ sở Nhà nước (đ/tháng)', '<input class="so tien" data-ml="luongCoSo" value="' + (lcs ? App.tien(lcs) : '') + '" placeholder="' + App.tien(TL.luongCoSoKy(db, kyD)) + '">',
         'Không phải lương đóng BH của nhân viên. Chỉ dùng cho ' + (dungLCS.heSo.length ? 'bảng lương hệ số (' + h(dungLCS.heSo.join(', ')) + ') và ' : '') +
         'trần đóng BHXH, BHYT 20 × = ' + App.tien(capLCS) + ' đ' + (dungLCS.tran ? ' (' + dungLCS.tran + ' người đóng ở mức trần)' : '') + '. Lương đóng BH của từng người: bảng bên dưới') : '') +
@@ -130,6 +130,11 @@
         var nhan = p.ma === 'AN' ? 'Tiền cơm (đ/ngày)' : p.ten + (p.cachTinh === 'theo_ngay' ? ' (đ/ngày)' : ' (đ/tháng)');
         return App.F.o(h(nhan), '<input class="so tien" data-pc="' + h(p.ma) + '" value="' + (v != null && v !== '' ? App.tien(v) : '') + '" placeholder="' + App.tien(TL.mucChungPC(db, p, kyD)) + '">',
           p.ma === 'AN' ? 'Mức chung cho mọi nhân viên × ngày đi làm (người có mức riêng trong hồ sơ thì theo mức riêng)' : 'Mức chung');
+      }).join('') +
+      (db.sanPham || []).map(function (p) {
+        var v = goc ? p.donGia : (d.sanPham || {})[p.ma];
+        return App.F.o('Đơn giá ' + h(p.ten) + ' (đ/' + h(p.dvt || 'đv') + ')', '<input class="so tien" data-spdg="' + h(p.ma) + '" value="' + (v != null && v !== '' ? App.tien(v) : '') + '" placeholder="' + App.tien(TL.donGiaSPKy(db, p, kyD)) + '">',
+          'Lương sản phẩm = số lượng × đơn giá' + (goc ? '' : ' – để trống = giữ đơn giá mức trước') + ' (người có đơn giá riêng trong hồ sơ thì theo đơn giá riêng)');
       }).join('') +
       '</div><p class="khong-in" style="margin:12px 0 0"><a href="#" id="ml-xembh">' + App.icon('nhanvien') + ' Lương đóng BH của từng người theo bậc lương hiện tại ↓</a></p>' +
       (hienLCS ? '' : '<p class="mo nho khong-in" style="margin:8px 0 0">Ô <b>lương cơ sở</b> được ẩn vì công ty không dùng: lương và lương đóng BH theo bậc (mức tiền), ' +
@@ -182,6 +187,13 @@
         var f = i.dataset.ml, v = App.docSo(i.value);
         if (goc) { if (!v) { App.bao('Mức ban đầu không được để trống.', 'loi'); App.veLai(); return; } db.caiDat[f] = v; } else d[f] = v || '';
         daDoi(); App.bao('Đã lưu ' + (f === 'luongCoSo' ? 'lương cơ sở' : 'mức miễn thuế tiền ăn giữa ca') + ' – ' + ML.ten(d).toLowerCase()); App.veLai(); return;
+      }
+      if (i.dataset.spdg) {
+        var sp = db.sanPham.filter(function (x) { return x.ma === i.dataset.spdg; })[0], raw3 = i.value.trim(), v3 = App.docSo(raw3);
+        if (!sp) return;
+        if (goc) { if (!v3) { App.bao('Đơn giá ban đầu không được để trống.', 'loi'); App.veLai(); return; } sp.donGia = v3; }
+        else { d.sanPham = d.sanPham || {}; if (raw3 === '') delete d.sanPham[sp.ma]; else d.sanPham[sp.ma] = v3; }
+        daDoi(); App.bao('Đã lưu đơn giá ' + sp.ten.toLowerCase() + ' – ' + ML.ten(d).toLowerCase()); return;
       }
       if (i.dataset.pc) {
         var p = db.phuCap.filter(function (x) { return x.ma === i.dataset.pc; })[0], raw = i.value.trim(), v2 = App.docSo(raw);
@@ -330,7 +342,8 @@
         '<p class="mo nho" style="margin:0">Mức mới được chép từ mức đang áp dụng tại kỳ đó; sửa tiếp ở trang này. Có thể đổi nhanh:</p>' +
         App.F.o('Tăng đồng loạt các bậc lương (bảng mức tiền) thêm (%)', '<input name="phanTram" type="number" step="0.1" placeholder="vd 5 (để trống = giữ nguyên)">', 'Làm tròn tới 1.000 đ') +
         (App.hienLuongCoSo(hn) ? App.F.o('Lương cơ sở mới (đ/tháng)', '<input name="luongCoSo" class="so tien" placeholder="để trống = giữ nguyên">') : '') +
-        (an ? App.F.o('Tiền cơm mới (đ/ngày)', '<input name="com" class="so tien" placeholder="để trống = giữ nguyên">') : '') + '</form>',
+        (an ? App.F.o('Tiền cơm mới (đ/ngày)', '<input name="com" class="so tien" placeholder="để trống = giữ nguyên">') : '') +
+        (db.sanPham || []).map(function (p) { return App.F.o('Đơn giá ' + h(p.ten) + ' mới (đ/' + h(p.dvt || 'đv') + ')', '<input name="sp_' + h(p.ma) + '" class="so tien" placeholder="để trống = giữ nguyên (' + App.tien(TL.donGiaSPKy(db, p, macDinh)) + ')">'); }).join('') + '</form>',
       moRa: function (el) { App.$$('input.tien', el).forEach(App.ganOTien); },
       nut: [{ ten: 'Huỷ' }, {
         ten: 'Tạo mức mới', loai: 'chinh', bam: function (el) {
@@ -345,6 +358,7 @@
           });
           if (v.luongCoSo && App.docSo(v.luongCoSo)) moi.luongCoSo = App.docSo(v.luongCoSo);
           if (an && App.docSo(v.com)) moi.phuCap.AN = App.docSo(v.com);
+          (db.sanPham || []).forEach(function (p) { var x = App.docSo(v['sp_' + p.ma]); if (x) moi.sanPham[p.ma] = x; });
           db.dotLuong.push(moi);
           st.chon = moi.id; daDoi(); App.veLai();
           App.bao('Đã tạo mức áp dụng từ kỳ ' + kyHien(v.tuKy) + (pt ? ', các bậc tăng ' + pt + '%' : '') + '. Sửa tiếp các số thay đổi nếu cần.', 'tot');
@@ -371,7 +385,8 @@
     var pcs = db.phuCap.filter(function (p) { return TL.mucChungPC(db, p, kyD); });
     shs.push(App.sheetBang({ ten: 'Lương cơ sở, phụ cấp', tieuDe: 'LƯƠNG CƠ SỞ VÀ PHỤ CẤP MỨC CHUNG', phuDe: phu,
       cot: [{ t: 'STT', stt: true, w: 5, kieu: 'giua' }, { t: 'Khoản', w: 34, k: 'ten' }, { t: 'Mức (đ)', w: 16, k: 'muc', kieu: 'so', khongTong: true }, { t: 'Đơn vị', w: 12, k: 'dv' }],
-      dong: (App.hienLuongCoSo(kyD === '0000-00' ? null : kyD) ? [{ ten: 'Lương cơ sở', muc: TL.luongCoSoKy(db, kyD), dv: 'đ/tháng' }] : []).concat([{ ten: 'Tiền ăn giữa ca miễn thuế tối đa', muc: TL.mienThueAnCaKy(db, kyD), dv: 'đ/tháng' }]).concat(pcs.map(function (p) { return { ten: p.ma === 'AN' ? 'Tiền cơm' : p.ten, muc: TL.mucChungPC(db, p, kyD), dv: p.cachTinh === 'theo_ngay' ? 'đ/ngày' : 'đ/tháng' }; })) }));
+      dong: (App.hienLuongCoSo(kyD === '0000-00' ? null : kyD) ? [{ ten: 'Lương cơ sở', muc: TL.luongCoSoKy(db, kyD), dv: 'đ/tháng' }] : []).concat([{ ten: 'Tiền ăn giữa ca miễn thuế tối đa', muc: TL.mienThueAnCaKy(db, kyD), dv: 'đ/tháng' }]).concat(pcs.map(function (p) { return { ten: p.ma === 'AN' ? 'Tiền cơm' : p.ten, muc: TL.mucChungPC(db, p, kyD), dv: p.cachTinh === 'theo_ngay' ? 'đ/ngày' : 'đ/tháng' }; }))
+        .concat((db.sanPham || []).map(function (p) { return { ten: 'Đơn giá ' + p.ten, muc: TL.donGiaSPKy(db, p, kyD), dv: 'đ/' + (p.dvt || 'đv') }; })) }));
     App.xuatExcel(App.tenFile('Muc_luong_' + (d ? 'tu_ky_' + d.tuKy : 'ban_dau')), shs);
   }
 

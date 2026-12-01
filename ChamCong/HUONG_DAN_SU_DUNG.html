@@ -204,7 +204,7 @@
 <ol><li>Chọn tab báo cáo, chọn kỳ / tháng nếu có.
 </li><li>Bấm tên nhân viên để mở hồ sơ; <b>Xuất Excel</b> hoặc <b>In</b>.
 </li></ol></section><section id="bang-cham-cong"><a class="len" href="#muc-luc">↑ Mục lục</a><h1>Bảng chấm công</h1>
-<p><b>Dùng để:</b> chấm công hằng ngày bằng ký hiệu, chấm làm thêm ngoài giờ theo khung giờ, đi muộn / về sớm; xuất bảng chấm công mẫu 01a.</p>
+<p><b>Dùng để:</b> chấm công hằng ngày bằng ký hiệu, chấm làm thêm ngoài giờ theo khung giờ, đi muộn / về sớm; chấm công sản phẩm (số lượng ghi TLK, hoá đơn); xuất bảng chấm công mẫu 01a.</p>
 <h2>Chấm công</h2>
 <ol><li>Chọn <b>kỳ</b> (góc phải), chọn <b>phòng / đội</b> (tài khoản đội chỉ thấy đơn vị mình).
 </li><li>Đầu kỳ có thể bấm <b>Chấm đủ công…</b> để điền <code>+</code> cho mọi ngày làm việc, sau đó chỉ sửa ngày khác.
@@ -224,6 +224,18 @@
 <p><b>Tiền làm thêm</b> (lương giờ = mức lương ÷ công chuẩn ÷ 8 giờ):</p>
 <div class="hd-cuon"><table class="bang hd-bang"><tr><th>Làm thêm</th><th>Hệ số</th></tr><tr><td>Ngày thường</td><td>150%</td></tr><tr><td>Ngày nghỉ hằng tuần</td><td>200%</td></tr><tr><td>Ban đêm (22:00 – 06:00)</td><td>200%</td></tr><tr><td>Ngày lễ, Tết (cả ban đêm)</td><td>300%</td></tr></table></div>
 <div class="hd-ghichu">Các mức %, khung giờ ban đêm và ngưỡng cảnh báo sửa ở <b>Cài đặt → Lương &amp; làm thêm</b>. Phần trả cao hơn lương giờ bình thường không tính thuế TNCN.</div>
+<h2>Chấm công sản phẩm – bảng tổng hợp số lượng ghi TLK</h2>
+<p>Thẻ <b>Sản phẩm (ghi TLK)</b> lập <i>Bảng tổng hợp số lượng sản phẩm ghi TLK tiền nước</i> của kỳ, đúng mẫu đang dùng ở Phòng Kinh doanh – Vật tư:</p>
+<div class="hd-cuon"><table class="bang hd-bang"><tr><th>Cột</th><th>Ý nghĩa</th></tr><tr><td>(1) Tổng số TLK phải ghi · (2) TLK đã trả lương</td><td>của <b>kỳ trước</b> – phần mềm tự lấy</td></tr><tr><td>(3) TLK còn lại chưa trả lương = (1) − (2)</td><td>phần kỳ trước chưa ghi xong, <b>tự chuyển sang</b>; chưa có số kỳ trước thì gõ tay</td></tr><tr><td>(4) Tổng TLK phải ghi · (5) TLK đã ghi được</td><td>của <b>kỳ này</b> – nhập</td></tr><tr><td>(6) Còn lại chưa trả lương = (4) − (5)</td><td>tự chuyển sang cột (3) của kỳ sau</td></tr><tr><td>(7) Tổng số TLK được trả lương = (3) + (5)</td><td>đưa vào <b>Bảng lương → Lương sản phẩm</b> (× đơn giá)</td></tr></table></div>
+<ol><li>Chọn <b>kỳ</b>, phòng / đội (tài khoản đội chỉ thấy người của đội mình). Danh sách gồm người có chức vụ ghi thu / ghi chỉ số hoặc chọn sản phẩm chính trong hồ sơ;
+ bấm <b>Hiện mọi nhân viên</b> để nhập cho người khác. Có nhiều sản phẩm thì chọn sản phẩm ở ô bên trái.
+</li><li>Gõ số rồi <b>Enter</b> để xuống dòng (Tab sang ô bên phải); dán được cả cột số từ Excel (Ctrl + V). Cột ghi chú ghi vd <i>Ngày 20/11 ghi xong</i>, <i>Nghỉ thai sản</i>.
+</li><li>Nút nhanh: <b>Phải ghi = kỳ trước</b> (điền cột 4 bằng số kỳ trước), <b>Đã ghi xong</b> (cột 5 = cột 4 cho những người chưa nhập).
+</li><li><b>Nhập từ Excel…</b>: chọn tệp bảng tổng hợp theo mẫu (.xlsx; tệp .xls cũ thì mở bằng Excel → <i>Lưu thành</i> .xlsx). Phần mềm tìm sheet của tháng
+ (vd <i>THÁNG 11</i>), dò cột <i>Họ và tên</i>, <i>phải ghi</i>, <i>đã ghi được</i>, <i>còn lại</i>, <i>ghi chú</i>; tên không khớp được báo lại.
+</li><li><b>Xuất Excel</b> (mỗi phòng / đội 1 trang tính, đúng bố cục mẫu: tiêu đề, cột (1) – (7), dòng tổng, chữ ký phòng và người lập biểu) hoặc <b>In</b>.
+</li></ol>
+<div class="hd-ghichu">Bảng lương: ô số lượng của người có số ở bảng này hiện số (7), bấm vào để mở lại bảng; đơn giá theo <b>Mức lương theo kỳ</b><br>(người có đơn giá riêng trong hồ sơ thì theo đơn giá riêng). Kỳ đã chốt lương thì không sửa được.</div>
 <h2>Ký hiệu thường dùng</h2>
 <div class="hd-cuon"><table class="bang hd-bang"><tr><th>Ký hiệu</th><th>Ý nghĩa</th></tr><tr><td><code>+</code></td><td>Đi làm cả ngày (lương thời gian, có cơm). Đi làm ngày lễ mặc định ×2 công, Tết ×3 công (từng ngày chọn ×1 / ×2 / ×3 ở Danh mục → Ngày lễ, Tết)</td></tr><tr><td><code>+/2</code></td><td>Nửa ngày</td></tr><tr><td><code>SP</code></td><td>Làm lương sản phẩm (không tính lương thời gian, vẫn có cơm)</td></tr><tr><td><code>CT</code>, <code>H</code></td><td>Công tác; hội nghị, học tập</td></tr><tr><td><code>P</code>, <code>P/2</code></td><td>Nghỉ phép (trừ phép năm)</td></tr><tr><td><code>L</code>, <code>NB</code>, <code>R</code></td><td>Nghỉ lễ Tết; nghỉ bù; việc riêng có lương</td></tr><tr><td><code>Ô</code>, <code>Cô</code>, <code>TS</code></td><td>Ốm; con ốm; thai sản (BHXH trả)</td></tr><tr><td><code>KL</code>, <code>KP</code></td><td>Nghỉ không lương; không phép</td></tr></table></div>
 <h2>Cuối kỳ</h2>
@@ -250,6 +262,7 @@
 <h2>Cách làm</h2>
 <ol><li>Chọn <b>kỳ</b>, chọn <b>bảng lương</b> (Văn phòng công ty, từng đội), lọc phòng / đội, loại lao động nếu cần.
 </li><li>Nhập các ô <b>nền vàng</b>: số lượng sản phẩm chính (nút <b>…</b> để nhập nhiều loại sản phẩm), thưởng, khoản cộng khác, khấu trừ khác, ghi chú.
+ Người đã có số ở <b>Bảng chấm công → Sản phẩm (ghi TLK)</b> thì ô số lượng lấy số <i>Tổng số TLK được trả lương</i> (bấm vào để mở bảng đó).
 </li><li><b>Tạm ứng kỳ I</b> tự điền theo chức vụ (chữ nghiêng); gõ số khác để nhập tay cho kỳ này, xoá trống để về tự động.
 </li><li>Bấm <b>tên nhân viên</b> để xem <b>chi tiết cách tính</b> từng con số; dòng có ⚠ là có lưu ý (vd lương đóng BH thấp hơn tối thiểu vùng).
 </li><li><b>Xuất Excel</b> (mỗi bảng lương 1 sheet, kèm trang Bảo hiểm) hoặc <b>In</b>.
@@ -261,7 +274,7 @@
 </li></ol>
 <h2>Cách tính chính</h2>
 <ul><li>Lương thời gian = mức lương ÷ công chuẩn (22 hoặc 26) × số công lương thời gian. Thử việc: phần công thử việc × 85%.
-</li><li>Lương sản phẩm = số lượng × đơn giá (vd 2.490 hoá đơn × 1.200 đ).
+</li><li>Lương sản phẩm = số lượng × đơn giá (vd 2.490 hoá đơn × 1.200 đ); đơn giá lấy theo kỳ ở <b>Mức lương theo kỳ</b>.
 </li><li>Cơm trưa = mức chung × số ngày có đi làm; phần vượt mức miễn thuế tính thuế TNCN.
 </li><li>BHXH 8%, BHYT 1,5%, BHTN 1%, công đoàn 0,5% trên lương đóng BH (người đã xếp bậc: theo bậc lương hiện tại + phụ cấp đóng BH);
  nghỉ không lương từ 14 ngày thì không đóng.
@@ -286,10 +299,11 @@
 </li></ul>
 <h2>Cách làm</h2>
 <p>Chọn tab, chọn kỳ / năm → <b>Xuất Excel</b> hoặc <b>In</b>.</p></section><section id="muc-luong-theo-ky"><a class="len" href="#muc-luc">↑ Mục lục</a><h1>Mức lương theo kỳ</h1>
-<p><b>Dùng để:</b> khai báo các mức thay đổi <b>từ một tháng</b>: giá trị bậc lương, lương cơ sở, tiền cơm, mức miễn thuế tiền ăn giữa ca, tạm ứng kỳ I theo chức vụ. Kỳ trước giữ mức cũ, kỳ từ tháng áp dụng trở đi dùng mức mới.</p>
+<p><b>Dùng để:</b> khai báo các mức thay đổi <b>từ một tháng</b>: giá trị bậc lương, lương cơ sở, tiền cơm, mức miễn thuế tiền ăn giữa ca, <b>đơn giá sản phẩm</b> (vd hoá đơn ghi thu đ/HĐ), tạm ứng kỳ I theo chức vụ. Kỳ trước giữ mức cũ, kỳ từ tháng áp dụng trở đi dùng mức mới.</p>
 <h2>Cách làm khi có thay đổi</h2>
 <ol><li>Bấm <b>Mức mới áp dụng từ tháng…</b> → chọn kỳ lương bắt đầu áp dụng, số quyết định.
-</li><li>Có thể <b>tăng đồng loạt %</b> các bậc, đổi lương cơ sở, tiền cơm ngay trong hộp → lưu.
+</li><li>Có thể <b>tăng đồng loạt %</b> các bậc, đổi lương cơ sở, tiền cơm, <b>đơn giá sản phẩm</b> ngay trong hộp → lưu.
+ Vd đơn giá hoá đơn ghi thu tăng từ 1.200 lên 1.300 đ/HĐ từ kỳ lương tháng 01/2027: tạo mức từ 01/2027, gõ 1.300 – các kỳ trước vẫn tính 1.200.
 </li><li>Sửa tiếp từng ô: giá trị từng bậc, lương cơ sở, tiền cơm, tạm ứng theo chức vụ. Ô khác mức trước được tô đậm kèm % thay đổi.
 </li></ol>
 <h2>Lương đóng bảo hiểm theo bậc lương hiện tại</h2>
@@ -313,7 +327,8 @@
  nhân viên trực tiếp (A01–A03); mức tiền đúng phụ lục, dùng cho mức lương và lương đóng BH, nâng bậc 3 năm. Dữ liệu mới có sẵn 2 bảng này.
 </li><li>Sau đó bấm <b>Chuyển xếp lương nhân viên theo quy chế…</b> (xem <a href="#xep-luong-nang-bac">Xếp lương, nâng bậc</a>).
 </li></ul>
-</li><li><b>Sản phẩm (lương SP)</b>: tên, đơn vị tính, đơn giá (vd hoá đơn ghi thu 1.200 đ/HĐ).
+</li><li><b>Sản phẩm (lương SP)</b>: tên, đơn vị tính, đơn giá ban đầu (vd hoá đơn ghi thu 1.200 đ/HĐ). Đơn giá thay đổi từ một kỳ: <b>Mức lương theo kỳ</b>.
+ Số lượng hằng tháng nhập ở <b>Bảng chấm công → Sản phẩm (ghi TLK)</b>.
 </li><li><b>Phụ cấp</b>: cơm trưa (mức chung 50.000 đ/ngày), phụ cấp khác; cách tính theo ngày / theo công / cố định; chịu thuế, đóng BH.
 </li><li><b>Ký hiệu chấm công</b>: ký hiệu, ý nghĩa, số công đi làm / hưởng lương, nhóm (đi làm, phép, BHXH, không lương…).
 </li><li><b>Ngày lễ, Tết</b>: bấm <b>Tạo tự động</b> cho từng năm (có lịch âm), thêm / xoá ngày nghỉ hoán đổi theo thông báo của Chính phủ.

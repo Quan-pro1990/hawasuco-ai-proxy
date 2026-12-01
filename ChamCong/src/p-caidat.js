@@ -133,15 +133,18 @@
   function dmSP(el) {
     var db = App.db, ds = db.sanPham;
     var dem = {}; db.nhanVien.forEach(function (nv) { if (nv.trangThai !== 'nghi_viec') { var m = nv.maSP || (ds[0] && ds[0].ma); dem[m] = (dem[m] || 0) + 1; } });
+    var coDot = (db.dotLuong || []).some(function (d) { return d.sanPham && Object.keys(d.sanPham).length; }), kyHH = TL.kyHienHanh(db);
     el.innerHTML = '<div class="the"><h3>Sản phẩm / công việc tính lương sản phẩm</h3><p class="mo" style="margin-top:0">Lương sản phẩm = số lượng × đơn giá. ' +
-      'Mỗi nhân viên có 1 <b>sản phẩm chính</b> (chọn trong hồ sơ, có thể đặt đơn giá riêng); số lượng nhập hằng tháng ở <b>Bảng lương</b>. ' +
-      'Người làm nhiều loại sản phẩm trong tháng: bấm nút “…” cạnh ô số lượng để nhập từng loại.</p>' +
+      'Mỗi nhân viên có 1 <b>sản phẩm chính</b> (chọn trong hồ sơ, có thể đặt đơn giá riêng). Số lượng nhập hằng tháng ở <b>Bảng chấm công → Sản phẩm</b> ' +
+      '(bảng tổng hợp: còn lại kỳ trước + đã ghi được kỳ này, phần chưa ghi xong tự chuyển sang kỳ sau) hoặc ô số lượng ở <b>Bảng lương</b>. ' +
+      'Đơn giá thay đổi từ một kỳ: <b>Mức lương theo kỳ</b> → tạo mức mới, sửa đơn giá – các kỳ trước giữ đơn giá cũ.</p>' +
       '<div class="hang" style="margin-bottom:10px">' + o('Hiện cột “Lương sản phẩm” trên bảng lương', 'caiDat.luongSP', 'bool') + '</div>' +
-      '<div class="cuon"><table class="bang"><thead><tr><th>Mã</th><th style="min-width:240px">Tên sản phẩm / công việc</th><th>Đơn vị tính</th><th class="so">Đơn giá (đ)</th><th>Là SP chính của</th><th></th></tr></thead><tbody>' +
+      '<div class="cuon"><table class="bang"><thead><tr><th>Mã</th><th style="min-width:240px">Tên sản phẩm / công việc</th><th>Đơn vị tính</th><th class="so">' + (coDot ? 'Đơn giá ban đầu (đ)' : 'Đơn giá (đ)') + '</th>' + (coDot ? '<th class="so">Đơn giá kỳ ' + kyHH.slice(5) + '/' + kyHH.slice(0, 4) + '</th>' : '') + '<th>Là SP chính của</th><th></th></tr></thead><tbody>' +
       ds.map(function (p, i) {
         return '<tr data-i="' + i + '"><td>' + h(p.ma) + '</td><td><input class="o-nhap chu" data-f="ten" value="' + h(p.ten) + '" style="width:100%"></td>' +
           '<td><input class="o-nhap chu" data-f="dvt" value="' + h(p.dvt || '') + '" style="min-width:70px;width:90px"></td>' +
-          '<td><input class="o-nhap" data-f="donGia" value="' + App.tien(p.donGia) + '"></td><td class="giua">' + (dem[p.ma] || 0) + ' người</td>' +
+          '<td><input class="o-nhap" data-f="donGia" value="' + App.tien(p.donGia) + '"></td>' + (coDot ? '<td class="so"><a href="#mucluong">' + App.tien(TL.donGiaSPKy(db, p, kyHH)) + '</a></td>' : '') +
+          '<td class="giua">' + (dem[p.ma] || 0) + ' người</td>' +
           '<td><button class="nut nho nguy" data-a="xoa">' + App.icon('xoa') + '</button></td></tr>';
       }).join('') + (ds.length ? '' : '<tr><td colspan="6" class="trong">Chưa có sản phẩm.</td></tr>') + '</tbody></table></div>' +
       '<div class="hang" style="margin-top:12px"><input id="sp-ten" placeholder="Tên (vd Lắp đặt đồng hồ nước)" style="width:260px"><input id="sp-dvt" placeholder="ĐVT (vd cái)" style="width:110px">' +

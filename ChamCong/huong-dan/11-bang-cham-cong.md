@@ -1,7 +1,8 @@
 # Bảng chấm công
 <!-- trang: chamcong | nhom: Chấm công – tiền lương -->
 
-**Dùng để:** chấm công hằng ngày bằng ký hiệu, chấm làm thêm ngoài giờ theo khung giờ, đi muộn / về sớm; xuất bảng chấm công mẫu 01a.
+**Dùng để:** chấm công hằng ngày bằng ký hiệu, chấm làm thêm ngoài giờ theo khung giờ, đi muộn / về sớm; chấm công sản phẩm (số lượng ghi TLK, hoá đơn);
+xuất bảng chấm công mẫu 01a.
 
 ## Chấm công
 1. Chọn **kỳ** (góc phải), chọn **phòng / đội** (tài khoản đội chỉ thấy đơn vị mình).
@@ -35,6 +36,28 @@
 | Ngày lễ, Tết (cả ban đêm) | 300% |
 
 > Các mức %, khung giờ ban đêm và ngưỡng cảnh báo sửa ở **Cài đặt → Lương & làm thêm**. Phần trả cao hơn lương giờ bình thường không tính thuế TNCN.
+
+## Chấm công sản phẩm – bảng tổng hợp số lượng ghi TLK
+Thẻ **Sản phẩm (ghi TLK)** lập *Bảng tổng hợp số lượng sản phẩm ghi TLK tiền nước* của kỳ, đúng mẫu đang dùng ở Phòng Kinh doanh – Vật tư:
+
+| Cột | Ý nghĩa |
+|---|---|
+| (1) Tổng số TLK phải ghi · (2) TLK đã trả lương | của **kỳ trước** – phần mềm tự lấy |
+| (3) TLK còn lại chưa trả lương = (1) − (2) | phần kỳ trước chưa ghi xong, **tự chuyển sang**; chưa có số kỳ trước thì gõ tay |
+| (4) Tổng TLK phải ghi · (5) TLK đã ghi được | của **kỳ này** – nhập |
+| (6) Còn lại chưa trả lương = (4) − (5) | tự chuyển sang cột (3) của kỳ sau |
+| (7) Tổng số TLK được trả lương = (3) + (5) | đưa vào **Bảng lương → Lương sản phẩm** (× đơn giá) |
+
+1. Chọn **kỳ**, phòng / đội (tài khoản đội chỉ thấy người của đội mình). Danh sách gồm người có chức vụ ghi thu / ghi chỉ số hoặc chọn sản phẩm chính trong hồ sơ;
+   bấm **Hiện mọi nhân viên** để nhập cho người khác. Có nhiều sản phẩm thì chọn sản phẩm ở ô bên trái.
+2. Gõ số rồi **Enter** để xuống dòng (Tab sang ô bên phải); dán được cả cột số từ Excel (Ctrl + V). Cột ghi chú ghi vd *Ngày 20/11 ghi xong*, *Nghỉ thai sản*.
+3. Nút nhanh: **Phải ghi = kỳ trước** (điền cột 4 bằng số kỳ trước), **Đã ghi xong** (cột 5 = cột 4 cho những người chưa nhập).
+4. **Nhập từ Excel…**: chọn tệp bảng tổng hợp theo mẫu (.xlsx; tệp .xls cũ thì mở bằng Excel → *Lưu thành* .xlsx). Phần mềm tìm sheet của tháng
+   (vd *THÁNG 11*), dò cột *Họ và tên*, *phải ghi*, *đã ghi được*, *còn lại*, *ghi chú*; tên không khớp được báo lại.
+5. **Xuất Excel** (mỗi phòng / đội 1 trang tính, đúng bố cục mẫu: tiêu đề, cột (1) – (7), dòng tổng, chữ ký phòng và người lập biểu) hoặc **In**.
+
+> Bảng lương: ô số lượng của người có số ở bảng này hiện số (7), bấm vào để mở lại bảng; đơn giá theo **Mức lương theo kỳ**
+> (người có đơn giá riêng trong hồ sơ thì theo đơn giá riêng). Kỳ đã chốt lương thì không sửa được.
 
 ## Ký hiệu thường dùng
 | Ký hiệu | Ý nghĩa |

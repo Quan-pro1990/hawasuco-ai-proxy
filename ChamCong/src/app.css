@@ -712,6 +712,16 @@ td.bac-tat { background: repeating-linear-gradient(135deg, var(--soc1), var(--so
 .vung-tha.keo { border-color: var(--chinh); background: var(--chinh-nhat); color: var(--chinh); }
 .vung-tha > div > svg { width: 22px; height: 22px; vertical-align: middle; }
 .vung-tha select { max-width: 360px; }
+/* Bảng tổng hợp số lượng sản phẩm (Bảng chấm công → Sản phẩm) */
+.sl-bang th { font-size: 12.5px; white-space: normal; text-align: center; vertical-align: middle; }
+.sl-bang tr.sl-so th { font-weight: 400; font-style: italic; }
+.sl-bang td input.o-nhap.so { width: 96px; text-align: right; }
+.sl-bang td input.o-nhap.chu { width: 100%; min-width: 140px; }
+.sl-bang td.sl-tay input { background: var(--nhap); font-weight: 600; }
+.sl-bang td.sl-am { color: var(--do); font-weight: 700; }
+.sl-bang input::placeholder { color: var(--chu); opacity: .55; }
+.sl-dau { display: none; }
+@media print { .sl-dau { display: grid !important; grid-template-columns: 1fr 1fr; gap: 10px; text-align: center; } .sl-bang td .chi-in { display: inline; } .sl-bang td.mo { color: #000; } }
 .dk-ds { display: flex; flex-direction: column; gap: 4px; }
 .dk-dong { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border: 1px solid var(--vien); border-radius: 8px; background: var(--mat); color: var(--chu); font-size: 13px; }
 .dk-dong .dk-ten { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

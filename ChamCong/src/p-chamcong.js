@@ -7,11 +7,28 @@
   var CHE = {
     kh: { ten: 'Ký hiệu công', kho: 'cc' },
     ot: { ten: 'Làm thêm ngoài giờ', kho: 'ot' },
-    muon: { ten: 'Đi muộn / về sớm (phút)', kho: 'muon' }
+    muon: { ten: 'Đi muộn / về sớm (phút)', kho: 'muon' },
+    sp: { ten: 'Sản phẩm (ghi TLK)', kho: 'sp' }   // bảng tổng hợp số lượng sản phẩm – p-sanpham.js
   };
   var st = { che: 'kh', pb: '', ld: '', tim: '', anc: null, act: null, sel: null, keo: false, undo: [], kyUndo: '' };
   /** Mở bảng chấm công lọc sẵn 1 phòng / đội (từ màn hình Tổng quan đơn vị) */
   App.moChamCong = function (pb) { st.pb = pb || ''; if (location.hash !== '#chamcong') location.hash = '#chamcong'; else App.veLai(); };
+  /** Mở thẻ Sản phẩm (bảng tổng hợp số lượng sản phẩm) của bảng chấm công */
+  App.moSanLuong = function (pb) { st.che = 'sp'; if (pb != null) st.pb = pb; if (location.hash !== '#chamcong') location.hash = '#chamcong'; else App.veLai(); };
+  /** Thanh chọn chế độ (ký hiệu, làm thêm, đi muộn, sản phẩm) và bộ lọc phòng / đội, tìm nhân viên – dùng chung cho thẻ Sản phẩm */
+  function thanhLoc(coLD) {
+    return '<div class="nut-nhom" id="cc-che">' + Object.keys(CHE).filter(function (k) { return k !== 'sp' || (App.SanLuong && App.SanLuong.coThe()); })
+      .map(function (k) { return '<button class="nut' + (st.che === k ? ' chon' : '') + '" data-che="' + k + '">' + CHE[k].ten + '</button>'; }).join('') + '</div>' +
+      '<select id="cc-pb">' + App.optDonVi(st.pb, { tatCa: 'Tất cả phòng / đội', ngung: true }) + '</select>' +
+      (coLD ? App.chonLoaiLD('cc-ld', st.ld) : '') +
+      '<input type="search" id="cc-tim" placeholder="Tìm nhân viên…" value="' + h(st.tim) + '" style="width:170px">';
+  }
+  function ganLoc() {
+    App.$('#cc-che').onclick = function (e) { var b = e.target.closest('[data-che]'); if (b) { huySua(); st.che = b.dataset.che; App.veLai(); } };
+    App.$('#cc-pb').onchange = function () { st.pb = this.value; st.sel = st.act = null; App.veLai(); };
+    var ld = App.$('#cc-ld'); if (ld) ld.onchange = function () { st.ld = this.value; st.sel = st.act = null; App.veLai(); };
+    App.$('#cc-tim').oninput = function () { st.tim = this.value; st.sel = st.act = null; var v = this.value; App.veLai(); var i = App.$('#cc-tim'); i.focus(); i.setSelectionRange(v.length, v.length); };
+  }
   var C = null; // ngữ cảnh đang hiển thị
   var oSua = null;
 
@@ -29,6 +46,8 @@
   function ve(noi) {
     var db = App.db, y = App.ky.y, m = App.ky.m, key = TL.khoaKy(y, m);
     if (st.kyUndo !== key) { st.undo = []; st.kyUndo = key; st.sel = st.act = st.anc = null; }
+    if (st.che === 'sp' && !(App.SanLuong && App.SanLuong.coThe())) st.che = 'kh';
+    if (st.che === 'sp') { huySua(); C = null; st.sel = st.act = st.anc = null; App.SanLuong.ve(noi, { pb: st.pb, tim: st.tim, thanh: thanhLoc(false), gan: ganLoc }); return; }
     var khoa = App.thangKhoa();
     var ngay = TL.ngayKy(db, y, m), le = TL.bangNgayLe(db);
     var dvc = App.dvChamCong();
@@ -54,10 +73,7 @@
     noi.innerHTML =
       (khoa ? '<div class="canh-bao khong-in" style="margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1">Kỳ lương tháng ' + m + '/' + y + ' đã <b>chốt</b> nên không sửa được chấm công.</span><button class="nut" id="cc-mokhoa">' + App.icon('mo') + 'Mở khoá để sửa</button></div>' : '') +
       '<div class="the khong-in" style="padding:12px 14px"><div class="cc-cong">' +
-      '<div class="nut-nhom" id="cc-che">' + Object.keys(CHE).map(function (k) { return '<button class="nut' + (st.che === k ? ' chon' : '') + '" data-che="' + k + '">' + CHE[k].ten + '</button>'; }).join('') + '</div>' +
-      '<select id="cc-pb">' + App.optDonVi(st.pb, { tatCa: 'Tất cả phòng / đội', ngung: true }) + '</select>' +
-      App.chonLoaiLD('cc-ld', st.ld) +
-      '<input type="search" id="cc-tim" placeholder="Tìm nhân viên…" value="' + h(st.tim) + '" style="width:170px">' +
+      thanhLoc(true) +
       '<span class="gian"></span>' +
       '<button class="nut" id="cc-du"' + (khoa ? ' disabled' : '') + '>' + App.icon('dien') + 'Chấm đủ công…</button>' +
       '<button class="nut" id="cc-undo" title="Hoàn tác (Ctrl+Z)"' + (st.undo.length ? '' : ' disabled') + '>' + App.icon('hoantac') + 'Hoàn tác</button>' +
@@ -84,10 +100,7 @@
 
     veBang();
 
-    App.$('#cc-che').onclick = function (e) { var b = e.target.closest('[data-che]'); if (b) { huySua(); st.che = b.dataset.che; App.veLai(); } };
-    App.$('#cc-pb').onchange = function () { st.pb = this.value; st.sel = st.act = null; App.veLai(); };
-    var ld = App.$('#cc-ld'); if (ld) ld.onchange = function () { st.ld = this.value; st.sel = st.act = null; App.veLai(); };
-    App.$('#cc-tim').oninput = function () { st.tim = this.value; st.sel = st.act = null; var v = this.value; App.veLai(); var i = App.$('#cc-tim'); i.focus(); i.setSelectionRange(v.length, v.length); };
+    ganLoc();
     var mau = App.$('#cc-mau');
     if (mau) mau.onclick = function (e) { var b = e.target.closest('[data-k]'); if (b) ganChon(b.dataset.k); };
     App.$('#cc-du').onclick = chamDu;

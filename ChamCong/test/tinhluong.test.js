@@ -704,4 +704,35 @@ t('Làm thêm ngoài giờ theo khung giờ: đọc khung, tách ban đêm 22h�
   assert.strictEqual(TL.gioOT(k.otKhung, cd).gio, 8.5);
 });
 
+t('Sản lượng ghi TLK theo mẫu: còn lại kỳ trước tự chuyển, được trả lương = còn lại + đã ghi; đơn giá theo kỳ', function () {
+  var db = dbMau(), nv = db.nhanVien[0];
+  db.nhanVien[0].hinhThuc = 'thang';
+  // kỳ 10: phải ghi 2.100, đã ghi 1.300 -> còn lại 800 chuyển sang kỳ 11; kỳ trước của kỳ 10 nhập tay còn lại 1.000
+  TL.thang(db, 2026, 10, true).sp[nv.id] = { 'HD.f': 2100, 'HD.g': 1300, 'HD.e': 1000, 'HD.gc': '' };
+  TL.thang(db, 2026, 11, true).sp[nv.id] = { 'HD.f': 2200, 'HD.g': 1700 };
+  var s10 = TL.sanLuongSP(db, 2026, 10, nv.id, 'HD');
+  assert.strictEqual(s10.e, 1000); assert.strictEqual(s10.eTay, true); assert.strictEqual(s10.h, 800); assert.strictEqual(s10.i, 2300);
+  var s11 = TL.sanLuongSP(db, 2026, 11, nv.id, 'HD');
+  assert.strictEqual(s11.c, 2100); assert.strictEqual(s11.d, 1300); assert.strictEqual(s11.e, 800); assert.strictEqual(s11.eTay, false);
+  assert.strictEqual(s11.h, 500); assert.strictEqual(s11.i, 800 + 1700);
+  // kỳ 12: chưa nhập gì, phần còn lại 500 vẫn được trả lương
+  var s12 = TL.sanLuongSP(db, 2026, 12, nv.id, 'HD');
+  assert.strictEqual(s12.e, 500); assert.strictEqual(s12.i, 500); assert.strictEqual(s12.co, true);
+  // bảng tổng hợp ưu tiên hơn số nhập ở bảng lương
+  TL.thang(db, 2026, 11, true).dc[nv.id] = { sp: { HD: 99 } };
+  var r11 = TL.tinhBangLuong(db, 2026, 11).rows[0];
+  assert.strictEqual(r11.slSP, 2500); assert.strictEqual(r11.luongSP, 2500 * 1200); assert.strictEqual(r11.spBang.HD, 1);
+  // đơn giá điều chỉnh từ kỳ 12/2026: kỳ 11 giữ 1.200, kỳ 12 tính 1.300
+  db.dotLuong.push({ id: 'd1', tuKy: '2026-12', sanPham: { HD: 1300 } });
+  assert.strictEqual(TL.donGiaSPKy(db, db.sanPham[0], '2026-11'), 1200);
+  assert.strictEqual(TL.donGiaSPKy(db, db.sanPham[0], '2026-12'), 1300);
+  assert.strictEqual(TL.tinhBangLuong(db, 2026, 11).rows[0].luongSP, 2500 * 1200);
+  assert.strictEqual(TL.tinhBangLuong(db, 2026, 12).rows[0].luongSP, 500 * 1300);
+  // đơn giá riêng trong hồ sơ vẫn ưu tiên
+  nv.donGiaSP = 1500;
+  assert.strictEqual(TL.tinhBangLuong(db, 2026, 12).rows[0].luongSP, 500 * 1500);
+  // chụp mức khi tạo mức mới có đơn giá sản phẩm
+  assert.strictEqual(TL.chupMucKy(db, '2027-01').sanPham.HD, 1300);
+});
+
 console.log('\n' + ok + ' nhóm kiểm thử đạt.');
