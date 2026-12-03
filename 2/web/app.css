@@ -42,6 +42,51 @@ button, input, select { font: inherit; color: inherit; }
 .dau .tieude span { display: block; font-size: 12px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dau .lammoi { background: transparent; border: 1px solid rgba(255,255,255,.45); color: #fff; border-radius: 8px; padding: 6px 10px; }
 
+/* ---------- dashboard toàn màn hình ---------- */
+body.co-dashboard { overflow: hidden; }
+.dashboard {
+  position: fixed; inset: 0; z-index: 200; background: var(--nen); overflow-y: auto;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.dash-dau {
+  position: sticky; top: 0; z-index: 1; background: var(--chinh); color: #fff;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px;
+}
+.dash-dau b { display: block; font-size: 18px; font-weight: 600; }
+.dash-dau span { font-size: 13px; opacity: .9; }
+.dash-nut { display: flex; gap: 8px; flex-shrink: 0; }
+.dash-nut button {
+  background: transparent; border: 1px solid rgba(255,255,255,.5); color: #fff; border-radius: 8px;
+  padding: 6px 12px; cursor: pointer;
+}
+.dash-noidung { padding: 16px 18px 28px; max-width: 1400px; margin: 0 auto; }
+.dash-toan {
+  background: var(--mat); border: 1px solid var(--vien); border-radius: 14px; padding: 16px 18px; margin-bottom: 16px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px;
+}
+.dash-toan small { display: block; color: var(--mo); font-size: 13px; }
+.dash-toan b { font-size: 44px; font-weight: 700; color: var(--chinh); line-height: 1.1; }
+.dash-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dash-chips span { background: var(--tram); border-radius: 999px; padding: 4px 10px; font-size: 13px; color: var(--chu); }
+.dash-luoi { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.dash-the {
+  background: var(--mat); border: 1px solid var(--vien); border-top: 5px solid var(--chinh); border-radius: 12px; padding: 14px 16px;
+}
+.dash-the.vuot { border-top-color: var(--do); }
+.dash-the.thieu { border-top-color: var(--vien); }
+.dash-ten { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; }
+.dash-ten b { font-size: 16px; }
+.dash-canh { font-size: 12px; color: var(--cam); }
+.dash-so { font-size: 34px; font-weight: 700; color: var(--chinh); margin: 6px 0 8px; line-height: 1.1; }
+.dash-the.vuot .dash-so { color: var(--do); }
+.dash-so small { font-size: 13px; font-weight: 400; color: var(--mo); }
+.dash-thanh { position: relative; height: 12px; background: var(--doi); border-radius: 6px; overflow: visible; }
+.dash-thanh i { display: block; height: 100%; background: var(--chinh); border-radius: 6px; }
+.dash-the.vuot .dash-thanh i { background: var(--do); }
+.dash-thanh em { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1px; background: var(--chu); border-radius: 2px; }
+.dash-phu { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: 13px; color: var(--mo); }
+.dash-chu { text-align: center; color: var(--mo); font-size: 13px; margin-top: 18px; }
+
 .noidung { max-width: 820px; margin: 0 auto; padding: 12px 12px calc(84px + env(safe-area-inset-bottom)); }
 
 .dieuhuong {

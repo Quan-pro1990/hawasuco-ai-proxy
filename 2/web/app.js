@@ -135,7 +135,7 @@
   function veKhung() {
     var n = st.nguoi || {};
     app.innerHTML = '<header class="dau"><img src="icon-192.png" alt=""><div class="tieude"><b>Thất thoát nước</b><span>' +
-      esc(n.congTy || '') + '</span></div><button class="lammoi" id="lammoi" type="button">Làm mới</button></header>' +
+      esc(n.congTy || '') + '</span></div><button class="lammoi" id="dashboard" type="button">Dashboard</button><button class="lammoi" id="lammoi" type="button">Làm mới</button></header>' +
       '<main class="noidung" id="nd"></main><nav class="dieuhuong">' +
       ['thatthoat', 'cap1', 'baocao', 'taikhoan'].map(function (k) {
         return '<button type="button" data-the="' + k + '">' + BIEU_TUONG[k] + '<span>' + TEN_THE[k] + '</span></button>';
@@ -145,6 +145,7 @@
       if (b) chonThe(b.getAttribute('data-the'));
     });
     document.getElementById('lammoi').addEventListener('click', function () { st.tq = st.th = st.c1 = st.bc = null; chonThe(st.the); });
+    document.getElementById('dashboard').addEventListener('click', moDashboard);
     chonThe(st.the);
   }
 
@@ -525,6 +526,97 @@
     });
     var dm = document.getElementById('doimaychu');
     if (dm) dm.addEventListener('click', function () { ungDung.doiMayChu(); });
+  }
+
+  // ------------------------------------------------------------------ dashboard toàn màn hình
+  /** Mở lớp phủ toàn màn hình: tỷ lệ thất thoát của từng đội, theo kỳ đang chọn ở thẻ Thất thoát. */
+  function moDashboard() {
+    var ov = document.createElement('div');
+    ov.className = 'dashboard';
+    ov.setAttribute('role', 'dialog');
+    ov.setAttribute('aria-label', 'Dashboard thất thoát các đội');
+    ov.innerHTML = '<div class="dash-dau"><div><b>Thất thoát nước theo đội</b><span class="dash-kỳ"></span></div>' +
+      '<div class="dash-nut"><button type="button" data-d="toanman">Toàn màn hình</button><button type="button" data-d="dong" aria-label="Đóng">✕</button></div></div>' +
+      '<div class="dash-noidung"><div class="dangtai">Đang tải…</div></div>';
+    document.body.appendChild(ov);
+    document.body.classList.add('co-dashboard');
+
+    function dong() {
+      document.removeEventListener('keydown', esc1);
+      document.body.classList.remove('co-dashboard');
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () { });
+      ov.remove();
+    }
+    function esc1(e) { if (e.key === 'Escape') dong(); }
+    document.addEventListener('keydown', esc1);
+
+    ov.addEventListener('click', function (e) {
+      var d = e.target.getAttribute('data-d');
+      if (d === 'dong') dong();
+      else if (d === 'toanman') {
+        var el = document.documentElement;
+        if (document.fullscreenElement) { document.exitFullscreen().catch(function () { }); }
+        else if (el.requestFullscreen) { el.requestFullscreen().catch(function () { thongBao('Trình duyệt không cho phép toàn màn hình.'); }); }
+        else thongBao('Thiết bị này không hỗ trợ toàn màn hình. Hãy xoay ngang máy.');
+      }
+    });
+
+    function ve(r) {
+      var c = r.chon;
+      ov.querySelector('.dash-kỳ').textContent = c ? (c.ten + ' · hoá đơn kỳ ' + (c.kyHoaDon || '')) : '';
+      var toan = r.donVi.filter(function (d) { return d.vaiTro === 'ToanCongTy'; })[0];
+      var doi = r.donVi.filter(function (d) { return d.vaiTro === 'Doi'; });
+      var max = 0;
+      doi.forEach(function (d) { if (d.tyLe != null && d.tyLe > max) max = d.tyLe; });
+      if (toan && toan.tyLe != null && toan.tyLe > max) max = toan.tyLe;
+      if (!max) max = 1;
+      var h = '';
+      if (toan) {
+        h += '<div class="dash-toan"><div><small>Toàn công ty</small><b>' + (toan.tyLe == null ? '—' : pt(toan.tyLe) + '%') + '</b></div>' +
+          '<div class="dash-chips">' +
+          (toan.keHoach != null ? '<span>Kế hoạch ' + pt(toan.keHoach) + '%</span>' : '') +
+          (toan.lkTyLe != null ? '<span>Lũy kế ' + pt(toan.lkTyLe) + '%</span>' : '') +
+          (toan.phatRa != null ? '<span>Phát ra ' + m3(toan.phatRa) + ' m³</span>' : '') +
+          (toan.phatRa != null && toan.chuanThu != null ? '<span>Thất thoát ' + m3(toan.phatRa - toan.chuanThu) + ' m³</span>' : '') +
+          '</div></div>';
+      }
+      h += '<div class="dash-luoi">';
+      if (!doi.length) h += '<div class="bao">Chưa có số liệu đội trong kỳ này.</div>';
+      doi.forEach(function (d) {
+        var vuot = d.tyLe != null && d.keHoach != null && d.tyLe > d.keHoach;
+        var rong = d.tyLe == null ? 0 : Math.max(0, Math.min(100, d.tyLe / max * 100));
+        var mocKh = d.keHoach == null ? null : Math.max(0, Math.min(100, d.keHoach / max * 100));
+        h += '<div class="dash-the ' + (vuot ? 'vuot' : d.tyLe == null ? 'thieu' : 'dat') + '">' +
+          '<div class="dash-ten"><b>' + esc(d.ten) + '</b>' + (d.thieu ? '<span class="dash-canh">chưa đủ số liệu</span>' : '') + '</div>' +
+          '<div class="dash-so">' + (d.tyLe != null ? pt(d.tyLe) + '%' : '<small>' + esc(d.tinhTrang || '—') + '</small>') + '</div>' +
+          '<div class="dash-thanh"><i style="width:' + rong.toFixed(1) + '%"></i>' +
+          (mocKh != null ? '<em style="left:' + mocKh.toFixed(1) + '%" title="Kế hoạch ' + pt(d.keHoach) + '%"></em>' : '') + '</div>' +
+          '<div class="dash-phu">' +
+          (d.keHoach != null ? '<span>KH ' + pt(d.keHoach) + '%</span>' : '') +
+          (d.lkTyLe != null ? '<span>LK ' + pt(d.lkTyLe) + '%</span>' : '') +
+          (d.soThangTruoc != null ? '<span class="' + lopLech(d.soThangTruoc) + '">So tháng trước ' + lech(d.soThangTruoc) + '</span>' : '') +
+          '</div>' +
+          '<div class="dash-phu">' +
+          (d.phatRa != null ? '<span>Phát ra ' + m3(d.phatRa) + '</span>' : '') +
+          (d.chuanThu != null ? '<span>Chuẩn thu ' + m3(d.chuanThu) + '</span>' : '') +
+          (d.phatRa != null && d.chuanThu != null ? '<span>Thất thoát ' + m3(d.phatRa - d.chuanThu) + ' m³</span>' : '') +
+          '</div></div>';
+      });
+      h += '</div><p class="dash-chu">Thanh xanh = tỷ lệ thất thoát; vạch đen = kế hoạch; thẻ đỏ = vượt kế hoạch.</p>';
+      ov.querySelector('.dash-noidung').innerHTML = h;
+    }
+
+    function loi(e) {
+      ov.querySelector('.dash-noidung').innerHTML = '<div class="loi">' + esc(e.message) + '</div><button class="nut" type="button" id="dash-thu">Thử lại</button>';
+      document.getElementById('dash-thu').addEventListener('click', tai);
+    }
+    function tai() {
+      ov.querySelector('.dash-noidung').innerHTML = '<div class="dangtai">Đang tải…</div>';
+      if (st.tq) { ve(st.tq); return; }
+      var q = st.tqNam ? '?nam=' + st.tqNam + '&thang=' + st.tqThang : '';
+      api('GET', 'tongquan' + q).then(function (r) { st.tq = r; if (ov.isConnected) ve(r); }, loi);
+    }
+    tai();
   }
 
   // ------------------------------------------------------------------ khởi động
