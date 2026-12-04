@@ -9,7 +9,8 @@
 ## Các thẻ
 - **Đơn vị & chữ ký**: **giao diện màu** của máy đang dùng – *Sáng*, *Tối (dịu mắt)* hoặc *Theo Windows* (đổi nhanh bằng nút mặt trăng / mặt trời
   trên thanh tiêu đề; mỗi máy nhớ lựa chọn riêng; khi in luôn dùng màu sáng) và **bảng màu** (9 màu có sẵn hoặc *Màu khác…* tự chọn;
-  đổi nhanh bằng nút bảng màu trên thanh tiêu đề), logo, logo chìm trên phiếu lương (mặc định logo + tên viết tắt của công ty, vd HAWASUCO, CNHG; chọn ảnh khác hoặc không in), tên đơn vị, mã số thuế, địa chỉ, địa danh, mẫu biểu (TT 133 / TT 200), tiêu đề bảng lương,
+  đổi nhanh bằng nút bảng màu trên thanh tiêu đề), logo, logo chìm trên phiếu lương (mặc định logo, kèm chữ dưới logo nếu có; chọn ảnh khác hoặc không in),
+  **chữ dưới logo** (chữ xanh dương dưới con dấu, mặc định *HAWASUCO* cho cả 3 công ty; để trống = chỉ có con dấu), tên đơn vị, mã số thuế, địa chỉ, địa danh, mẫu biểu (TT 133 / TT 200), tiêu đề bảng lương,
   người ký bảng lương và bảng chấm công; bật / tắt **nói câu hỏi bằng micro** cho trợ lý ảo.
 - **Kỳ công & giờ làm**: ngày bắt đầu kỳ công (mặc định 21), ngày nghỉ hằng tuần, thứ bảy nửa ngày, phép năm cơ bản (12 ngày) và số năm thâm niên được cộng 1 ngày phép (5 năm),
   giờ vào – ra, ngưỡng đủ / nửa công, làm thêm, *không trả lương thời gian quá công chuẩn*.

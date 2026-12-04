@@ -375,7 +375,7 @@
           '<div style="display:grid;gap:8px;align-content:start;max-width:520px"><label class="nut">' + App.icon('nhap') + 'Chọn ảnh logo chìm…<input type="file" accept="image/*" id="cty-chim" class="an"></label>' +
           (db.congTy.logoChim != null ? '<button class="nut" id="cty-chim-goc">Dùng logo đơn vị + tên viết tắt</button>' : '') +
           (db.congTy.logoChim !== '' ? '<button class="nut nguy" id="cty-chim-bo">Không in logo chìm</button>' : '') +
-          '<div class="form" style="grid-template-columns:1fr">' + o('Tên viết tắt (dưới logo chìm)', 'congTy.tenVietTat', 'chu', 'Vd HAWASUCO; để trống = chỉ có hình logo') + '</div>' +
+          '<div class="form" style="grid-template-columns:1fr">' + o('Chữ dưới logo (xanh dương)', 'congTy.tenVietTat', 'chu', 'Vd HAWASUCO – hiện dưới logo ở thanh bên, màn hình đăng nhập và logo chìm; để trống = chỉ có hình logo') + '</div>' +
           '<div class="mo nho">Logo in mờ ở giữa mỗi phiếu lương (xem và in ở trang Phiếu lương). Mặc định: logo đơn vị phía trên kèm tên viết tắt; chọn ảnh khác nếu muốn dùng đúng tệp logo của công ty.</div></div></div></div>' +
           '<div class="the"><h3>Thông tin đơn vị</h3><div class="form">' +
           o('Tên đơn vị', 'congTy.ten', 'chu') + o('Mã số thuế', 'congTy.mst', 'chu') +
@@ -565,7 +565,7 @@
         App.xacNhan('Xoá dữ liệu hiện tại và nạp lại dữ liệu mẫu?', { nut: 'Nạp dữ liệu mẫu', nguy: true }).then(function (ok) {
           if (!ok) return;
           var ct = App.congTyDangMo(), mau = App.taoMau();
-          if (ct.ma !== App.CONG_TY_MAC_DINH[0].ma) { mau.congTy.ten = ct.ten; mau.congTy.tenVietTat = ct.vietTat || ''; mau.congTy.logo = ''; mau.congTy.logoChim = ''; }
+          if (ct.ma !== App.CONG_TY_MAC_DINH[0].ma) { mau.congTy.ten = ct.ten; mau.congTy.tenVietTat = App.chuDuoiLogoMacDinh(ct); delete mau.congTy.logo; mau.congTy.logoChim = ''; }
           App.db = mau; App.luuNgay(); App.ky = App.kyMacDinh(); App.veLai(); App.bao('Đã nạp dữ liệu mẫu', 'tot');
         });
         return;

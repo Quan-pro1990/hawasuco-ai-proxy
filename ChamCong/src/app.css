@@ -1211,3 +1211,15 @@ table.cc thead th { background: var(--dau); }
     --nhat-1: #38bdf8 !important; --nhat-2: #7dd3fc !important; --rgb: 2, 132, 199 !important; --rgb-sang: 14, 165, 233 !important;
     --rgb-nhat: 125, 211, 252 !important; --rgb-toi: 4, 41, 77 !important; --s2: #f97316 !important; }
 }
+
+/* ----- Logo: con dấu tròn + chữ HAWASUCO xanh dương bên dưới (chữ dưới logo đặt ở Cài đặt) ----- */
+.logo-khoi { display: grid; justify-items: center; gap: 4px; width: fit-content; margin: 0 auto 12px; padding: 10px 14px 8px; background: #fff;
+  border-radius: 18px; box-shadow: 0 0 0 4px rgba(255, 255, 255, .14), 0 10px 26px rgba(0, 0, 0, .28); }
+.logo-khoi .logo-cty { width: 80px !important; height: 80px !important; margin: 0 !important; box-shadow: none !important; border-radius: 50%; }
+.logo-khoi .logo-vt { display: block; width: 92px; height: auto; }
+.dn-hop .logo-khoi { padding: 0; background: transparent; box-shadow: none; margin-bottom: 6px; }
+.dn-hop .logo-khoi .logo-cty { width: 104px !important; height: 104px !important; box-shadow: 0 0 0 6px var(--chinh-nhat), 0 10px 24px rgba(var(--rgb), .25) !important; }
+.dn-hop .logo-khoi .logo-vt { width: 124px; margin-top: 8px; }
+@media screen { :root.gd-toi .dn-hop .logo-khoi { background: #fff; padding: 10px 14px 8px; border-radius: 18px; } }
+.thuong-hieu.xem-truoc .logo-khoi { margin-bottom: 10px; }
+@media print { .logo-khoi { box-shadow: none; } }

@@ -140,7 +140,7 @@
     var nam = new Date().getFullYear();
     var db = {
       phienBan: 1,
-      congTy: { ten: 'CÔNG TY TNHH MTV CẤP NƯỚC HẬU GIANG', tenVietTat: 'CNHG', diaChi: '', mst: '', dienThoai: '', diaDanh: '', thongTu: '133', tieuDeBangLuong: 'BẢNG THANH TOÁN TIỀN LƯƠNG',
+      congTy: { ten: 'CÔNG TY TNHH MTV CẤP NƯỚC HẬU GIANG', tenVietTat: 'HAWASUCO', mucLogo: 2, diaChi: '', mst: '', dienThoai: '', diaDanh: '', thongTu: '133', tieuDeBangLuong: 'BẢNG THANH TOÁN TIỀN LƯƠNG',
         nguoiLap: '', keToan: '', giamDoc: '', nguoiChamCong: '', phuTrachBP: '', nguoiDuyet: '' },
       caiDat: caiDatMacDinh(),
       kyHieu: kyHieuMacDinh(),
@@ -163,14 +163,19 @@
   function chuanHoa(db) {
     var md = duLieuMoi();
     if (!db || typeof db !== 'object') return md;
-    db.congTy = Object.assign({}, md.congTy, db.congTy || {});
+    var ctCu = db.congTy || {}, suaLogo = !(ctCu.mucLogo >= 2);
+    db.congTy = Object.assign({}, md.congTy, ctCu);
     if (/^(CÔNG TY CỦA BẠN|Công ty TNHH ABC \(dữ liệu mẫu\))$/.test(db.congTy.ten || '')) db.congTy.ten = md.congTy.ten;
-    // Tên viết tắt đúng: HAWASUCO = Công ty Cổ phần CTN-CTĐT Hậu Giang; CNHG = Công ty TNHH MTV Cấp nước Hậu Giang;
-    // CTĐT HG = Công ty TNHH MTV Công trình đô thị Hậu Giang (sửa tên viết tắt mặc định cũ của bản trước)
-    var tenCT = (db.congTy.ten || '').trim().toUpperCase();
-    if (db.congTy.tenVietTat === 'HAWASUCO' && tenCT === 'CÔNG TY TNHH MTV CẤP NƯỚC HẬU GIANG') db.congTy.tenVietTat = 'CNHG';
-    if (db.congTy.tenVietTat === 'CTN-CTĐT' && tenCT === 'CÔNG TY CỔ PHẦN CẤP THOÁT NƯỚC - CÔNG TRÌNH ĐÔ THỊ HẬU GIANG') db.congTy.tenVietTat = 'HAWASUCO';
-    if (db.congTy.tenVietTat === 'CTĐT HẬU GIANG' && tenCT === 'CÔNG TY TNHH MTV CÔNG TRÌNH ĐÔ THỊ HẬU GIANG') db.congTy.tenVietTat = 'CTĐT HG';
+    // Logo (sửa 1 lần dữ liệu của bản trước): cả 3 công ty dùng chung logo mặc định = con dấu tròn + chữ HAWASUCO xanh dương bên dưới
+    // (congTy.tenVietTat = chữ dưới logo, cũng in dưới logo chìm của phiếu lương; sửa riêng từng công ty ở Cài đặt)
+    if (suaLogo) {
+      var tenCT = (db.congTy.ten || '').trim().toUpperCase(), vt = db.congTy.tenVietTat || '';
+      if (tenCT === 'CÔNG TY CỔ PHẦN CẤP THOÁT NƯỚC - CÔNG TRÌNH ĐÔ THỊ HẬU GIANG' || tenCT === 'CÔNG TY TNHH MTV CÔNG TRÌNH ĐÔ THỊ HẬU GIANG') {
+        if (/^(|CTN-CTĐT|CTĐT HẬU GIANG|CTĐT HG)$/.test(vt)) db.congTy.tenVietTat = 'HAWASUCO';
+        if (db.congTy.logo === '') delete db.congTy.logo; // logo bỏ trống do bản trước tự đặt khi tạo công ty
+      } else if (tenCT === 'CÔNG TY TNHH MTV CẤP NƯỚC HẬU GIANG' && vt === 'CNHG') db.congTy.tenVietTat = 'HAWASUCO';
+    }
+    db.congTy.mucLogo = 2;
     db.caiDat = honHop(md.caiDat, db.caiDat || {});
     if (!Array.isArray(db.kyHieu) || !db.kyHieu.length) db.kyHieu = md.kyHieu;
     if (!Array.isArray(db.phuCap)) db.phuCap = md.phuCap;

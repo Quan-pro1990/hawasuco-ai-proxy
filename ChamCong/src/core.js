@@ -162,7 +162,9 @@
     var m = App.maCongTy();
     return App.dsCongTy().filter(function (x) { return x.ma === m; })[0] || { ma: m, ten: App.db ? App.db.congTy.ten : '', vietTat: '' };
   };
-  /** Dữ liệu ban đầu của 1 công ty: trống, tên công ty điền sẵn, chưa có logo.
+  /** Chữ xanh dương dưới logo khi tạo dữ liệu công ty: cả 3 công ty dùng chung logo con dấu + chữ HAWASUCO (sửa riêng ở Cài đặt) */
+  App.chuDuoiLogoMacDinh = function () { return 'HAWASUCO'; };
+  /** Dữ liệu ban đầu của 1 công ty: trống, tên công ty điền sẵn, logo mặc định (con dấu tròn + chữ HAWASUCO xanh dương bên dưới).
       mauTu: sao chép phần thiết lập (cài đặt, ký hiệu chấm công, phụ cấp, sản phẩm, thang bảng lương, mức lương theo kỳ, ngày lễ)
       của công ty khác – không chép nhân viên, phòng / đội, chấm công, lương. */
   App.duLieuCongTyMoi = function (ct, mauTu) {
@@ -171,8 +173,7 @@
       ['caiDat', 'kyHieu', 'phuCap', 'sanPham', 'thangLuong', 'dotLuong', 'ngayLe'].forEach(function (k) { if (mauTu[k] != null) db[k] = JSON.parse(JSON.stringify(mauTu[k])); });
       ['diaDanh', 'thongTu', 'tieuDeBangLuong'].forEach(function (k) { if (mauTu.congTy && mauTu.congTy[k]) db.congTy[k] = mauTu.congTy[k]; });
     }
-    db.congTy.ten = ct.ten || db.congTy.ten; db.congTy.tenVietTat = ct.vietTat || ''; db.congTy.logoChim = '';
-    if (!/^HAWASUCO$/i.test(ct.vietTat || '')) db.congTy.logo = ''; // logo mặc định (con dấu tròn) là logo của HAWASUCO
+    db.congTy.ten = ct.ten || db.congTy.ten; db.congTy.tenVietTat = App.chuDuoiLogoMacDinh(ct); delete db.congTy.logo; db.congTy.logoChim = '';
     return TL.chuanHoa(db);
   };
   /** Công ty chưa có dữ liệu: hỏi bắt đầu trống, chép thiết lập của công ty vừa mở, nhập file sao lưu, hoặc dữ liệu mẫu.
@@ -194,7 +195,7 @@
           var c = b.dataset.c, db;
           if (c === 'cucbo') db = TL.chuanHoa(o.cucBo);
           else if (c === 'chep') db = App.duLieuCongTyMoi(ct, o.mauTu);
-          else if (c === 'mau') { db = App.taoMau(); db.congTy.ten = ct.ten || db.congTy.ten; db.congTy.tenVietTat = ct.vietTat || db.congTy.tenVietTat; if (ct.ma && ct.ma !== App.CONG_TY_MAC_DINH[0].ma) { db.congTy.logo = ''; db.congTy.logoChim = ''; } }
+          else if (c === 'mau') { db = App.taoMau(); db.congTy.ten = ct.ten || db.congTy.ten; db.congTy.tenVietTat = App.chuDuoiLogoMacDinh(ct); if (ct.ma && ct.ma !== App.CONG_TY_MAC_DINH[0].ma) { delete db.congTy.logo; db.congTy.logoChim = ''; } }
           else db = App.duLieuCongTyMoi(ct, null);
           dong(); xong(db);
         };
@@ -290,7 +291,7 @@
       App.luuDsCongTy(ds).then(function () {
         // công ty đang mở đổi tên: đổi luôn tên in trên báo cáo
         var c = App.congTyDangMo();
-        if (App.db && (c.ten !== App.db.congTy.ten || (c.vietTat || '') !== (App.db.congTy.tenVietTat || ''))) { App.db.congTy.ten = c.ten; App.db.congTy.tenVietTat = c.vietTat || ''; App.luu(); }
+        if (App.db && c.ten && c.ten !== App.db.congTy.ten) { App.db.congTy.ten = c.ten; App.luu(); }
         App.bao('Đã lưu danh sách công ty', 'tot'); App.veLai();
       }).catch(function (er) { App.bao(er.message || String(er), 'loi'); });
     };
@@ -1080,15 +1081,20 @@
     if (ct.logo === '') return null;
     return ct.logo || window.LOGO_MAC_DINH || null;
   };
-  /** Logo chìm (mờ) in trên phiếu lương: ảnh riêng đã chọn ở Cài đặt, hoặc logo đơn vị + tên viết tắt (vd HAWASUCO, CNHG); '' = không dùng */
+  /** Chữ xanh dương dưới logo (vd HAWASUCO): chữ có chân, in đậm, giãn đều bằng bề ngang con dấu */
+  App.svgChuLogo = function (chu, lop) {
+    return '<svg class="' + lop + '" viewBox="0 0 300 48" role="img" aria-label="' + App.h(chu) + '"><text x="150" y="40" text-anchor="middle" ' +
+      'font-family="Times New Roman, Times, serif" font-weight="700" font-size="46" fill="#1747a6" textLength="290" lengthAdjust="spacingAndGlyphs">' + App.h(chu) + '</text></svg>';
+  };
+  /** Logo chìm (mờ) in trên phiếu lương: ảnh riêng đã chọn ở Cài đặt, hoặc logo đơn vị + chữ dưới logo (HAWASUCO); '' = không dùng */
   App.logoChim = function (ct) {
     ct = ct || App.db.congTy;
     if (ct.logoChim === '') return '';
     if (ct.logoChim) return '<img src="' + ct.logoChim + '" alt="">';
     var lg = App.logoCongTy(ct);
     if (!lg) return '';
-    return '<img src="' + lg + '" alt="">' + (ct.tenVietTat ? '<svg class="chim-chu" viewBox="0 0 300 48" aria-hidden="true"><text x="150" y="40" text-anchor="middle" ' +
-      'font-family="Times New Roman, Times, serif" font-weight="700" font-size="46" fill="#1747a6" textLength="290" lengthAdjust="spacingAndGlyphs">' + App.h(ct.tenVietTat) + '</text></svg>' : '');
+    var chu = String(ct.tenVietTat || '').trim();
+    return '<img src="' + lg + '" alt="">' + (chu ? App.svgChuLogo(chu, 'chim-chu') : '');
   };
   /** Tên công ty chia 2 dòng như phần mềm Thất thoát nước: "CÔNG TY TNHH MTV" / "CẤP NƯỚC HẬU GIANG" */
   App.tenHaiDong = function (ten) {
@@ -1105,7 +1111,9 @@
   };
   App.khoiThuongHieu = function (ct, lon) {
     var logo = App.logoCongTy(ct), dong = App.tenHaiDong(ct.ten);
-    return (logo ? '<img class="logo-cty" src="' + logo + '" alt="Logo">' : '<div class="logo-cty logo-chu" aria-hidden="true">' + App.h(App.chuLogo(ct)) + '</div>') +
+    var chu = String(ct.tenVietTat || '').trim();
+    return (logo ? (chu ? '<div class="logo-khoi"><img class="logo-cty" src="' + logo + '" alt="Logo">' + App.svgChuLogo(chu, 'logo-vt') + '</div>'
+      : '<img class="logo-cty" src="' + logo + '" alt="Logo">') : '<div class="logo-cty logo-chu" aria-hidden="true">' + App.h(App.chuLogo(ct)) + '</div>') +
       '<div class="ten-cty">' + dong.map(App.h).join('<br>') + '</div><div class="ten-pm">' + App.TEN_PHAN_MEM + '</div>' + (lon ? '' : '');
   };
   App.datFavicon = function () {

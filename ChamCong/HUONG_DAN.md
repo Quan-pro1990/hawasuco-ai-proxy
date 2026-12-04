@@ -364,7 +364,7 @@ tạm ứng kỳ I theo chức vụ. Ô nào khác mức trước được tô �
 - *Mức ban đầu* là mức dùng cho các kỳ trước mọi lần điều chỉnh. Có thể xem / sửa từng mức, xoá mức nhập nhầm, xuất Excel.
 
 ### 4. Phiếu lương, báo cáo
-- **Phiếu lương**: in 2 phiếu / trang A4 (hoặc *Lưu thành PDF* để gửi Zalo), xuất Excel. Mỗi phiếu có logo chìm mờ (logo + tên viết tắt của công ty, vd HAWASUCO, CNHG;
+- **Phiếu lương**: in 2 phiếu / trang A4 (hoặc *Lưu thành PDF* để gửi Zalo), xuất Excel. Mỗi phiếu có logo chìm mờ (con dấu + chữ HAWASUCO xanh dương bên dưới;
   đổi ảnh, tên viết tắt hoặc tắt ở Cài đặt → Đơn vị & chữ ký).
 - **Báo cáo**: tổng hợp theo phòng / đội, bảo hiểm & công đoàn, thuế TNCN cả năm (theo từng tháng, để quyết toán),
   quỹ lương 12 tháng, theo dõi phép năm, đi muộn – nghỉ – làm thêm. Báo cáo nào cũng xuất Excel / in được.
