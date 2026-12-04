@@ -772,17 +772,17 @@
      Mỗi bảng: h = sắc độ nền, bh = độ đậm của nền (0–1), c = [sáng, chính, chữ / nút, đậm, rất đậm], sb = thanh bên (3 nấc),
      n = màu nhấn trên nền tối; s2 = màu phụ của biểu đồ khi trùng màu chính. CSS tự tính các màu còn lại (app.css: GIAO DIỆN MỚI). */
   var MAU_GD = [
-    { ma: 'bien', ten: 'Xanh nước biển', h: 203, bh: 1, c: ['#0ea5e9', '#0284c7', '#0369a1', '#075985', '#0c4a6e'], sb: ['#04294d', '#063e70', '#0a5d98'], n: ['#38bdf8', '#7dd3fc'] },
-    // màu của phần mềm Quản lý công văn (và Thất thoát nước): thanh bên #162a43, di chuột #223c5c, đang chọn #2b6ca3, nút #1d5f95
-    { ma: 'congvan', ten: 'Công văn', h: 214, bh: .42, c: ['#2b6ca3', '#1d5f95', '#1d5f95', '#174e7b', '#162a43'], sb: ['#162a43', '#223c5c', '#2b6ca3'], n: ['#4b9be3', '#8cc4f2'] },
-    { ma: 'la', ten: 'Xanh lá', h: 152, bh: .8, c: ['#10b981', '#059669', '#047857', '#065f46', '#064e3b'], sb: ['#022c22', '#064e3b', '#047857'], n: ['#34d399', '#6ee7b7'] },
-    { ma: 'ngoc', ten: 'Xanh ngọc', h: 178, bh: .8, c: ['#14b8a6', '#0d9488', '#0f766e', '#115e59', '#134e4a'], sb: ['#042f2e', '#115e59', '#0f766e'], n: ['#2dd4bf', '#5eead4'], s2: '#f97316' },
-    { ma: 'cham', ten: 'Xanh chàm', h: 235, bh: .8, c: ['#6366f1', '#4f46e5', '#4338ca', '#3730a3', '#312e81'], sb: ['#1e1b4b', '#312e81', '#4338ca'], n: ['#818cf8', '#a5b4fc'] },
-    { ma: 'tim', ten: 'Tím', h: 268, bh: .8, c: ['#8b5cf6', '#7c3aed', '#6d28d9', '#5b21b6', '#4c1d95'], sb: ['#2e1065', '#4c1d95', '#6d28d9'], n: ['#a78bfa', '#c4b5fd'] },
-    { ma: 'hong', ten: 'Hồng', h: 330, bh: .7, c: ['#ec4899', '#db2777', '#be185d', '#9d174d', '#831843'], sb: ['#500724', '#831843', '#be185d'], n: ['#f472b6', '#f9a8d4'] },
-    { ma: 'cam', ten: 'Cam', h: 25, bh: .7, c: ['#f97316', '#ea580c', '#c2410c', '#9a3412', '#7c2d12'], sb: ['#431407', '#7c2d12', '#c2410c'], n: ['#fb923c', '#fdba74'], s2: '#0284c7' },
-    { ma: 'do', ten: 'Đỏ đô', h: 350, bh: .6, c: ['#e11d48', '#be123c', '#9f1239', '#881337', '#4c0519'], sb: ['#4c0519', '#881337', '#be123c'], n: ['#fb7185', '#fda4af'], s2: '#0284c7' },
-    { ma: 'than', ten: 'Than chì', h: 215, bh: .25, c: ['#64748b', '#475569', '#334155', '#1e293b', '#0f172a'], sb: ['#0f172a', '#1e293b', '#334155'], n: ['#94a3b8', '#cbd5e1'] }
+    { ma: 'bien', ten: 'Xanh nước biển', h: 203, bh: 1, c: ['#0ea5e9', '#0284c7', '#0369a1', '#075985', '#0c4a6e'], sb: ['#06386a', '#074b88', '#0b66a6'], n: ['#38bdf8', '#7dd3fc'] },
+    // theo màu phần mềm Quản lý công văn (và Thất thoát nước), nhạt hơn một chút: thanh bên #1e385a, di chuột #29486f, đang chọn #2e74af, nút #1d5f95
+    { ma: 'congvan', ten: 'Công văn', h: 214, bh: .42, c: ['#2b6ca3', '#1d5f95', '#1d5f95', '#174e7b', '#162a43'], sb: ['#1e385a', '#29486f', '#2e74af'], n: ['#4b9be3', '#8cc4f2'] },
+    { ma: 'la', ten: 'Xanh lá', h: 152, bh: .8, c: ['#10b981', '#059669', '#047857', '#065f46', '#064e3b'], sb: ['#034939', '#08664d', '#048762'], n: ['#34d399', '#6ee7b7'] },
+    { ma: 'ngoc', ten: 'Xanh ngọc', h: 178, bh: .8, c: ['#14b8a6', '#0d9488', '#0f766e', '#115e59', '#134e4a'], sb: ['#064b4a', '#15746d', '#11847b'], n: ['#2dd4bf', '#5eead4'], s2: '#f97316' },
+    { ma: 'cham', ten: 'Xanh chàm', h: 235, bh: .8, c: ['#6366f1', '#4f46e5', '#4338ca', '#3730a3', '#312e81'], sb: ['#272362', '#383594', '#4e44cd'], n: ['#818cf8', '#a5b4fc'] },
+    { ma: 'tim', ten: 'Tím', h: 268, bh: .8, c: ['#8b5cf6', '#7c3aed', '#6d28d9', '#5b21b6', '#4c1d95'], sb: ['#3a147f', '#5721aa', '#7635db'], n: ['#a78bfa', '#c4b5fd'] },
+    { ma: 'hong', ten: 'Hồng', h: 330, bh: .7, c: ['#ec4899', '#db2777', '#be185d', '#9d174d', '#831843'], sb: ['#6c0931', '#991c4e', '#cc1a64'], n: ['#f472b6', '#f9a8d4'] },
+    { ma: 'cam', ten: 'Cam', h: 25, bh: .7, c: ['#f97316', '#ea580c', '#c2410c', '#9a3412', '#7c2d12'], sb: ['#5f1c0a', '#923515', '#d0460d'], n: ['#fb923c', '#fdba74'], s2: '#0284c7' },
+    { ma: 'do', ten: 'Đỏ đô', h: 350, bh: .6, c: ['#e11d48', '#be123c', '#9f1239', '#881337', '#4c0519'], sb: ['#690722', '#9e1640', '#cc1340'], n: ['#fb7185', '#fda4af'], s2: '#0284c7' },
+    { ma: 'than', ten: 'Than chì', h: 215, bh: .25, c: ['#64748b', '#475569', '#334155', '#1e293b', '#0f172a'], sb: ['#172341', '#27354c', '#39485f'], n: ['#94a3b8', '#cbd5e1'] }
   ];
   App.MAU_GD = MAU_GD;
   function hexHsl(hex) {
@@ -809,7 +809,7 @@
     var k = function (sat, li) { return hslHex(h, sat, li); };
     return { ma: 'tuy', ten: 'Màu khác', h: Math.round(h), bh: Math.round(Math.min(1, Math.max(.15, s / 90)) * 100) / 100,
       c: [k(s, Math.min(L + 10, 60)), k(s, L), k(s, Math.max(L - 9, 28)), k(s, 25), k(s, 19)],
-      sb: [k(s * .9, 11), k(s * .85, 19), k(s * .8, 30)], n: [k(s, 64), k(s, 78)] };
+      sb: [k(s * .9, 17), k(s * .85, 24), k(s * .8, 33)], n: [k(s, 64), k(s, 78)] };
   }
   function hexRgb(hex) { return [1, 3, 5].map(function (i) { return parseInt(hex.substr(i, 2), 16); }).join(', '); }
   App.mauGD = function () {

@@ -909,8 +909,8 @@ table.cc td.ot-vuot, .chu-giai b.cg-ot.ot-vuot { color: var(--do); text-decorati
 :root {
   --h: 203; --bh: 1;
   --bien-1: #0ea5e9; --bien-2: #0284c7; --chinh-mau: #0369a1; --bien-3: #075985; --bien-4: #0c4a6e;
-  --sb-1: #04294d; --sb-2: #063e70; --sb-3: #0a5d98; --nhat-1: #38bdf8; --nhat-2: #7dd3fc;
-  --rgb: 2, 132, 199; --rgb-sang: 14, 165, 233; --rgb-nhat: 125, 211, 252; --rgb-toi: 4, 41, 77;
+  --sb-1: #06386a; --sb-2: #074b88; --sb-3: #0b66a6; --nhat-1: #38bdf8; --nhat-2: #7dd3fc;
+  --rgb: 2, 132, 199; --rgb-sang: 14, 165, 233; --rgb-nhat: 125, 211, 252; --rgb-toi: 6, 56, 106;
   --chinh: var(--chinh-mau); --chinh-dam: var(--bien-3); --chinh-chu: var(--chinh-mau); --chinh-nhat: hsl(var(--h), calc(var(--bh) * 85%), 94%);
   --nen: hsl(var(--h), calc(var(--bh) * 55%), 96%); --mat: #ffffff; --mat2: hsl(var(--h), calc(var(--bh) * 60%), 98%); --dau: hsl(var(--h), calc(var(--bh) * 60%), 96%); --tong: hsl(var(--h), calc(var(--bh) * 55%), 93%); --hover: hsl(var(--h), calc(var(--bh) * 75%), 97.5%);
   --vien: hsl(var(--h), calc(var(--bh) * 35%), 90%); --vien-dam: hsl(var(--h), calc(var(--bh) * 30%), 83%); --duong: hsl(var(--h), calc(var(--bh) * 35%), 94%);
@@ -1207,9 +1207,9 @@ table.cc thead th { background: var(--dau); }
   .hop-mau, .tb-mau { display: none !important; }
   /* khi in luôn dùng màu gốc (xanh nước biển) dù đang chọn màu khác */
   :root { --h: 203 !important; --bh: 1 !important; --bien-1: #0ea5e9 !important; --bien-2: #0284c7 !important; --chinh-mau: #0369a1 !important;
-    --bien-3: #075985 !important; --bien-4: #0c4a6e !important; --sb-1: #04294d !important; --sb-2: #063e70 !important; --sb-3: #0a5d98 !important;
+    --bien-3: #075985 !important; --bien-4: #0c4a6e !important; --sb-1: #06386a !important; --sb-2: #074b88 !important; --sb-3: #0b66a6 !important;
     --nhat-1: #38bdf8 !important; --nhat-2: #7dd3fc !important; --rgb: 2, 132, 199 !important; --rgb-sang: 14, 165, 233 !important;
-    --rgb-nhat: 125, 211, 252 !important; --rgb-toi: 4, 41, 77 !important; --s2: #f97316 !important; }
+    --rgb-nhat: 125, 211, 252 !important; --rgb-toi: 6, 56, 106 !important; --s2: #f97316 !important; }
 }
 
 /* ----- Logo: con dấu tròn + chữ HAWASUCO xanh dương bên dưới (chữ dưới logo đặt ở Cài đặt) ----- */
@@ -1234,8 +1234,8 @@ table.cc thead th { background: var(--dau); }
 /* =====================================================================================================
    KIỂU "GIỐNG QUẢN LÝ CÔNG VĂN" – lớp kieu-cv trên <html> (nút Giao diện trên thanh tiêu đề hoặc Cài đặt → Giao diện)
    Phẳng như phần mềm Quản lý công văn / Thất thoát nước: nền xám nhạt #f3f5f8, thẻ trắng viền mảnh #d8dde4, góc vuông,
-   không đổ bóng, không chuyển màu, chữ Segoe UI; thanh bên một màu (bảng màu "Công văn": #162a43, di chuột #223c5c,
-   đang chọn #2b6ca3, nút chính #1d5f95). Các bảng màu khác vẫn dùng được: thanh bên, nút lấy màu của bảng màu đang chọn.
+   không đổ bóng, không chuyển màu, chữ Segoe UI; thanh bên một màu (bảng màu "Công văn": #1e385a, di chuột #29486f,
+   đang chọn #2e74af, nút chính #1d5f95 – nhạt hơn Quản lý công văn một chút). Các bảng màu khác vẫn dùng được: thanh bên, nút lấy màu của bảng màu đang chọn.
    ===================================================================================================== */
 :root.kieu-cv {
   --bo: 4px; --bong: none; --bong-dam: 0 10px 30px rgba(0, 0, 0, .22); --vien-the: var(--vien); --kinh: var(--mat);
@@ -1410,14 +1410,14 @@ table.cc thead th { background: var(--dau); }
 .kieu-xem i::before { content: ''; position: absolute; left: 4px; right: 4px; top: 30px; height: 8px; }
 .kieu-xem i::after { content: ''; position: absolute; left: 11px; top: 7px; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
 .kx-hiendai { border-radius: 10px; background: linear-gradient(135deg, #f3f9fe, #e3f1fb); }
-.kx-hiendai i { background: linear-gradient(180deg, #04294d, #0a5d98); }
+.kx-hiendai i { background: linear-gradient(180deg, #06386a, #0b66a6); }
 .kx-hiendai i::before { background: #fff; border-radius: 4px; }
 .kx-hiendai b { background: rgba(255, 255, 255, .85); border-bottom: 1px solid #d6e9f7; }
 .kx-hiendai u, .kx-hiendai s { background: #fff; border-radius: 5px; box-shadow: 0 2px 6px rgba(4, 41, 77, .16); }
 .kx-hiendai u::before { content: ''; position: absolute; right: 3px; top: 3px; width: 7px; height: 7px; border-radius: 50%; background: linear-gradient(135deg, #0ea5e9, #075985); }
 .kx-congvan { border-radius: 2px; background: #f3f5f8; }
-.kx-congvan i { background: #162a43; }
-.kx-congvan i::before { left: 0; right: 0; background: #2b6ca3; }
+.kx-congvan i { background: #1e385a; }
+.kx-congvan i::before { left: 0; right: 0; background: #2e74af; }
 .kx-congvan b { background: #fff; border-bottom: 1px solid #d8dde4; }
 .kx-congvan u, .kx-congvan s { background: #fff; border: 1px solid #d8dde4; }
 .kx-congvan s { background: linear-gradient(#ecf0f5 0 7px, #fff 7px); }
