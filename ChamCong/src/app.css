@@ -1213,13 +1213,12 @@ table.cc thead th { background: var(--dau); }
 }
 
 /* ----- Logo: con dấu tròn + chữ HAWASUCO xanh dương bên dưới (chữ dưới logo đặt ở Cài đặt) ----- */
-.logo-khoi { display: grid; justify-items: center; gap: 4px; width: fit-content; margin: 0 auto 12px; padding: 10px 14px 8px; background: #fff;
-  border-radius: 18px; box-shadow: 0 0 0 4px rgba(255, 255, 255, .14), 0 10px 26px rgba(0, 0, 0, .28); }
-.logo-khoi .logo-cty { width: 80px !important; height: 80px !important; margin: 0 !important; box-shadow: none !important; border-radius: 50%; }
-.logo-khoi .logo-vt { display: block; width: 92px; height: auto; }
-.dn-hop .logo-khoi { padding: 0; background: transparent; box-shadow: none; margin-bottom: 6px; }
-.dn-hop .logo-khoi .logo-cty { width: 104px !important; height: 104px !important; box-shadow: 0 0 0 6px var(--chinh-nhat), 0 10px 24px rgba(var(--rgb), .25) !important; }
-.dn-hop .logo-khoi .logo-vt { width: 124px; margin-top: 8px; }
-@media screen { :root.gd-toi .dn-hop .logo-khoi { background: #fff; padding: 10px 14px 8px; border-radius: 18px; } }
-.thuong-hieu.xem-truoc .logo-khoi { margin-bottom: 10px; }
-@media print { .logo-khoi { box-shadow: none; } }
+.logo-khoi { display: grid; justify-items: center; gap: 6px; width: fit-content; margin: 0 auto 12px; }
+.logo-khoi .logo-cty { margin: 0 !important; }
+.logo-khoi .logo-vt { display: block; width: 104px; height: auto; overflow: visible; }
+/* chữ xanh dương trên nền xanh đậm (thanh bên, nền tối): viền trắng mảnh để dễ đọc */
+.thuong-hieu .logo-vt text { paint-order: stroke; stroke: #fff; stroke-width: 7px; stroke-linejoin: round; }
+.dn-hop .logo-khoi { margin-bottom: 6px; }
+.dn-hop .logo-khoi .logo-vt { width: 124px; margin-top: 4px; }
+@media screen { :root.gd-toi .dn-hop .logo-vt text { paint-order: stroke; stroke: #fff; stroke-width: 7px; stroke-linejoin: round; } }
+@media print { .logo-vt text { stroke: none !important; } }
