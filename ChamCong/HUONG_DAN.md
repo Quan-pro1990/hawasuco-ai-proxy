@@ -353,7 +353,7 @@ Sáng, Tối, hoặc Theo Windows (tự theo chế độ của máy). Mỗi máy
 ### Kiểu giao diện, cỡ chữ (giống phần mềm Quản lý công văn)
 Nút **Giao diện** (biểu tượng bảng màu) trên thanh tiêu đề hoặc Cài đặt & dữ liệu → **Giao diện**: kiểu *Hiện đại* hoặc
 **Giống Quản lý công văn** (phẳng, thanh bên xanh đậm một màu, nút và thẻ góc vuông, viền mảnh như phần mềm Quản lý công văn và Thất thoát nước;
-bảng màu tự đổi sang *Công văn*), 10 bảng màu, cỡ chữ Nhỏ / Vừa / Lớn / Rất lớn, mật độ Thoáng / Gọn, nút *Về giao diện mặc định*.
+bảng màu tự đổi sang *Công văn*) hoặc **Ban đầu** (giao diện lúc đầu của phần mềm, màu gốc), 10 bảng màu, cỡ chữ Nhỏ / Vừa / Lớn / Rất lớn, mật độ Thoáng / Gọn, nút *Về giao diện mặc định*.
 
 ### Mức lương theo kỳ (bảng lương, bậc lương, lương cơ sở, tiền cơm, tạm ứng thay đổi từ một tháng)
 Thẻ **Lương đóng bảo hiểm theo bậc lương hiện tại** liệt kê từng nhân viên: bậc đang hưởng, mức lương theo bậc, phụ cấp đóng BH, lương đóng BH,

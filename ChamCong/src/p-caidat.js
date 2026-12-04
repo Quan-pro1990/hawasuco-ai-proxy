@@ -358,12 +358,13 @@
         var tc = App.tuyChonGD();
         html = '<div class="the"><h3>Kiểu giao diện</h3><div class="kieu-luoi">' +
           [['hiendai', 'Hiện đại', 'Thanh bên chuyển màu có sóng nước, thẻ bo tròn đổ bóng mềm, biểu tượng tròn, số liệu lớn.'],
-            ['congvan', 'Giống Quản lý công văn', 'Phẳng, gọn như phần mềm Quản lý công văn và Thất thoát nước: thanh bên xanh đậm một màu, nút và thẻ góc vuông, viền mảnh, không đổ bóng.']].map(function (x) {
+            ['congvan', 'Giống Quản lý công văn', 'Phẳng, gọn như phần mềm Quản lý công văn và Thất thoát nước: thanh bên xanh đậm một màu, nút và thẻ góc vuông, viền mảnh, không đổ bóng.'],
+            ['bandau', 'Ban đầu', 'Giao diện lúc đầu của phần mềm: thanh bên xanh đậm, mục đang chọn xanh sáng, thẻ trắng bo góc nhẹ; Tổng quan không có dải đầu trang và Truy cập nhanh. Dùng màu gốc, không đổi bảng màu.']].map(function (x) {
             return '<button type="button" class="kieu-o' + (tc.kieu === x[0] ? ' chon' : '') + '" data-tcgd="kieu:' + x[0] + '" aria-pressed="' + (tc.kieu === x[0]) + '">' +
               '<span class="kieu-xem kx-' + x[0] + '" aria-hidden="true"><i></i><b></b><u></u><u></u><u></u><s></s></span>' +
               '<span class="kieu-chu"><b>' + x[1] + '</b><span>' + x[2] + '</span></span></button>';
           }).join('') + '</div><p class="mo nho" style="margin:10px 0 0">Chọn <b>Giống Quản lý công văn</b> thì bảng màu đổi luôn sang <b>Công văn</b> (xanh đậm như phần mềm Quản lý công văn); ' +
-          'vẫn chọn được bảng màu khác ở dưới. Chỉ đổi cách hiển thị, không ảnh hưởng dữ liệu, phiếu và bảng khi in.</p></div>' +
+          'vẫn chọn được bảng màu khác ở dưới. <b>Ban đầu</b> luôn dùng màu gốc (chọn bảng màu sẽ chuyển sang kiểu Hiện đại). Chỉ đổi cách hiển thị, không ảnh hưởng dữ liệu, phiếu và bảng khi in.</p></div>' +
           '<div class="the"><h3>Màu</h3><div class="hang" style="gap:10px;flex-wrap:wrap">' +
           Object.keys(App.GIAO_DIEN).map(function (k) {
             return '<button class="chip-muc' + (App.giaoDien() === k ? ' chon' : '') + '" data-gd="' + k + '">' + App.icon(k === 'toi' ? 'toi' : k === 'sang' ? 'sang' : 'caidat') + h(App.GIAO_DIEN[k]) + '</button>';

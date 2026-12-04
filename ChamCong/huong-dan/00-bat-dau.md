@@ -18,10 +18,12 @@
 
 ## Đổi giao diện (kiểu, màu, cỡ chữ)
 - Bấm nút **Giao diện** (biểu tượng bảng màu) trên thanh tiêu đề. Mọi tài khoản đều dùng được, phần mềm đổi ngay, không cần tải lại.
-- **Kiểu**: *Hiện đại* (mặc định – thanh bên chuyển màu, thẻ bo tròn) hoặc **Quản lý công văn** – phẳng, gọn giống phần mềm
-  Quản lý công văn và Thất thoát nước: thanh bên xanh đậm một màu, nút và thẻ góc vuông, viền mảnh, không đổ bóng.
+- **Kiểu**: *Hiện đại* (mặc định – thanh bên chuyển màu, thẻ bo tròn); **Công văn** – phẳng, gọn giống phần mềm
+  Quản lý công văn và Thất thoát nước: thanh bên xanh đậm một màu, nút và thẻ góc vuông, viền mảnh, không đổ bóng;
+  **Ban đầu** – giao diện lúc đầu của phần mềm (thanh bên xanh đậm, mục đang chọn xanh sáng, thẻ trắng bo góc nhẹ, dùng màu gốc).
 - **Bảng màu**: 10 màu có sẵn – *Xanh nước biển* (mặc định), *Công văn* (xanh đậm như phần mềm Quản lý công văn), *Xanh lá*, *Xanh ngọc*,
-  *Xanh chàm*, *Tím*, *Hồng*, *Cam*, *Đỏ đô*, *Than chì*. Chọn kiểu *Quản lý công văn* thì bảng màu tự đổi sang *Công văn*.
+  *Xanh chàm*, *Tím*, *Hồng*, *Cam*, *Đỏ đô*, *Than chì*. Chọn kiểu *Công văn* thì bảng màu tự đổi sang *Công văn*; kiểu *Ban đầu* luôn dùng màu gốc
+  (chọn một bảng màu khi đang ở kiểu Ban đầu sẽ chuyển sang kiểu Hiện đại).
 - **Màu khác…**: chọn màu bất kỳ (ví dụ màu nhận diện của công ty), phần mềm tự phối các sắc đậm nhạt cho thanh bên, nút, tiêu đề, biểu đồ.
 - Cũng trong bảng đó: **Sáng / Tối / Theo Windows**, **Cỡ chữ** (*Nhỏ*, *Vừa*, *Lớn*, *Rất lớn*) và **Mật độ** (*Thoáng*, hoặc *Gọn* để xem nhiều dòng hơn).
 - Lựa chọn lưu riêng cho từng máy, từng trình duyệt (mỗi người tự chọn giao diện mình thích); khi in, phiếu và bảng luôn dùng màu gốc.

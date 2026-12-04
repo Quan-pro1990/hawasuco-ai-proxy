@@ -750,7 +750,7 @@
     var g = App.giaoDien(), toi = g === 'toi' || (g === 'tudong' && !!(mqToi && mqToi.matches)), d = document.documentElement;
     d.setAttribute('data-giaodien', g);
     d.classList.toggle('gd-toi', toi);
-    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', toi ? '#0b1520' : bangMau(App.mauGD()).sb[0]);
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', toi ? '#0b1520' : laBanDau() ? '#15324d' : bangMau(App.mauGD()).sb[0]);
     nutGiaoDien(); capNhatBangMau();
   }
   function nutGiaoDien() {
@@ -811,6 +811,7 @@
       c: [k(s, Math.min(L + 10, 60)), k(s, L), k(s, Math.max(L - 9, 28)), k(s, 25), k(s, 19)],
       sb: [k(s * .9, 17), k(s * .85, 24), k(s * .8, 33)], n: [k(s, 64), k(s, 78)] };
   }
+  function laBanDau() { return App.tuyChonGD && App.tuyChonGD().kieu === 'bandau'; }
   function hexRgb(hex) { return [1, 3, 5].map(function (i) { return parseInt(hex.substr(i, 2), 16); }).join(', '); }
   App.mauGD = function () {
     var m = null;
@@ -826,7 +827,7 @@
     var m = App.mauGD(), b = bangMau(m), d = document.documentElement, st = d.style;
     BIEN_MAU.forEach(function (k) { st.removeProperty(k); });
     d.setAttribute('data-mau-gd', m.ma);
-    if (m.ma !== 'bien') {
+    if (m.ma !== 'bien' && !laBanDau()) {
       var gt = [b.h, b.bh].concat(b.c, b.sb, b.n, [hexRgb(b.c[1]), hexRgb(b.c[0]), hexRgb(b.n[1]), hexRgb(b.sb[0])]);
       BIEN_MAU.forEach(function (k, i) { if (i < gt.length) st.setProperty(k, String(gt[i])); });
       if (b.s2) st.setProperty('--s2', b.s2);
@@ -845,7 +846,8 @@
     }).join('') +
       '<label class="bm-o bm-tuy' + (m.ma === 'tuy' ? ' chon' : '') + '" title="Chọn màu bất kỳ"><i class="' + (m.ma === 'tuy' ? '' : 'bm-cau-vong') + '"' +
       (m.ma === 'tuy' ? ' style="background:' + m.hex + '"' : '') + '></i><span>Màu khác…</span>' +
-      '<input type="color" data-mau-tuy value="' + (m.ma === 'tuy' ? m.hex : '#0284c7') + '" aria-label="Màu khác"></label></div>';
+      '<input type="color" data-mau-tuy value="' + (m.ma === 'tuy' ? m.hex : '#0284c7') + '" aria-label="Màu khác"></label></div>' +
+      '<p class="bm-bd-ghi">Kiểu Ban đầu dùng màu gốc của phần mềm. Chọn một màu ở trên sẽ chuyển sang kiểu Hiện đại.</p>';
   };
   function capNhatBangMau() {
     var m = App.mauGD(), g = App.giaoDien();
@@ -861,7 +863,7 @@
   }
   document.addEventListener('click', function (e) {
     var o = e.target.closest && e.target.closest('[data-mau]');
-    if (o) { e.preventDefault(); App.datMau({ ma: o.dataset.mau }); return; }
+    if (o) { e.preventDefault(); if (laBanDau()) App.datTuyChonGD('kieu', 'hiendai'); App.datMau({ ma: o.dataset.mau }); return; }
     var g = e.target.closest && e.target.closest('[data-gd-bm]');
     if (g) { App.datGiaoDien(g.dataset.gdBm); return; }
     var tc = e.target.closest && e.target.closest('[data-tcgd]');
@@ -870,7 +872,7 @@
     if (hop && !hop.contains(e.target) && !(e.target.closest && e.target.closest('#tb-mau'))) dongBangMau();
   });
   document.addEventListener('input', function (e) {
-    if (e.target.matches && e.target.matches('[data-mau-tuy]')) App.datMau({ ma: 'tuy', hex: e.target.value });
+    if (e.target.matches && e.target.matches('[data-mau-tuy]')) { if (laBanDau()) App.datTuyChonGD('kieu', 'hiendai'); App.datMau({ ma: 'tuy', hex: e.target.value }); }
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.querySelector('.hop-mau')) dongBangMau(); });
   function dongBangMau() {
@@ -904,7 +906,7 @@
      Kiểu "Giống Quản lý công văn" (lớp kieu-cv trên <html>): phẳng, góc vuông, không đổ bóng, thanh bên một màu
      như phần mềm Quản lý công văn / Thất thoát nước (app.css: KIỂU "GIỐNG QUẢN LÝ CÔNG VĂN"). */
   var TUY_CHON_GD = {
-    kieu: { nhan: 'Kiểu giao diện', ngan: 'Kiểu', mac: 'hiendai', ds: [['hiendai', 'Hiện đại'], ['congvan', 'Giống Quản lý công văn', 'Quản lý công văn']] },
+    kieu: { nhan: 'Kiểu giao diện', ngan: 'Kiểu', mac: 'hiendai', ds: [['hiendai', 'Hiện đại'], ['congvan', 'Giống Quản lý công văn', 'Công văn'], ['bandau', 'Ban đầu (giao diện cũ)', 'Ban đầu']] },
     co: { nhan: 'Cỡ chữ', mac: 'vua', ds: [['nho', 'Nhỏ', '', 12], ['vua', 'Vừa', '', 13.5], ['lon', 'Lớn', '', 15], ['ratlon', 'Rất lớn', '', 16.5]] },
     matDo: { nhan: 'Mật độ hiển thị', ngan: 'Mật độ', mac: 'thoang', ds: [['thoang', 'Thoáng'], ['gon', 'Gọn (nhiều dòng hơn)', 'Gọn']] }
   };
@@ -921,6 +923,7 @@
   function apTuyChonGD() {
     var t = App.tuyChonGD(), d = document.documentElement;
     d.classList.toggle('kieu-cv', t.kieu === 'congvan');
+    d.classList.toggle('kieu-bd', t.kieu === 'bandau');
     TUY_CHON_GD.co.ds.forEach(function (x) { d.classList.toggle('co-' + x[0], x[0] !== 'vua' && t.co === x[0]); });
     d.classList.toggle('md-gon', t.matDo === 'gon');
   }
@@ -934,6 +937,7 @@
       var m = App.mauGD().ma;
       if (v === 'congvan' && m !== 'congvan') App.datMau({ ma: 'congvan' });
       else if (v === 'hiendai' && m === 'congvan') App.datMau({ ma: 'bien' });
+      else { apMau(); apGiaoDien(); }   // kiểu Ban đầu dùng màu gốc, không áp bảng màu
     }
     capNhatBangMau();
     if (App.trangHienTai === 'caidat') App.veLai();

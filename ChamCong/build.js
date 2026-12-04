@@ -10,8 +10,58 @@ var thuMucHD = path.join(__dirname, 'huong-dan');
 var phanHD = fs.readdirSync(thuMucHD).filter(function (f) { return /\.md$/.test(f); }).sort().map(function (f) {
   return { id: f.replace(/^\d+-/, '').replace(/\.md$/, ''), md: fs.readFileSync(path.join(thuMucHD, f), 'utf8').replace(/\r/g, '') };
 });
+/* Kiểu giao diện "Ban đầu" (lớp kieu-bd trên <html>): khối CSS giữa 2 dấu @@hien-dai chỉ áp dụng khi không có lớp này.
+   Thêm :where(:not(.kieu-bd)) vào bộ chọn bắt đầu bằng :root, :where(:root:not(.kieu-bd)) trước các bộ chọn khác –
+   :where không tính độ ưu tiên nên giao diện Hiện đại / Quản lý công văn giữ nguyên như cũ. */
+function chiKhiKhongBanDau(css) {
+  var A = /\/\* @@hien-dai:dau[\s\S]*?\*\//, B = '/* @@hien-dai:het */';
+  var m = A.exec(css), j = css.indexOf(B);
+  if (!m || j < m.index) return css;
+  return css.slice(0, m.index) + phamViKhoi(css.slice(m.index + m[0].length, j)) + css.slice(j + B.length);
+}
+function dongNgoac(s, i) {   // vị trí '}' khớp với '{' ở i
+  for (var d = 0; i < s.length; i++) {
+    if (s[i] === '{') d++;
+    else if (s[i] === '}' && --d === 0) return i;
+  }
+  throw new Error('app.css: thiếu dấu }');
+}
+function phamViKhoi(s) {
+  var ra = '', i = 0;
+  while (i < s.length) {
+    var b = s.indexOf('{', i), c = s.indexOf('/*', i);
+    if (c >= 0 && (b < 0 || c < b)) { var e = s.indexOf('*/', c + 2) + 2; ra += s.slice(i, e); i = e; continue; }
+    if (b < 0) { ra += s.slice(i); break; }
+    var dau = s.slice(i, b), k = dongNgoac(s, b), than = s.slice(b + 1, k);
+    if (/^\s*@(media|supports)\b/.test(dau)) ra += dau + '{' + phamViKhoi(than) + '}';
+    else if (/^\s*@/.test(dau)) ra += dau + '{' + than + '}';
+    else ra += doiBoChon(dau) + '{' + than + '}';
+    i = k + 1;
+  }
+  return ra;
+}
+function doiBoChon(dau) {
+  var dauTrang = /^\s*/.exec(dau)[0], cuoiTrang = /\s*$/.exec(dau)[0], ds = [], d = 0, tu = 0, s = dau.trim();
+  for (var i = 0; i < s.length; i++) {
+    if (s[i] === '(') d++; else if (s[i] === ')') d--;
+    else if (s[i] === ',' && !d) { ds.push(s.slice(tu, i)); tu = i + 1; }
+  }
+  ds.push(s.slice(tu));
+  var ra = [];
+  ds.forEach(function (x) {
+    var lead = /^\s*/.exec(x)[0]; x = x.trim();
+    if (/^:root\b/.test(x)) {
+      var m = /^:root[^\s>+~]*/.exec(x)[0];
+      ra.push(lead + m + ':where(:not(.kieu-bd))' + x.slice(m.length));
+    } else if (/^::/.test(x)) {
+      ra.push(lead + ':where(:root:not(.kieu-bd)) ' + x, ':root:where(:not(.kieu-bd))' + x);
+    } else ra.push(lead + ':where(:root:not(.kieu-bd)) ' + x);
+  });
+  return dauTrang + ra.join(',') + cuoiTrang;
+}
 html = html.replace(/<link rel="stylesheet" href="([^"]+)">/g, function (_, f) {
-  return '<style>\n' + fs.readFileSync(path.join(src, f), 'utf8') + '\n</style>';
+  var css = fs.readFileSync(path.join(src, f), 'utf8');
+  return '<style>\n' + (f === 'app.css' ? chiKhiKhongBanDau(css) : css) + '\n</style>';
 });
 html = html.replace(/<script src="([^"]+)"><\/script>/g, function (_, f) {
   // hướng dẫn sử dụng đóng gói kèm để trợ lý ảo tìm và trả lời

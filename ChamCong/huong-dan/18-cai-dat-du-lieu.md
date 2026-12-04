@@ -11,8 +11,8 @@
   **chữ dưới logo** (chữ xanh dương dưới con dấu, mặc định *HAWASUCO* cho cả 3 công ty; để trống = chỉ có con dấu), tên đơn vị, mã số thuế, địa chỉ, địa danh, mẫu biểu (TT 133 / TT 200), tiêu đề bảng lương,
   người ký bảng lương và bảng chấm công; bật / tắt **nói câu hỏi bằng micro** cho trợ lý ảo.
 - **Giao diện** (của máy đang dùng, mỗi máy nhớ riêng; khi in luôn dùng màu gốc):
-  **kiểu giao diện** – *Hiện đại* hoặc **Giống Quản lý công văn** (phẳng, gọn như phần mềm Quản lý công văn, Thất thoát nước; chọn kiểu này thì
-  bảng màu tự đổi sang *Công văn*), có hình xem trước; *Sáng*, *Tối (dịu mắt)* hoặc *Theo Windows*; **bảng màu** (10 màu có sẵn hoặc *Màu khác…*);
+  **kiểu giao diện** – *Hiện đại*, **Giống Quản lý công văn** (phẳng, gọn như phần mềm Quản lý công văn, Thất thoát nước; chọn kiểu này thì
+  bảng màu tự đổi sang *Công văn*) hoặc **Ban đầu** (giao diện lúc đầu của phần mềm, màu gốc), có hình xem trước; *Sáng*, *Tối (dịu mắt)* hoặc *Theo Windows*; **bảng màu** (10 màu có sẵn hoặc *Màu khác…*);
   **cỡ chữ** (Nhỏ / Vừa / Lớn / Rất lớn); **mật độ hiển thị** (Thoáng / Gọn); nút *Về giao diện mặc định*.
   Đổi nhanh bằng nút **Giao diện** (biểu tượng bảng màu) và nút mặt trăng / mặt trời trên thanh tiêu đề – mọi tài khoản đều dùng được.
 - **Kỳ công & giờ làm**: ngày bắt đầu kỳ công (mặc định 21), ngày nghỉ hằng tuần, thứ bảy nửa ngày, phép năm cơ bản (12 ngày) và số năm thâm niên được cộng 1 ngày phép (5 năm),
