@@ -10,7 +10,8 @@
 
 ## Màn hình làm việc
 1. **Thanh bên trái (menu)**: các nhóm *Nhân sự*, *Chấm công – tiền lương*, *Thiết lập*. Tài khoản chỉ thấy những trang được phân quyền.
-2. **Tiêu đề trang** ở trên cùng, bên phải là **chọn kỳ** (tháng, năm, nút ‹ › sang tháng trước / sau). Kỳ đã chốt lương có dấu 🔒.
+2. **Tiêu đề trang** ở trên cùng (kèm biểu tượng của trang); bên phải: nút **tên công ty** (đổi công ty), **Dashboard**, **Hướng dẫn**,
+   nút **mặt trăng** (giao diện tối / sáng) và **chọn kỳ** (tháng, năm, nút ‹ › sang tháng trước / sau). Kỳ đã chốt lương có dấu 🔒.
 3. Nút **Hướng dẫn** (biểu tượng ?) cạnh tiêu đề trang: mở ngăn bên phải với hướng dẫn của đúng trang đang xem; chuyển trang thì ngăn đổi theo.
    Toàn bộ hướng dẫn: menu *Trợ giúp* → **Hướng dẫn sử dụng** (tìm, in từng phần hoặc in cả bộ).
 4. **Trợ lý ảo** (robot góc phải dưới, phím **Ctrl + K**): hỏi cách làm, tra cứu nhanh nhân viên, hợp đồng, lương…

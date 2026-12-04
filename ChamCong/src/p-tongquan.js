@@ -14,7 +14,7 @@
     var db = App.db, y = App.ky.y, m = App.ky.m;
     var bl = TL.tinhBangLuong(db, y, m), t = bl.tong;
     var tr = new Date(y, m - 2, 1), blTruoc = TL.tinhBangLuong(db, tr.getFullYear(), tr.getMonth() + 1);
-    var html = '';
+    var html = banner(db, y, m, bl);
 
     if (db.laMau) {
       html += '<div class="goi-y khong-in" style="margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="gian" style="flex:1;min-width:240px">' +
@@ -59,6 +59,7 @@
     var hn = new Date(), hnIso0 = App.homNay();
     if (hnIso0 >= dau && hnIso0 <= cuoi) html += '<div class="the"><h3>Hôm nay ' + TL.TEN_THU_DAY[hn.getDay()].toLowerCase() + ', ' + hn.toLocaleDateString('vi-VN') + '</h3><div id="hom-nay"></div></div>';
 
+    html += truyCapNhanh();
     noi.innerHTML = html;
 
     var nut = App.$('#xoa-mau');
@@ -186,6 +187,53 @@
         ' <a class="nut nho" href="#chamcong">Mở bảng chấm công</a></div>';
     }
   }
+
+  /** Đầu trang: dải xanh biển có sóng – tên công ty, kỳ lương, 3 số chính có biểu tượng tròn */
+  function banner(db, y, m, bl) {
+    var dangLam = db.nhanVien.filter(function (n) { return n.trangThai !== 'nghi_viec'; }).length;
+    var soDV = App.dsDonVi ? App.dsDonVi({ chi: null }).length : (db.phongBan || []).length;
+    var kl = App.duLieuKyLai ? App.duLieuKyLai() : [], hd = kl.length;
+    var cho = (db.donNghi || []).filter(function (d) { return d.trangThai === 'cho'; }).length;
+    var dau = TL.docNgay(TL.batDauKy(db, y, m)), cuoi = TL.docNgay(TL.ketThucKy(db, y, m)), hn = new Date();
+    var so = function (ico, gt, nhan, link) {
+      return '<a class="bn-so" href="#' + link + '"><span class="bn-ico">' + App.icon(ico) + '</span><span><b>' + gt + '</b><small>' + nhan + '</small></span></a>';
+    };
+    return '<section class="bn khong-in"><div class="bn-chu"><div class="bn-cty">' + h(db.congTy.ten) + '</div>' +
+      '<h2>Quản trị nhân sự – tiền lương</h2>' +
+      '<p>Kỳ lương tháng ' + m + '/' + y + ' · kỳ công ' + TL.pad(dau.d) + '/' + TL.pad(dau.m) + ' – ' + TL.pad(cuoi.d) + '/' + TL.pad(cuoi.m) + '/' + cuoi.y +
+      ' · hôm nay ' + TL.TEN_THU_DAY[hn.getDay()].toLowerCase() + ', ' + hn.toLocaleDateString('vi-VN') + '</p></div>' +
+      '<div class="bn-sos">' +
+      so('nhanvien', App.so(dangLam), 'nhân viên đang làm việc', 'nhanvien') +
+      so('cocau', App.so(soDV), 'phòng, ban, đội', 'tongquandoi') +
+      (hd ? so('phieuluong', App.so(hd), 'hợp đồng cần ký lại', 'theodoihd') : so('nghiphep', App.so(cho), 'đơn nghỉ chờ duyệt', 'nghiphep')) +
+      '</div></section>';
+  }
+
+  /** Truy cập nhanh: thẻ đánh số 01–06 theo nhóm công việc (chỉ hiện trang tài khoản được xem) */
+  var NHOM_TC = [
+    { ten: 'Hồ sơ nhân sự', ico: 'nhanvien', ds: [['nhanvien', 'Hồ sơ nhân viên'], ['hopdong', 'Hợp đồng lao động, phụ lục'], ['quyetdinh', 'Quyết định nhân sự']] },
+    { ten: 'Theo dõi & nghỉ phép', ico: 'theodoi', ds: [['theodoihd', 'Theo dõi hạn hợp đồng'], ['nghiphep', 'Đơn nghỉ phép'], ['bcnhansu', 'Báo cáo nhân sự']] },
+    { ten: 'Chấm công', ico: 'chamcong', ds: [['chamcong', 'Bảng chấm công, sản phẩm'], ['vaora', 'Giờ vào / ra máy chấm công'], ['tongquandoi', 'Tổng quan từng phòng, đội']] },
+    { ten: 'Tiền lương', ico: 'bangluong', ds: [['bangluong', 'Bảng lương, chốt lương'], ['phieuluong', 'Phiếu lương'], ['nangbac', 'Xếp lương, nâng bậc']] },
+    { ten: 'Báo cáo & dashboard', ico: 'baocao', ds: [['baocao', 'Báo cáo lương, BHXH, thuế'], ['#dash', 'Dashboard toàn màn hình'], ['huongdan', 'Hướng dẫn sử dụng']] },
+    { ten: 'Thiết lập', ico: 'caidat', ds: [['mucluong', 'Mức lương theo kỳ'], ['danhmuc', 'Danh mục, phòng / đội'], ['caidat', 'Cài đặt & dữ liệu']] }
+  ];
+  function truyCapNhanh() {
+    var n = 0, the = NHOM_TC.map(function (g) {
+      var ds = g.ds.filter(function (x) { return x[0] === '#dash' ? App.duocXem('dashboard') : App.duocXem(x[0]); });
+      if (!ds.length) return '';
+      n++;
+      return '<div class="tc-the"><div class="tc-dau"><span class="tc-so">' + (n < 10 ? '0' : '') + n + '</span><b>' + g.ten + '</b><span class="tc-ico">' + App.icon(g.ico) + '</span></div><ul>' +
+        ds.map(function (x) {
+          return '<li><a href="' + (x[0] === '#dash' ? '#" data-dash="1' : '#' + x[0]) + '">' + App.icon('kiem') + '<span>' + x[1] + '</span></a></li>';
+        }).join('') + '</ul></div>';
+    }).join('');
+    return '<div class="tc khong-in"><h3 class="tc-tieu">Truy cập nhanh</h3><div class="tc-luoi">' + the + '</div></div>';
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('[data-dash]');
+    if (a) { e.preventDefault(); if (App.moDashboard) App.moDashboard(); }
+  });
 
   function kpi(nhan, gt, phu) {
     return '<div class="kpi"><div class="nhan">' + nhan + '</div><div class="gt">' + gt + '</div><div class="phu">' + (phu || '&nbsp;') + '</div></div>';

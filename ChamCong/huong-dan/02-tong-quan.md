@@ -4,9 +4,13 @@
 **Dùng để:** xem nhanh tình hình nhân sự và lương của kỳ đang chọn, và các việc cần chú ý.
 
 ## Trên trang có gì
-- **Ô số liệu**: số nhân viên trong kỳ, ngày công hưởng lương, tổng thu nhập, lãnh kỳ II, thuế TNCN – so với tháng trước.
+- **Dải đầu trang** (màu xanh biển): tên công ty, kỳ lương / kỳ công đang chọn, hôm nay; 3 số chính – nhân viên đang làm việc,
+  số phòng / ban / đội, hợp đồng cần ký lại (hoặc đơn nghỉ chờ duyệt). Bấm vào từng số để mở đúng trang.
+- **Ô số liệu** (mỗi ô có biểu tượng tròn; biểu tượng đỏ / cam = cần xử lý): số nhân viên trong kỳ, ngày công hưởng lương, tổng thu nhập, lãnh kỳ II, thuế TNCN – so với tháng trước.
 - **Biểu đồ quỹ lương** các tháng: bấm vào cột để chuyển sang tháng đó.
 - **Quỹ lương theo phòng / đội**, tình hình công trong kỳ (đi làm, phép, ốm, nghỉ không lương…).
+- **Truy cập nhanh**: 6 thẻ đánh số 01–06 theo nhóm công việc (Hồ sơ nhân sự, Theo dõi & nghỉ phép, Chấm công, Tiền lương,
+  Báo cáo & dashboard, Thiết lập) – bấm dòng để mở trang. Chỉ hiện những trang tài khoản được xem.
 - **Cần chú ý**: ô chấm công còn trống, đơn nghỉ chờ duyệt, hợp đồng cần ký lại / hết thử việc, nhân viên chưa có hợp đồng,
   sinh nhật, sắp đến tuổi nghỉ hưu, người đi muộn nhiều – bấm vào dòng để mở đúng trang / hồ sơ.
 

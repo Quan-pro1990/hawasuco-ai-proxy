@@ -79,11 +79,48 @@
     sach: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M8 7h8M8 11h6"/>',
     sang: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     toi: '<path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/>',
-    hoi: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.2-2.4 3.7"/><path d="M12 17.2h.01"/>'
+    hoi: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.2-2.4 3.7"/><path d="M12 17.2h.01"/>',
+    khien: '<path d="M12 3l8 3v6c0 4.6-3.4 8.2-8 9-4.6-.8-8-4.4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+    hoadon: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+    dongho: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    vi: '<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="4" y="8" width="16" height="11" rx="2"/><path d="M16 13.5h.01"/>',
+    tien: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v5M17.5 9.5v5"/>',
+    canhbao: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
+    kiem: '<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7L16 9.6"/>',
+    xu: '<path d="M4 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/>'
   };
   App.icon = function (ten) {
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[ten] || '') + '</svg>';
   };
+
+  /* ================= Biểu tượng tròn cho các ô số liệu (kpi) =================
+     Tự gắn theo nội dung nhãn: nhân viên, công, lương, bảo hiểm, thuế, hợp đồng… (mọi trang, kể cả phần vẽ lại) */
+  var ICO_KPI = [
+    [/bao hiem|bhxh/, 'khien'], [/thue/, 'hoadon'], [/thu viec/, 'dongho'], [/tam ung/, 'vi'],
+    [/hop dong|het han|ky lai|ky moi|ky tiep/, 'phieuluong'], [/nghi|phep|vang/, 'nghiphep'], [/lam them|ot\b/, 'vaora'],
+    [/cong|cham/, 'chamcong'], [/thu nhap|luong|lanh|chi phi|tien|quy/, 'tien'],
+    [/nhan vien|lao dong|nguoi|nu\b|nam\b|dang lam/, 'nhanvien'], [/phong|doi|don vi/, 'cocau'], [/quyet dinh/, 'quyetdinh'], [/nang bac|bac/, 'bac']
+  ];
+  App.trangTriKpi = function (goc) {
+    App.$$('.kpi', goc || document).forEach(function (k) {
+      if (k.classList.contains('co-ico') || /border:\s*0/.test(k.getAttribute('style') || '') || k.closest('.dashboard')) return;
+      var n = App.$('.nhan', k); if (!n) return;
+      var chu = App.boDau(n.textContent).toLowerCase(), ten = 'xu';
+      for (var i = 0; i < ICO_KPI.length; i++) if (ICO_KPI[i][0].test(chu)) { ten = ICO_KPI[i][1]; break; }
+      var gt = App.$('.gt', k), mau = gt && gt.style.color ? gt.style.color : '';
+      var s = document.createElement('span');
+      s.className = 'kpi-ico' + (/--do/.test(mau) ? ' do' : /--cam/.test(mau) ? ' cam' : /--xanh/.test(mau) ? ' xanh' : '');
+      s.innerHTML = App.icon(ten);
+      k.classList.add('co-ico'); k.insertBefore(s, k.firstChild);
+    });
+  };
+  var theoDoiKpi = null;
+  function ganTheoDoiKpi(noi) {
+    if (theoDoiKpi || !window.MutationObserver || !noi) return;
+    var hen = null;
+    theoDoiKpi = new MutationObserver(function () { clearTimeout(hen); hen = setTimeout(function () { App.trangTriKpi(noi); }, 0); });
+    theoDoiKpi.observe(noi, { childList: true, subtree: true });
+  }
 
   /* ================= Nhiều công ty =================
      Mỗi công ty một bộ dữ liệu riêng (nhân viên, phòng / đội, chấm công, lương, cài đặt).
@@ -870,7 +907,7 @@
     var tg = App.trang[id], idMenu = tg.menu || id;
     var muc = MENU.filter(function (x) { return x.id === idMenu; })[0];
     App.$$('.sb nav a').forEach(function (a) { a.classList.toggle('chon', a.dataset.id === idMenu); });
-    App.$('#tieu-de').textContent = muc ? muc.ten : '';
+    App.$('#tieu-de').innerHTML = muc ? '<span class="tb-ico">' + App.icon(muc.icon) + '</span><span class="tb-ten">' + App.h(muc.ten) + '</span>' : '';
     document.title = (muc ? muc.ten + ' – ' : '') + 'Nhân sự – Chấm công – Tiền lương';
     App.$('#chon-ky').style.display = tg.khongKy ? 'none' : '';
     veKy();
@@ -878,6 +915,7 @@
     App.anTip();
     try { tg.ve(noi); }
     catch (e) { console.error(e); noi.innerHTML = '<div class="the canh-bao">Có lỗi khi hiển thị trang: ' + App.h(e.message) + '</div>'; }
+    App.trangTriKpi(noi); ganTheoDoiKpi(noi);
     var chan = App.$('#chan-sb');
     if (chan) chan.innerHTML = App.db.nhanVien.filter(function (n) { return n.trangThai !== 'nghi_viec'; }).length + ' nhân viên đang làm việc';
     var th = App.$('#thuong-hieu');
@@ -921,9 +959,16 @@
     var m = s.match(/^(CÔNG TY (?:TNHH(?: MTV| MỘT THÀNH VIÊN| HAI THÀNH VIÊN TRỞ LÊN)?|CỔ PHẦN|CP))\s+(.+)$/);
     return m ? [m[1], m[2]] : [s];
   };
+  /** Chữ viết tắt thay logo (công ty chưa có logo): tên viết tắt, hoặc chữ đầu các từ của phần tên sau "CÔNG TY …" */
+  App.chuLogo = function (ct) {
+    var vt = String(ct.tenVietTat || '').trim();
+    if (vt && vt.length <= 5) return vt.toUpperCase();
+    var d = App.tenHaiDong(ct.ten), ten = (d[1] || d[0] || '').replace(/[-–]/g, ' ');
+    return ten.split(/\s+/).filter(function (w) { return w && !/^(VÀ|&)$/i.test(w); }).map(function (w) { return w.charAt(0); }).join('').slice(0, 4).toUpperCase() || 'CT';
+  };
   App.khoiThuongHieu = function (ct, lon) {
     var logo = App.logoCongTy(ct), dong = App.tenHaiDong(ct.ten);
-    return (logo ? '<img class="logo-cty" src="' + logo + '" alt="Logo">' : '') +
+    return (logo ? '<img class="logo-cty" src="' + logo + '" alt="Logo">' : '<div class="logo-cty logo-chu" aria-hidden="true">' + App.h(App.chuLogo(ct)) + '</div>') +
       '<div class="ten-cty">' + dong.map(App.h).join('<br>') + '</div><div class="ten-pm">' + App.TEN_PHAN_MEM + '</div>' + (lon ? '' : '');
   };
   App.datFavicon = function () {
