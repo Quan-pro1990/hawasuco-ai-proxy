@@ -1222,3 +1222,11 @@ table.cc thead th { background: var(--dau); }
 .dn-hop .logo-khoi .logo-vt { width: 124px; margin-top: 4px; }
 @media screen { :root.gd-toi .dn-hop .logo-vt text { paint-order: stroke; stroke: #fff; stroke-width: 7px; stroke-linejoin: round; } }
 @media print { .logo-vt text { stroke: none !important; } }
+
+/* ----- Hộp "Công ty chưa có dữ liệu": các lựa chọn xuống dòng, hiện đủ nội dung ----- */
+.chon-bd { display: grid; gap: 8px; }
+.chon-bd .nut { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; width: 100%; box-sizing: border-box;
+  white-space: normal; text-align: left; padding: 10px 14px; line-height: 1.35; min-height: 0; }
+.chon-bd .nut b { font-weight: 700; }
+.chon-bd .nut span { font-size: 12.5px; font-weight: 400; color: var(--mo); }
+.chon-bd .nut.chinh span { color: rgba(255, 255, 255, .88); }

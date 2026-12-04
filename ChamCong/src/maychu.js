@@ -231,6 +231,7 @@
     if (!MC.bat) return doiCongTyCucBo(ma);
     if (ma === MC.congTy) return;
     var sang = function () {
+      var c0 = App.congTyDangMo(); MC.tenTruoc = c0.vietTat || c0.ten;
       MC.dbTruoc = App.db; MC.congTy = ma;
       try { localStorage.setItem('ChamCong_congTyMC', ma); } catch (e) { /* bỏ qua */ }
       MC.canLuu = false; MC.goc = null; MC.gocKhac = null; MC.gocNS = null; MC.phienBan = 0; MC.luuLuc = null; MC.loi = '';
@@ -279,7 +280,7 @@
     var coCucBo = null, ct = App.congTyDangMo();
     try { var s = localStorage.getItem(App.khoaDuLieu(ct.ma)); if (s) { var d = JSON.parse(s); if (d && d.nhanVien && !d.laMau) coCucBo = d; } } catch (e) { /* bỏ qua */ }
     App.hoiDuLieuBanDau({
-      ct: ct, cucBo: coCucBo, mauTu: MC.dbTruoc && MC.dbTruoc !== App.db ? MC.dbTruoc : null,
+      ct: ct, cucBo: coCucBo, mauTu: MC.dbTruoc && MC.dbTruoc !== App.db ? MC.dbTruoc : null, tenMau: MC.tenTruoc,
       tieuDe: (ct.vietTat || 'Máy chủ') + ' chưa có dữ liệu',
       loiDau: 'Đây là lần đầu dùng phần mềm cho <b>' + h(ct.ten || 'công ty này') + '</b> trên máy chủ. Chọn dữ liệu ban đầu (mọi người của công ty dùng chung):'
     }, function (db) { App.db = db; App.luuNgay(); App.ky = App.kyMacDinh(); App.veLai(); });

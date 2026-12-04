@@ -177,18 +177,18 @@
     return TL.chuanHoa(db);
   };
   /** Công ty chưa có dữ liệu: hỏi bắt đầu trống, chép thiết lập của công ty vừa mở, nhập file sao lưu, hoặc dữ liệu mẫu.
-      o: { ct, mauTu, cucBo (dữ liệu có sẵn trên máy), tieuDe, loiDau } – xong(db) */
+      o: { ct, mauTu, tenMau (tên viết tắt công ty của mauTu), cucBo (dữ liệu có sẵn trên máy), tieuDe, loiDau } – xong(db) */
   App.hoiDuLieuBanDau = function (o, xong) {
     var ct = o.ct || {};
     App.hop({
       tieuDe: o.tieuDe || 'Công ty chưa có dữ liệu', co: 'hep', giu: true, khongFocus: true,
       than: '<p style="margin-top:0">' + (o.loiDau || '<b>' + App.h(ct.ten || '') + '</b> chưa có dữ liệu. Chọn cách bắt đầu:') + '</p>' +
-        '<div style="display:grid;gap:8px">' +
-        (o.cucBo ? '<button class="nut chinh" data-c="cucbo">Đưa dữ liệu đang có trên máy này lên (' + o.cucBo.nhanVien.length + ' nhân viên)</button>' : '') +
-        (o.mauTu ? '<button class="nut' + (o.cucBo ? '' : ' chinh') + '" data-c="chep">Dùng thiết lập giống ' + App.h(o.mauTu.congTy.tenVietTat || o.mauTu.congTy.ten) + '<span class="mo nho" style="display:block;font-weight:400">Cài đặt, ký hiệu chấm công, phụ cấp, thang bảng lương, mức lương theo kỳ, ngày lễ – không chép nhân viên</span></button>' : '') +
-        '<label class="nut">Nhập từ file sao lưu (.json)…<input type="file" accept=".json" class="an" data-tep></label>' +
-        '<button class="nut" data-c="trong">Bắt đầu với dữ liệu trống</button>' +
-        '<button class="nut" data-c="mau">Dùng dữ liệu mẫu để xem thử</button></div>',
+        '<div class="chon-bd">' +
+        (o.cucBo ? '<button class="nut chinh" data-c="cucbo"><b>Đưa dữ liệu đang có trên máy này lên</b><span>' + o.cucBo.nhanVien.length + ' nhân viên, cùng cài đặt và bảng lương đã làm</span></button>' : '') +
+        (o.mauTu ? '<button class="nut' + (o.cucBo ? '' : ' chinh') + '" data-c="chep"><b>Dùng thiết lập giống ' + App.h(o.tenMau || o.mauTu.congTy.ten) + '</b><span>Chép cài đặt, ký hiệu chấm công, phụ cấp, thang bảng lương, mức lương theo kỳ, ngày lễ – không chép nhân viên</span></button>' : '') +
+        '<label class="nut"><b>Nhập từ file sao lưu (.json)…</b><span>Khôi phục toàn bộ dữ liệu từ file đã sao lưu</span><input type="file" accept=".json" class="an" data-tep></label>' +
+        '<button class="nut" data-c="trong"><b>Bắt đầu với dữ liệu trống</b><span>Tự nhập phòng / đội, nhân viên, cài đặt từ đầu</span></button>' +
+        '<button class="nut" data-c="mau"><b>Dùng dữ liệu mẫu để xem thử</b><span>Nhân viên, chấm công, bảng lương mẫu – xoá được khi dùng thật</span></button></div>',
       moRa: function (el, dong) {
         el.onclick = function (e) {
           var b = e.target.closest('[data-c]'); if (!b) return;
@@ -214,14 +214,14 @@
   App.doiCongTy = function (ma) {
     if (ma === App.maCongTy()) return;
     App.luuNgay();
-    var truoc = App.db;
+    var truoc = App.db, c0 = App.congTyDangMo(), tenTruoc = c0.vietTat || c0.ten;
     try { localStorage.setItem('ChamCong_congTy', ma); } catch (e) { App.bao('Trình duyệt không cho lưu lựa chọn công ty.', 'loi'); return; }
     var co = App.taiDuLieu(true);
     App.ky = App.kyMacDinh();
     App.veLai();
     if (App.dongDashboard) App.dongDashboard();
     var ct = App.congTyDangMo();
-    if (!co) App.hoiDuLieuBanDau({ ct: ct, mauTu: truoc }, function (db) { App.db = db; App.luuNgay(); App.ky = App.kyMacDinh(); App.veLai(); App.bao('Đã tạo dữ liệu cho ' + (ct.vietTat || ct.ten), 'tot'); });
+    if (!co) App.hoiDuLieuBanDau({ ct: ct, mauTu: truoc, tenMau: tenTruoc }, function (db) { App.db = db; App.luuNgay(); App.ky = App.kyMacDinh(); App.veLai(); App.bao('Đã tạo dữ liệu cho ' + (ct.vietTat || ct.ten), 'tot'); });
     else App.bao('Đang làm việc với ' + (ct.vietTat || ct.ten), 'tot');
   };
   /** Hộp chọn công ty: mỗi công ty 1 thẻ */
