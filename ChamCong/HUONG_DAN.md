@@ -378,8 +378,15 @@ Cài máy chủ: xem [`iis/HUONG_DAN_IIS.txt`](iis/HUONG_DAN_IIS.txt). Tài kho�
 chỉ tài khoản *quản trị* mới thấy mục tài khoản; tên đăng nhập 2–40 ký tự, không dấu cách; mật khẩu từ 6 ký tự;
 tài khoản cấp phòng / đội phải đánh dấu ít nhất 1 phòng / đội và có ít nhất 1 quyền Xem / Sửa.
 
+**Nhiều công ty**: phần mềm dùng chung cho 3 công ty – **HAWASUCO** (Công ty TNHH MTV Cấp nước Hậu Giang), **CTN-CTĐT**
+(Công ty Cổ phần Cấp thoát nước - Công trình đô thị Hậu Giang), **CTĐT Hậu Giang** (Công ty TNHH MTV Công trình đô thị Hậu Giang);
+mỗi công ty một bộ dữ liệu riêng (nhân viên, phòng / đội, chấm công, lương, cài đặt, sao lưu, hồ sơ scan). Đổi công ty: nút **tên công ty**
+trên thanh tiêu đề. Trên máy chủ, dữ liệu công ty mặc định nằm ở thư mục dữ liệu như trước, công ty khác ở `<dữ liệu>\CongTy\<mã>`;
+danh sách công ty trong `congty.json`. Chạy 1 file trên máy: mỗi công ty lưu riêng trong trình duyệt.
+
 **Cấp của tài khoản**
-- **Quản trị**: toàn quyền, quản lý tài khoản, sao lưu, khôi phục, nhật ký.
+- **Quản trị chung**: mọi công ty – quản lý tài khoản của mọi công ty, danh sách công ty, trợ lý ảo AI (tài khoản quản trị tạo trước đây).
+- **Quản trị công ty**: toàn quyền trong 1 công ty – tài khoản, sao lưu, khôi phục, nhật ký của công ty đó; không thấy công ty khác.
 - **Cấp công ty**: làm việc với mọi phòng, đội.
 - **Cấp phòng / đội**: chỉ thấy nhân viên của các phòng / đội được giao (kể cả người vừa chuyển đi trong 62 ngày để chấm nốt kỳ cũ).
 

@@ -3,6 +3,9 @@
 
 **Dùng để:** các tham số chung của đơn vị và sao lưu dữ liệu.
 
+> Mỗi công ty (HAWASUCO, CTN-CTĐT, CTĐT Hậu Giang) có cài đặt riêng. Đổi công ty: nút **tên công ty** trên thanh tiêu đề.
+> Chạy 1 file trên máy: thêm, đổi tên công ty ở cuối thẻ *Đơn vị & chữ ký* (**Các công ty trong hệ thống**).
+
 ## Các thẻ
 - **Đơn vị & chữ ký**: **giao diện màu** của máy đang dùng – *Sáng*, *Tối (dịu mắt)* hoặc *Theo Windows* (đổi nhanh bằng nút mặt trăng / mặt trời
   trên thanh tiêu đề; mỗi máy nhớ lựa chọn riêng; khi in luôn dùng màu sáng), logo, logo chìm trên phiếu lương (mặc định logo + chữ HAWASUCO; chọn ảnh khác hoặc không in), tên đơn vị, mã số thuế, địa chỉ, địa danh, mẫu biểu (TT 133 / TT 200), tiêu đề bảng lương,

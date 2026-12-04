@@ -387,7 +387,8 @@
           '</div></div>' +
           '<div class="the"><h3>Trợ lý ảo</h3><div class="form">' + o('Cho phép nói câu hỏi bằng giọng nói (micro)', 'caiDat.troLyGiongNoi', 'bool') + '</div>' +
           '<p class="mo nho">Nói câu hỏi: trình duyệt chuyển giọng nói thành chữ – Chrome, Edge gửi âm thanh câu hỏi tới dịch vụ nhận dạng giọng nói của Google / Microsoft (cần Internet). ' +
-          'Câu trả lời và dữ liệu nhân sự vẫn chỉ xử lý trên máy. Đọc câu trả lời mặc định dùng giọng tiếng Việt cài trên máy; mỗi người chọn giọng, tốc độ ở nút cài đặt giọng nói trong khung trợ lý.</p></div>';
+          'Câu trả lời và dữ liệu nhân sự vẫn chỉ xử lý trên máy. Đọc câu trả lời mặc định dùng giọng tiếng Việt cài trên máy; mỗi người chọn giọng, tốc độ ở nút cài đặt giọng nói trong khung trợ lý.</p></div>' +
+          (mcBat ? '' : App.theCongTy());   // máy chủ: quản trị chung sửa ở Dữ liệu & tài khoản
         break;
       case 'cong':
         var thu = [1, 2, 3, 4, 5, 6, 0];
@@ -489,6 +490,7 @@
     }
     el.innerHTML = html;
     if (st.tabCD === 'dl' && App.mayChu && App.mayChu.bat) App.veMayChuCaiDat(el);
+    else App.ganTheCongTy(el);
     var fLogo = App.$('#cty-logo', el);
     if (fLogo) fLogo.onchange = function () {
       var f = this.files[0]; if (!f) return;
@@ -558,13 +560,16 @@
       if (e.target.closest('#dl-luu')) { saoLuu(); return; }
       if (e.target.closest('#dl-mau')) {
         App.xacNhan('Xoá dữ liệu hiện tại và nạp lại dữ liệu mẫu?', { nut: 'Nạp dữ liệu mẫu', nguy: true }).then(function (ok) {
-          if (!ok) return; App.db = App.taoMau(); App.luuNgay(); App.ky = App.kyMacDinh(); App.veLai(); App.bao('Đã nạp dữ liệu mẫu', 'tot');
+          if (!ok) return;
+          var ct = App.congTyDangMo(), mau = App.taoMau();
+          if (ct.ma !== App.CONG_TY_MAC_DINH[0].ma) { mau.congTy.ten = ct.ten; mau.congTy.tenVietTat = ct.vietTat || ''; mau.congTy.logo = ''; mau.congTy.logoChim = ''; }
+          App.db = mau; App.luuNgay(); App.ky = App.kyMacDinh(); App.veLai(); App.bao('Đã nạp dữ liệu mẫu', 'tot');
         });
         return;
       }
       if (e.target.closest('#dl-xoa')) {
         App.xacNhan('<b>Xoá toàn bộ dữ liệu</b> (nhân viên, chấm công, bảng lương, cài đặt)? Không thể hoàn tác nếu chưa sao lưu.', { nut: 'Xoá hết', nguy: true }).then(function (ok) {
-          if (!ok) return; App.db = TL.duLieuMoi(); App.luuNgay(); App.veLai(); App.bao('Đã xoá toàn bộ dữ liệu');
+          if (!ok) return; App.db = App.duLieuCongTyMoi(App.congTyDangMo(), null); App.luuNgay(); App.veLai(); App.bao('Đã xoá toàn bộ dữ liệu');
         });
       }
     };

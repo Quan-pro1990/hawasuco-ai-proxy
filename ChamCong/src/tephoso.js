@@ -57,7 +57,7 @@
       var d = duoi(file.name), ghi = Object.assign({ ten: file.name, duoi: d, kichThuoc: file.size, ngay: new Date().toISOString(),
         nguoi: App.mayChu && App.mayChu.toi ? App.mayChu.toi.ten : '', loai: 'khac', ghiChu: '', hopDongId: '', quyetDinhId: '' }, them || {});
       if (mayChu()) {
-        return fetch('api/tep?nv=' + encodeURIComponent(nv.id) + '&ten=' + encodeURIComponent(file.name), {
+        return fetch('api/tep?nv=' + encodeURIComponent(nv.id) + '&ten=' + encodeURIComponent(file.name) + App.thamSoCongTy(), {
           method: 'POST', body: file, credentials: 'same-origin',
           headers: { 'X-Yeu-Cau': 'ChamCong', 'Content-Type': file.type || 'application/octet-stream' }
         }).then(function (r) {
@@ -75,7 +75,7 @@
     layBlob: function (nv, t) {
       if (t.noiLuu === 'may_chu') {
         if (!mayChu()) return Promise.reject(new Error('Tệp lưu trên máy chủ – hãy mở phần mềm qua máy chủ để xem.'));
-        return fetch('api/tep?nv=' + encodeURIComponent(nv.id) + '&id=' + encodeURIComponent(t.id) + '&tai=1', { credentials: 'same-origin' }).then(function (r) {
+        return fetch('api/tep?nv=' + encodeURIComponent(nv.id) + '&id=' + encodeURIComponent(t.id) + '&tai=1' + App.thamSoCongTy(), { credentials: 'same-origin' }).then(function (r) {
           if (!r.ok) throw new Error(r.status === 404 ? 'Không còn tệp này trên máy chủ.' : 'Không tải được tệp (lỗi ' + r.status + ').');
           return r.blob();
         });
@@ -88,7 +88,7 @@
     /** Mở xem (PDF, ảnh) trong tab mới */
     xem: function (nv, t) {
       if (t.noiLuu === 'may_chu' && mayChu()) {
-        window.open('api/tep?nv=' + encodeURIComponent(nv.id) + '&id=' + encodeURIComponent(t.id) + '&ten=' + encodeURIComponent(t.ten), '_blank', 'noopener');
+        window.open('api/tep?nv=' + encodeURIComponent(nv.id) + '&id=' + encodeURIComponent(t.id) + '&ten=' + encodeURIComponent(t.ten) + App.thamSoCongTy(), '_blank', 'noopener');
         return Promise.resolve();
       }
       var w = window.open('', '_blank');
@@ -104,7 +104,7 @@
     xoa: function (nv, t) {
       if (t.noiLuu === 'may_chu') {
         if (!mayChu()) return Promise.resolve();
-        return fetch('api/tep?nv=' + encodeURIComponent(nv.id) + '&id=' + encodeURIComponent(t.id), { method: 'DELETE', credentials: 'same-origin', headers: { 'X-Yeu-Cau': 'ChamCong' } })
+        return fetch('api/tep?nv=' + encodeURIComponent(nv.id) + '&id=' + encodeURIComponent(t.id) + App.thamSoCongTy(), { method: 'DELETE', credentials: 'same-origin', headers: { 'X-Yeu-Cau': 'ChamCong' } })
           .then(function (r) { if (!r.ok && r.status !== 404) throw new Error('Máy chủ không xoá được tệp (lỗi ' + r.status + ').'); });
       }
       return idb('readwrite', function (s) { return s.delete(t.id); });

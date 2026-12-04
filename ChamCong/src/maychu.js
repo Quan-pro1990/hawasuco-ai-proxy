@@ -10,6 +10,10 @@
   var hen = null, henHoi = null;
   var KHO_CONG = ['cc', 'ot', 'muon', 'vr', 'sp'];   // sp: sản lượng sản phẩm theo kỳ (ô "HD.f", "HD.g"…)
   var VAI_TRO = { quan_tri: 'Quản trị', nhap_lieu: 'Cấp công ty', cham_cong: 'Cấp phòng / đội' };
+  /** Quản trị chung: tài khoản quản trị không gắn công ty – làm việc với mọi công ty, quản lý mọi tài khoản */
+  function laChung() { return !!(MC.toi && MC.toi.chung); }
+  function tenVaiTro(x) { return x.vaiTro === 'quan_tri' ? (x.congTy ? 'Quản trị công ty' : 'Quản trị chung') : VAI_TRO[x.vaiTro] || x.vaiTro; }
+  function tenCT(ma) { var c = (MC.dsCongTy || []).filter(function (x) { return x.ma === ma; })[0]; return c ? c.vietTat || c.ten : ma; }
 
   /* ---------------- phân quyền ----------------
      Cấp: quản trị (toàn quyền, tài khoản, sao lưu) · cấp công ty (mọi phòng, đội) · cấp phòng / đội (chỉ nhân viên của đơn vị được giao).
@@ -19,7 +23,8 @@
   var TRANG_PHAN = { chamcong: 'cc', vaora: 'cc', nhanvien: 'ns', hoso: 'ns', hopdong: 'ns', theodoihd: 'ns', quyetdinh: 'ns', nghiphep: 'ns', bcnhansu: 'ns',
     nangbac: 'lg', bangluong: 'lg', phieuluong: 'lg', baocao: 'lg', mucluong: 'lg', danhmuc: 'tl', caidat: 'tl' };
   var MAU_QUYEN = [
-    { ma: 'qt', ten: 'Quản trị – toàn quyền, quản lý tài khoản', vaiTro: 'quan_tri', quyen: { cc: 2, ns: 2, lg: 2, tl: 2 } },
+    { ma: 'qtc', ten: 'Quản trị chung – mọi công ty, mọi tài khoản', vaiTro: 'quan_tri', chung: true, quyen: { cc: 2, ns: 2, lg: 2, tl: 2 } },
+    { ma: 'qt', ten: 'Quản trị công ty – toàn quyền trong công ty, tài khoản của công ty', vaiTro: 'quan_tri', quyen: { cc: 2, ns: 2, lg: 2, tl: 2 } },
     { ma: 'nl', ten: 'Nhập liệu công ty – sửa tất cả', vaiTro: 'nhap_lieu', quyen: { cc: 2, ns: 2, lg: 2, tl: 2 } },
     { ma: 'ktl', ten: 'Kế toán tiền lương công ty', vaiTro: 'nhap_lieu', quyen: { cc: 1, ns: 1, lg: 2, tl: 2 } },
     { ma: 'tchc', ten: 'Cán bộ tổ chức – nhân sự công ty', vaiTro: 'nhap_lieu', quyen: { cc: 2, ns: 2, lg: 1, tl: 1 } },
@@ -165,6 +170,7 @@
   function api(duong, o) {
     o = o || {};
     var hd = { 'X-Yeu-Cau': 'ChamCong' };
+    if (MC.congTy) hd['X-Cong-Ty'] = MC.congTy;   // công ty đang làm việc
     Object.keys(o.headers || {}).forEach(function (k) { hd[k] = o.headers[k]; });
     if (o.json !== undefined) { hd['Content-Type'] = 'application/json'; o.body = JSON.stringify(o.json); }
     return fetch('api/' + duong, { method: o.method || 'GET', headers: hd, body: o.body, credentials: 'same-origin', cache: 'no-store' })
@@ -192,9 +198,51 @@
       if (!r.ok || !r.data || r.data.ungDung !== 'ChamCong') { khoiDongCu(); return; }
       MC.bat = true;
       return api('toi').then(function (t) {
-        if (t.status === 200) { MC.toi = t.data; taiVaBatDau(); } else manHinhDangNhap();
+        if (t.status === 200) { datToi(t.data); taiVaBatDau(); } else manHinhDangNhap();
       });
     }).catch(function () { if (!MC.bat) khoiDongCu(); else manHinhDangNhap('Không kết nối được máy chủ.'); });
+  };
+
+  /* ---------------- nhiều công ty ---------------- */
+  /** Thông tin tài khoản vừa đăng nhập: chọn công ty làm việc (lần trước chọn, công ty của tài khoản, hoặc công ty đầu tiên) */
+  function datToi(toi) {
+    MC.toi = toi;
+    MC.dsCongTy = Array.isArray(toi.dsCongTy) ? toi.dsCongTy : [];
+    var nho = null; try { nho = localStorage.getItem('ChamCong_congTyMC'); } catch (e) { /* bỏ qua */ }
+    var co = function (m) { return m && MC.dsCongTy.some(function (x) { return x.ma === m; }); };
+    MC.congTy = co(MC.congTy) ? MC.congTy : co(nho) ? nho : co(toi.congTy) ? toi.congTy : MC.dsCongTy.length ? MC.dsCongTy[0].ma : '';
+  }
+  var dsCongTyCucBo = App.dsCongTy, maCongTyCucBo = App.maCongTy, luuDsCucBo = App.luuDsCongTy, doiCongTyCucBo = App.doiCongTy;
+  App.dsCongTy = function () {
+    if (!MC.bat) return dsCongTyCucBo();
+    return MC.dsCongTy && MC.dsCongTy.length ? MC.dsCongTy : [{ ma: MC.congTy || 'hawasuco', ten: App.db ? App.db.congTy.ten : '', vietTat: App.db ? App.db.congTy.tenVietTat : '' }];
+  };
+  App.maCongTy = function () { return MC.bat ? MC.congTy || App.dsCongTy()[0].ma : maCongTyCucBo(); };
+  App.luuDsCongTy = function (ds) {
+    if (!MC.bat) return luuDsCucBo(ds);
+    return api('congty', { method: 'PUT', json: { ds: ds } }).then(function (r) {
+      if (!r.ok) throw new Error((r.data && r.data.loi) || 'Không lưu được danh sách công ty.');
+      MC.dsCongTy = r.data; return r.data;
+    });
+  };
+  /** Tham số công ty cho liên kết tải tệp từ máy chủ (không gửi được header) */
+  App.thamSoCongTy = function () { return MC.bat && MC.congTy ? '&ct=' + encodeURIComponent(MC.congTy) : ''; };
+  App.doiCongTy = function (ma) {
+    if (!MC.bat) return doiCongTyCucBo(ma);
+    if (ma === MC.congTy) return;
+    var sang = function () {
+      MC.dbTruoc = App.db; MC.congTy = ma;
+      try { localStorage.setItem('ChamCong_congTyMC', ma); } catch (e) { /* bỏ qua */ }
+      MC.canLuu = false; MC.goc = null; MC.gocKhac = null; MC.gocNS = null; MC.phienBan = 0; MC.luuLuc = null; MC.loi = '';
+      taiVaBatDau(function () { var c = App.congTyDangMo(); App.bao('Đang làm việc với ' + (c.vietTat || c.ten), 'tot'); });
+    };
+    if (!MC.canLuu && !MC.dangLuu) { sang(); return; }
+    // còn thay đổi chưa lưu của công ty đang mở: lưu xong mới đổi
+    App.bao('Đang lưu dữ liệu công ty hiện tại…'); App.luuNgay();
+    var n = 0, cho = setInterval(function () {
+      if (!MC.canLuu && !MC.dangLuu) { clearInterval(cho); sang(); }
+      else if (++n > 40 || (MC.loi && !MC.dangLuu)) { clearInterval(cho); App.bao('Chưa lưu được thay đổi lên máy chủ (' + (MC.loi || 'đang chờ') + ') – chưa đổi công ty.', 'loi'); }
+    }, 250);
   };
 
   function taiDuLieu() {
@@ -206,12 +254,17 @@
     });
   }
 
-  function taiVaBatDau() {
-    App.$('#app').innerHTML = '<div style="padding:40px;text-align:center;color:var(--mo)">Đang tải dữ liệu từ máy chủ…</div>';
+  function taiVaBatDau(sau) {
+    App.$('#app').className = '';
+    App.$('#app').innerHTML = '<div class="dang-tai"><span class="xoay"></span>Đang tải dữ liệu ' + h(MC.congTy ? App.congTyDangMo().vietTat || '' : '') + ' từ máy chủ…</div>';
     taiDuLieu().then(function (dl) {
-      if (dl) { App.db = TL.chuanHoa(dl); chupGoc(); App.batDauGiaoDien(); hoiDinhKy(); return; }
-      if (laCC()) { App.$('#app').innerHTML = '<div class="the canh-bao" style="margin:40px">Máy chủ chưa có dữ liệu. Liên hệ quản trị phần mềm để nhập danh sách nhân viên trước. <a href="#" onclick="App.dangXuat();return false">Đăng xuất</a></div>'; return; }
-      App.db = TL.duLieuMoi();
+      if (dl) { App.db = TL.chuanHoa(dl); chupGoc(); App.batDauGiaoDien(); hoiDinhKy(); if (sau) sau(); return; }
+      if (laCC() || App.quyen('tl') < 2) {
+        App.$('#app').innerHTML = '<div class="the canh-bao" style="margin:40px">' + h(App.congTyDangMo().ten || 'Máy chủ') + ' chưa có dữ liệu. Liên hệ quản trị phần mềm để nhập danh sách nhân viên trước. ' +
+          (App.dsCongTy().length > 1 ? '<a href="#" onclick="App.chonCongTy();return false">Chọn công ty khác</a> · ' : '') + '<a href="#" onclick="App.dangXuat();return false">Đăng xuất</a></div>';
+        return;
+      }
+      App.db = App.duLieuCongTyMoi(App.congTyDangMo(), null);
       App.batDauGiaoDien();
       hoiDinhKy();
       lanDau();
@@ -221,35 +274,15 @@
     });
   }
 
-  /** Máy chủ chưa có dữ liệu: chọn đưa dữ liệu lên */
+  /** Công ty chưa có dữ liệu trên máy chủ: chọn dữ liệu ban đầu (đưa dữ liệu trên máy lên, chép thiết lập công ty vừa mở, file, trống, mẫu) */
   function lanDau() {
-    var coCucBo = null;
-    try { var s = localStorage.getItem('ChamCongTinhLuong_v1'); if (s) { var d = JSON.parse(s); if (d && d.nhanVien && !d.laMau) coCucBo = d; } } catch (e) { /* bỏ qua */ }
-    App.hop({
-      tieuDe: 'Máy chủ chưa có dữ liệu', co: 'hep', giu: true, khongFocus: true,
-      than: '<p style="margin-top:0">Đây là lần đầu dùng phần mềm trên máy chủ. Chọn dữ liệu ban đầu (mọi người dùng chung):</p>' +
-        '<div style="display:grid;gap:8px">' +
-        (coCucBo ? '<button class="nut chinh" data-c="cucbo">Đưa dữ liệu đang có trên máy này lên (' + coCucBo.nhanVien.length + ' nhân viên)</button>' : '') +
-        '<label class="nut">Nhập từ file sao lưu (.json)…<input type="file" accept=".json" class="an" id="ld-tep"></label>' +
-        '<button class="nut" data-c="trong">Bắt đầu với dữ liệu trống</button>' +
-        '<button class="nut" data-c="mau">Dùng dữ liệu mẫu để xem thử</button></div>',
-      moRa: function (el, dong) {
-        el.onclick = function (e) {
-          var b = e.target.closest('[data-c]'); if (!b) return;
-          var c = b.dataset.c;
-          App.db = c === 'cucbo' ? TL.chuanHoa(coCucBo) : c === 'mau' ? App.taoMau() : TL.duLieuMoi();
-          dong(); App.luuNgay(); App.ky = App.kyMacDinh(); App.veLai();
-        };
-        App.$('#ld-tep', el).onchange = function () {
-          var f = this.files[0]; if (!f) return;
-          f.text().then(function (s) {
-            var d = JSON.parse(s);
-            if (!d || !Array.isArray(d.nhanVien) || !d.caiDat) throw new Error('File không phải bản sao lưu của phần mềm này.');
-            App.db = TL.chuanHoa(d); dong(); App.luuNgay(); App.ky = App.kyMacDinh(); App.veLai();
-          }).catch(function (e) { App.bao(e.message, 'loi'); });
-        };
-      }
-    });
+    var coCucBo = null, ct = App.congTyDangMo();
+    try { var s = localStorage.getItem(App.khoaDuLieu(ct.ma)); if (s) { var d = JSON.parse(s); if (d && d.nhanVien && !d.laMau) coCucBo = d; } } catch (e) { /* bỏ qua */ }
+    App.hoiDuLieuBanDau({
+      ct: ct, cucBo: coCucBo, mauTu: MC.dbTruoc && MC.dbTruoc !== App.db ? MC.dbTruoc : null,
+      tieuDe: (ct.vietTat || 'Máy chủ') + ' chưa có dữ liệu',
+      loiDau: 'Đây là lần đầu dùng phần mềm cho <b>' + h(ct.ten || 'công ty này') + '</b> trên máy chủ. Chọn dữ liệu ban đầu (mọi người của công ty dùng chung):'
+    }, function (db) { App.db = db; App.luuNgay(); App.ky = App.kyMacDinh(); App.veLai(); });
   }
 
   /* ---------------- đăng nhập ---------------- */
@@ -268,7 +301,7 @@
       var nut = App.$('button', f); nut.disabled = true;
       api('dangnhap', { method: 'POST', json: { ten: f.ten.value.trim(), matKhau: f.matKhau.value } }).then(function (r) {
         nut.disabled = false;
-        if (r.status === 200) { MC.toi = r.data; taiVaBatDau(); return; }
+        if (r.status === 200) { datToi(r.data); taiVaBatDau(); return; }
         App.$('.dn-loi', f).textContent = (r.data && r.data.loi) || 'Đăng nhập không được.';
         f.matKhau.value = ''; f.matKhau.focus();
       }).catch(function () { nut.disabled = false; App.$('.dn-loi', f).textContent = 'Không kết nối được máy chủ.'; });
@@ -290,7 +323,7 @@
         ten: 'Đăng nhập', loai: 'chinh', bam: function (el) {
           var f = App.$('form', el);
           api('dangnhap', { method: 'POST', json: { ten: f.ten.value.trim(), matKhau: f.matKhau.value } }).then(function (r) {
-            if (r.status === 200) { MC.toi = r.data; App.$('.mo-nen .dong').click(); App.luuNgay(); veTrangThai(); }
+            if (r.status === 200) { MC.toi = r.data; MC.dsCongTy = r.data.dsCongTy || MC.dsCongTy; App.$('.mo-nen .dong').click(); App.luuNgay(); veTrangThai(); }
             else App.bao((r.data && r.data.loi) || 'Đăng nhập không được.', 'loi');
           });
           return false;
@@ -430,7 +463,7 @@
       : MC.dangLuu ? '<span class="tt-cham cam"></span>Đang lưu lên máy chủ…'
         : MC.canLuu ? '<span class="tt-cham cam"></span>Có thay đổi chưa lưu'
           : '<span class="tt-cham xanh"></span>Đã lưu trên máy chủ' + (MC.luuLuc ? ' ' + MC.luuLuc.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '');
-    var vt = !MC.toi ? '' : MC.toi.vaiTro === 'quan_tri' ? ' (quản trị)' : laCC() ? ' (' + (MC.toi.donVi || []).map(function (m) { return TL.tenPhongBan(App.db, m) || m; }).join(', ') + ')' : ' (cấp công ty)';
+    var vt = !MC.toi ? '' : MC.toi.vaiTro === 'quan_tri' ? (laChung() ? ' (quản trị chung)' : ' (quản trị công ty)') : laCC() ? ' (' + (MC.toi.donVi || []).map(function (m) { return TL.tenPhongBan(App.db, m) || m; }).join(', ') + ')' : ' (cấp công ty)';
     el.innerHTML = '<div>' + tt + '</div><div class="mo">' + h((MC.toi ? MC.toi.ten : '') + vt) +
       ' · <a href="#" id="doi-mk">Đổi mật khẩu</a> · <a href="#" id="dang-xuat">Đăng xuất</a></div>';
     App.$('#dang-xuat', el).onclick = function (e) { e.preventDefault(); App.dangXuat(); };
@@ -517,13 +550,14 @@
       '<label class="nut">' + App.icon('nhap') + 'Khôi phục từ file…<input type="file" id="dl-mo" accept=".json" class="an"></label>' +
       '<button class="nut" id="mc-doimk">Đổi mật khẩu của tôi</button><button class="nut" id="mc-dx">Đăng xuất</button></div></div>' +
       (qt ? '<div class="the"><h3>Nơi lưu dữ liệu và bản sao lưu hằng ngày trên máy chủ</h3><div id="mc-luutru" class="mo nho">Đang tải…</div><div class="cuon" style="max-height:300px"><table class="bang" id="mc-sl"><tbody><tr><td class="trong">Đang tải…</td></tr></tbody></table></div></div>' +
-        '<div class="the" id="mc-ai"><h3>Trợ lý ảo AI (Claude)</h3><p class="mo nho" style="margin:0">Đang tải…</p></div>' +
-        '<div class="the"><h3>Tài khoản đăng nhập<span class="phai"><button class="nut nho" id="mc-tk-nhanh">Tạo tài khoản cho từng phòng / đội…</button> <button class="nut nho chinh" id="mc-tk-them">' + App.icon('them') + 'Thêm tài khoản</button></span></h3><div class="cuon"><table class="bang" id="mc-tk"><tbody><tr><td class="trong">Đang tải…</td></tr></tbody></table></div>' +
-        '<p class="mo nho"><b>Quản trị</b>: mọi chức năng, quản lý tài khoản, sao lưu. <b>Cấp công ty</b>: mọi phòng, đội. <b>Cấp phòng / đội</b>: chỉ nhân viên của đơn vị được giao (tiền lương tối đa được xem, không sửa danh mục, cài đặt). ' +
+        (laChung() ? App.theCongTy() + '<div class="the" id="mc-ai"><h3>Trợ lý ảo AI (Claude)</h3><p class="mo nho" style="margin:0">Đang tải…</p></div>' : '') +
+        '<div class="the"><h3>Tài khoản đăng nhập' + (laChung() ? ' – mọi công ty' : ' – ' + h(App.congTyDangMo().vietTat || App.congTyDangMo().ten)) + '<span class="phai"><button class="nut nho" id="mc-tk-nhanh">Tạo tài khoản cho từng phòng / đội…</button> <button class="nut nho chinh" id="mc-tk-them">' + App.icon('them') + 'Thêm tài khoản</button></span></h3><div class="cuon"><table class="bang" id="mc-tk"><tbody><tr><td class="trong">Đang tải…</td></tr></tbody></table></div>' +
+        '<p class="mo nho"><b>Quản trị chung</b>: làm việc với mọi công ty, quản lý tài khoản của mọi công ty, danh sách công ty, trợ lý ảo AI. ' +
+        '<b>Quản trị công ty</b>: mọi chức năng của 1 công ty, tài khoản và sao lưu của công ty đó (không thấy công ty khác). <b>Cấp công ty</b>: mọi phòng, đội của công ty. <b>Cấp phòng / đội</b>: chỉ nhân viên của đơn vị được giao (tiền lương tối đa được xem, không sửa danh mục, cài đặt). ' +
         'Mỗi phần <b>Chấm công, Nhân sự, Tiền lương, Thiết lập</b> chọn Không / Xem / Sửa; máy chủ kiểm tra lại quyền: phần không được xem thì không gửi về máy, phần chỉ được xem thì thay đổi không được lưu. ' +
         '<b>Chấm công theo phòng / đội</b>: chỉ thấy bảng chấm công và giờ vào / ra của nhân viên thuộc phòng / đội được giao, không xem lương; máy chủ chặn sửa nhân viên ngoài đơn vị và kỳ đã chốt lương.</p></div>' +
         '<div class="the"><h3>Nhật ký máy chủ (300 dòng gần nhất)</h3><pre id="mc-nk" style="max-height:260px;overflow:auto;font-size:12px;background:var(--mat2);padding:10px;border-radius:8px;margin:0">Đang tải…</pre></div>'
-        : '<div class="the mo">Chỉ tài khoản <b>quản trị</b> mới thêm, sửa tài khoản đăng nhập và xem bản sao lưu, nhật ký máy chủ. Cần thêm tài khoản: nhờ người quản trị phần mềm.</div>');
+        : '<div class="the mo">Chỉ tài khoản <b>quản trị</b> (quản trị chung hoặc quản trị công ty) mới thêm, sửa tài khoản đăng nhập và xem bản sao lưu, nhật ký máy chủ. Cần thêm tài khoản: nhờ người quản trị phần mềm.</div>');
     App.$('#mc-tai', el).onclick = function () {
       var d = new Date(), ten = 'SaoLuu_ChamCong_' + d.getFullYear() + TL.pad(d.getMonth() + 1) + TL.pad(d.getDate()) + '.json';
       App.XL.taiXuong(ten, new Blob([JSON.stringify(App.db)], { type: 'application/json' }));
@@ -531,7 +565,8 @@
     App.$('#mc-dx', el).onclick = App.dangXuat;
     App.$('#mc-doimk', el).onclick = doiMatKhau;
     if (!qt) return;
-    veSaoLuu(el); veTaiKhoan(el); veTroLyAI(el);
+    veSaoLuu(el); veTaiKhoan(el);
+    if (laChung()) { veTroLyAI(el); App.ganTheCongTy(el); }
     api('nhatky').then(function (r) { App.$('#mc-nk', el).textContent = r.ok ? r.data : 'Không đọc được.'; });
     App.$('#mc-tk-them', el).onclick = function () { formTaiKhoan(null, el); };
     App.$('#mc-tk-nhanh', el).onclick = function () { taoNhanh(el); };
@@ -545,7 +580,7 @@
       App.$('#mc-sl', el).innerHTML = '<thead><tr><th>Bản sao lưu</th><th>Lúc</th><th class="so">Dung lượng</th><th></th></tr></thead><tbody>' +
         (ds.length ? ds.map(function (x) {
           return '<tr><td>' + h(x.ten.replace(/\.gz$/, '')) + (/\.gz$/.test(x.ten) ? ' <span class="mo nho">(nén)</span>' : '') + '</td><td class="giua">' + new Date(x.luc).toLocaleString('vi-VN') + '</td><td class="so">' + kichThuoc(x.kichThuoc) + '</td>' +
-            '<td><a class="nut nho" href="api/saoluu/tai?ten=' + encodeURIComponent(x.ten) + '">' + App.icon('tai') + 'Tải về</a> <button class="nut nho nguy" data-kp="' + h(x.ten) + '">Khôi phục</button></td></tr>';
+            '<td><a class="nut nho" href="api/saoluu/tai?ten=' + encodeURIComponent(x.ten) + App.thamSoCongTy() + '">' + App.icon('tai') + 'Tải về</a> <button class="nut nho nguy" data-kp="' + h(x.ten) + '">Khôi phục</button></td></tr>';
         }).join('') : '<tr><td colspan="4" class="trong">Chưa có bản sao lưu (máy chủ tạo bản đầu tiên vào lần lưu đầu mỗi ngày).</td></tr>') + '</tbody>';
       App.$('#mc-sl', el).onclick = function (e) {
         var b = e.target.closest('[data-kp]'); if (!b) return;
@@ -583,18 +618,21 @@
     api('taikhoan').then(function (r) {
       if (!r.ok) return;
       dsTK = r.data;
-      App.$('#mc-tk', el).innerHTML = '<thead><tr><th>Tên đăng nhập</th><th>Cấp</th><th>Phạm vi</th>' + Object.keys(PHAN).map(function (k) { return '<th class="giua">' + PHAN[k] + '</th>'; }).join('') + '<th>Tạo lúc</th><th></th></tr></thead><tbody>' +
-        r.data.map(function (x) {
-          var q = x.quyen || {};
-          return '<tr data-ten="' + h(x.ten) + '" data-vt="' + h(x.vaiTro) + '" data-dv="' + h((x.donVi || []).join(',')) + '" data-q="' + h(JSON.stringify(q)) + '"><td class="ten">' + h(x.ten) + (MC.toi && x.ten === MC.toi.ten ? ' <span class="the-tt lam">bạn</span>' : '') + '</td>' +
-            '<td>' + h(VAI_TRO[x.vaiTro] || x.vaiTro) + '</td><td>' + (x.vaiTro === 'cham_cong' ? h((x.donVi || []).map(function (m) { return TL.tenPhongBan(App.db, m) || m; }).join(', ')) : '<span class="mo">Toàn công ty</span>') + '</td>' +
+      var chung = laChung();
+      dsTK.sort(function (a, b) { return (a.congTy || '').localeCompare(b.congTy || '') || (a.vaiTro === 'quan_tri' ? 0 : 1) - (b.vaiTro === 'quan_tri' ? 0 : 1) || a.ten.localeCompare(b.ten); });
+      App.$('#mc-tk', el).innerHTML = '<thead><tr><th>Tên đăng nhập</th>' + (chung ? '<th>Công ty</th>' : '') + '<th>Cấp</th><th>Phạm vi</th>' + Object.keys(PHAN).map(function (k) { return '<th class="giua">' + PHAN[k] + '</th>'; }).join('') + '<th>Tạo lúc</th><th></th></tr></thead><tbody>' +
+        dsTK.map(function (x) {
+          var q = x.quyen || {}, cungCT = !x.congTy || x.congTy === MC.congTy;
+          return '<tr data-ten="' + h(x.ten) + '" data-vt="' + h(x.vaiTro) + '" data-ct="' + h(x.congTy || '') + '" data-dv="' + h((x.donVi || []).join(',')) + '" data-q="' + h(JSON.stringify(q)) + '"><td class="ten">' + h(x.ten) + (MC.toi && x.ten === MC.toi.ten ? ' <span class="the-tt lam">bạn</span>' : '') + '</td>' +
+            (chung ? '<td>' + (x.congTy ? '<span class="the-tt">' + h(tenCT(x.congTy)) + '</span>' : '<span class="the-tt xanh">Mọi công ty</span>') + '</td>' : '') +
+            '<td>' + h(tenVaiTro(x)) + '</td><td>' + (x.vaiTro === 'cham_cong' ? h((x.donVi || []).map(function (m) { return (cungCT && TL.tenPhongBan(App.db, m)) || m; }).join(', ')) : '<span class="mo">' + (x.congTy || x.vaiTro !== 'quan_tri' ? 'Toàn công ty' : 'Mọi công ty') + '</span>') + '</td>' +
             Object.keys(PHAN).map(function (k) { var v = x.vaiTro === 'quan_tri' ? 2 : +q[k] || 0; return '<td class="giua"><span class="the-tt' + (v === 2 ? ' xanh' : v === 1 ? ' lam' : '') + '">' + MUC[v] + '</span></td>'; }).join('') + '<td class="giua">' + (x.taoLuc ? new Date(x.taoLuc).toLocaleDateString('vi-VN') : '') + '</td>' +
             '<td><button class="nut nho" data-a="sua">Đặt lại mật khẩu / vai trò</button> ' + (MC.toi && x.ten === MC.toi.ten ? '' : '<button class="nut nho nguy" data-a="xoa">' + App.icon('xoa') + '</button>') + '</td></tr>';
         }).join('') + '</tbody>';
       App.$('#mc-tk', el).onclick = function (e) {
         var b = e.target.closest('[data-a]'); if (!b) return;
         var tr = b.closest('tr');
-        if (b.dataset.a === 'sua') formTaiKhoan({ ten: tr.dataset.ten, vaiTro: tr.dataset.vt, donVi: tr.dataset.dv ? tr.dataset.dv.split(',') : [], quyen: JSON.parse(tr.dataset.q || '{}') }, el);
+        if (b.dataset.a === 'sua') formTaiKhoan({ ten: tr.dataset.ten, vaiTro: tr.dataset.vt, congTy: tr.dataset.ct, donVi: tr.dataset.dv ? tr.dataset.dv.split(',') : [], quyen: JSON.parse(tr.dataset.q || '{}') }, el);
         else App.xacNhan('Xoá tài khoản <b>' + h(tr.dataset.ten) + '</b>?', { nut: 'Xoá', nguy: true }).then(function (ok) {
           if (!ok) return;
           api('taikhoan?ten=' + encodeURIComponent(tr.dataset.ten), { method: 'DELETE' }).then(function (r2) {
@@ -606,13 +644,18 @@
   }
 
   function formTaiKhoan(tk, elCha) {
-    var f = App.F;
+    var f = App.F, chung = laChung(), ctTk = tk ? tk.congTy || '' : MC.congTy;
+    // quản trị chung chọn công ty của tài khoản ("" = mọi công ty, chỉ với vai trò quản trị); quản trị công ty: luôn là công ty của mình
+    var chonCT = chung ? f.o('Công ty', '<select name="congTy"><option value="">Mọi công ty (quản trị chung)</option>' + (MC.dsCongTy || []).map(function (c) {
+      return '<option value="' + h(c.ma) + '"' + (c.ma === ctTk ? ' selected' : '') + '>' + h(c.vietTat ? c.vietTat + ' – ' + c.ten : c.ten) + '</option>'; }).join('') + '</select>',
+      'Tài khoản thuộc công ty nào chỉ thấy dữ liệu của công ty đó.') : '';
     App.hop({
       tieuDe: tk ? 'Tài khoản ' + tk.ten : 'Thêm tài khoản', co: 'hep',
       than: '<form class="form" style="grid-template-columns:1fr" onsubmit="return false">' +
         f.o('Tên đăng nhập', tk ? '<input name="ten" value="' + h(tk.ten) + '" readonly>' : f.txt('ten', '', 'autocomplete="off"')) +
         f.o(tk ? 'Mật khẩu mới (để trống = giữ nguyên)' : 'Mật khẩu (ít nhất 6 ký tự)', '<input name="matKhau" type="password" autocomplete="new-password">') +
-        f.o('Mẫu phân quyền', '<select name="_mau"><option value="">(Chọn mẫu để điền nhanh)</option>' + MAU_QUYEN.map(function (m) { return '<option value="' + m.ma + '">' + h(m.ten) + '</option>'; }).join('') + '</select>') +
+        f.o('Mẫu phân quyền', '<select name="_mau"><option value="">(Chọn mẫu để điền nhanh)</option>' + MAU_QUYEN.filter(function (m) { return chung || !m.chung; }).map(function (m) { return '<option value="' + m.ma + '">' + h(m.ten) + '</option>'; }).join('') + '</select>') +
+        chonCT +
         f.o('Cấp', f.sel('vaiTro', tk ? tk.vaiTro : 'nhap_lieu', f.cap(VAI_TRO))) +
         '<div class="o" id="tk-dv">Phòng / đội được giao<div class="tk-dv">' + App.dsDonVi({ chi: null }).map(function (p) {
           return '<label class="chk"><input type="checkbox" data-dv="' + h(p.ma) + '"' + (tk && (tk.donVi || []).indexOf(p.ma) >= 0 ? ' checked' : '') + '> ' + h(p.ten) + '</label>';
@@ -625,6 +668,12 @@
       moRa: function (el) {
         var fm = App.$('form', el), hien = function () {
           var dv = fm.vaiTro.value === 'cham_cong';
+          if (fm.congTy) {
+            // "Mọi công ty" chỉ dành cho quản trị chung; phòng / đội chọn được khi tài khoản thuộc công ty đang mở
+            fm.congTy.options[0].disabled = fm.vaiTro.value !== 'quan_tri';
+            if (fm.vaiTro.value !== 'quan_tri' && !fm.congTy.value) fm.congTy.value = MC.congTy;
+            if (dv && fm.congTy.value !== MC.congTy) { fm.congTy.value = MC.congTy; App.bao('Tài khoản cấp phòng / đội: mở công ty đó rồi tạo để chọn đúng phòng / đội.'); }
+          }
           App.$('#tk-dv', el).style.display = dv ? '' : 'none';
           App.$('#tk-q', el).style.display = fm.vaiTro.value === 'quan_tri' ? 'none' : '';
           // cấp phòng / đội: tiền lương tối đa Xem, không có thiết lập
@@ -634,9 +683,11 @@
           App.$('#tk-q-gc', el).textContent = dv ? 'Cấp phòng / đội: tiền lương tối đa được xem, không sửa danh mục, cài đặt.' : '';
         };
         fm.vaiTro.onchange = hien;
+        if (fm.congTy) fm.congTy.onchange = hien;
         fm._mau.onchange = function () {
           var m = MAU_QUYEN.filter(function (x) { return x.ma === fm._mau.value; })[0]; if (!m) return;
           fm.vaiTro.value = m.vaiTro; Object.keys(PHAN).forEach(function (k) { fm['q_' + k].value = String(m.quyen[k]); });
+          if (fm.congTy) fm.congTy.value = m.chung ? '' : fm.congTy.value || MC.congTy;
           hien();
         };
         hien();
@@ -647,7 +698,7 @@
           if (v.vaiTro === 'cham_cong' && !dv.length) { App.bao('Chọn ít nhất 1 phòng / đội cho tài khoản cấp phòng / đội.', 'loi'); return false; }
           var q = {}; Object.keys(PHAN).forEach(function (k) { q[k] = +v['q_' + k] || 0; });
           if (v.vaiTro !== 'quan_tri' && !Object.keys(q).some(function (k) { return q[k] > 0; })) { App.bao('Chọn ít nhất 1 quyền Xem hoặc Sửa.', 'loi'); return false; }
-          api('taikhoan', { method: 'POST', json: { ten: v.ten, matKhau: v.matKhau, vaiTro: v.vaiTro, donVi: dv, quyen: q } }).then(function (r) {
+          api('taikhoan', { method: 'POST', json: { ten: v.ten, matKhau: v.matKhau, vaiTro: v.vaiTro, congTy: chung ? v.congTy || '' : MC.congTy, donVi: dv, quyen: q } }).then(function (r) {
             if (!r.ok) { App.bao((r.data && r.data.loi) || 'Không lưu được.', 'loi'); return; }
             App.bao('Đã lưu tài khoản ' + v.ten, 'tot'); App.$('.mo-nen .dong').click(); veTaiKhoan(elCha);
           });
@@ -668,7 +719,7 @@
   /** Tạo nhanh mỗi phòng / đội một tài khoản chấm công, mật khẩu ngẫu nhiên, in danh sách để phát cho các đơn vị */
   function taoNhanh(elCha) {
     var daCo = {};
-    dsTK.forEach(function (t) { if (t.vaiTro === 'cham_cong') (t.donVi || []).forEach(function (m) { daCo[m] = t.ten; }); });
+    dsTK.forEach(function (t) { if (t.vaiTro === 'cham_cong' && (!t.congTy || t.congTy === MC.congTy)) (t.donVi || []).forEach(function (m) { daCo[m] = t.ten; }); });
     var tenDung = {}; dsTK.forEach(function (t) { tenDung[t.ten.toLowerCase()] = 1; });
     var dem = {}; App.db.nhanVien.forEach(function (nv) { if (nv.trangThai !== 'nghi_viec') dem[nv.phongBan] = (dem[nv.phongBan] || 0) + 1; });
     var ds = App.dsDonVi({ chi: null }).map(function (p) {
@@ -691,13 +742,13 @@
           var chon = App.$$('tr[data-i]', el).filter(function (tr) { return App.$('[data-chon]', tr).checked; }).map(function (tr) {
             return { p: ds[+tr.dataset.i].p, ten: App.$('[data-ten]', tr).value.trim(), mk: matKhauNgauNhien() };
           });
-          var mau = MAU_QUYEN.filter(function (m) { return m.ma === App.$('#tn-mau', el).value; })[0] || MAU_QUYEN[6];
+          var mau = MAU_QUYEN.filter(function (m) { return m.ma === App.$('#tn-mau', el).value; })[0] || MAU_QUYEN.filter(function (m) { return m.ma === 'ccd'; })[0];
           if (!chon.length) { App.bao('Chọn ít nhất 1 phòng / đội.', 'loi'); return false; }
           var kq = [], i = 0;
           (function tiep() {
             if (i >= chon.length) { ketQua(kq); veTaiKhoan(elCha); return; }
             var x = chon[i++];
-            api('taikhoan', { method: 'POST', json: { ten: x.ten, matKhau: x.mk, vaiTro: 'cham_cong', donVi: [x.p.ma], quyen: mau.quyen } }).then(function (r) {
+            api('taikhoan', { method: 'POST', json: { ten: x.ten, matKhau: x.mk, vaiTro: 'cham_cong', congTy: MC.congTy, donVi: [x.p.ma], quyen: mau.quyen } }).then(function (r) {
               x.loi = r.ok ? '' : (r.data && r.data.loi) || 'Lỗi ' + r.status; x.quyen = moTaQuyen(mau.quyen); kq.push(x); tiep();
             }, function () { x.loi = 'Mất kết nối'; kq.push(x); tiep(); });
           })();

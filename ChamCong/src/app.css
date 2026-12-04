@@ -876,3 +876,25 @@ table.cc td.ot-khung, .chu-giai b.cg-ot.ot-khung { box-shadow: inset 0 -3px 0 #e
 table.cc td.ot-dem, .chu-giai b.cg-ot.ot-dem { background: var(--ot-dem-nen); color: var(--ot-dem-chu); box-shadow: inset 0 -3px 0 #5b5fc7; }
 table.cc td.ot-vuot, .chu-giai b.cg-ot.ot-vuot { color: var(--do); text-decoration: underline wavy var(--do); }
 .chu-giai b.cg-ot { color: var(--ot-chu); }
+
+/* ===== Nhiều công ty: nút đổi công ty trên thanh tiêu đề, hộp chọn công ty ===== */
+.tb-cty { flex: none; gap: 6px; max-width: 260px; font-weight: 600; color: var(--chinh-chu); border-color: var(--gy-vien); background: var(--mat); }
+.tb-cty[hidden] { display: none; }
+.tb-cty span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-cty-mui { font-style: normal; font-size: 11px; opacity: .7; }
+.cty-luoi { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.cty-the { position: relative; display: flex; gap: 14px; align-items: flex-start; text-align: left; padding: 18px 16px; border: 1.5px solid var(--vien); border-radius: 16px;
+  background: var(--mat); color: var(--chu); font: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.cty-the:hover { border-color: var(--chinh); box-shadow: 0 10px 24px rgba(14, 80, 140, .14); transform: translateY(-2px); }
+.cty-the.chon { border-color: var(--chinh); background: var(--chinh-nhat); }
+.cty-so { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; font-size: 20px; font-weight: 800; color: #fff;
+  background: linear-gradient(135deg, var(--chinh), var(--chinh-dam)); box-shadow: 0 6px 14px rgba(14, 80, 140, .25); }
+.cty-chu { display: grid; gap: 4px; min-width: 0; }
+.cty-chu b { font-size: 17px; color: var(--chinh-chu); }
+.cty-chu span { font-size: 13px; color: var(--mo); line-height: 1.35; }
+.cty-dang { position: absolute; top: 10px; right: 12px; font-size: 11px; font-weight: 700; color: #fff; background: var(--nut-xanh); padding: 2px 8px; border-radius: 99px; }
+.dang-tai { display: flex; gap: 12px; align-items: center; justify-content: center; padding: 60px 20px; color: var(--mo); }
+.xoay { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--vien); border-top-color: var(--chinh); animation: xoay .8s linear infinite; }
+@keyframes xoay { to { transform: rotate(360deg); } }
+@media (max-width: 760px) { .tb-cty span { max-width: 90px; } }
+@media print { .tb-cty { display: none !important; } }

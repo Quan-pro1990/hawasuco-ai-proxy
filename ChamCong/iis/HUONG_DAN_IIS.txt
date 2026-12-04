@@ -82,6 +82,7 @@ lẫn nhau; máy kế toán đang sửa mà tổ vừa chấm công thì phần 
 5. DỮ LIỆU VÀ SAO LƯU (KHÔNG LÀM ĐẦY Ổ C)
 -----------------------------------------
 - Dữ liệu:             D:\ChamCongData\dulieu.json, tài khoản: taikhoan.json
+                       (công ty khác: D:\ChamCongData\CongTy\<mã>\dulieu.json; danh sách công ty: congty.json)
 - Sao lưu tự động:      D:\ChamCongData\SaoLuu\dulieu_yyyy-MM-dd.json.gz – mỗi ngày 1 bản nén (lần lưu đầu tiên
                         trong ngày), giữ 120 ngày gần nhất. Ổ chứa sao lưu còn dưới 1 GB trống: máy chủ tự xoá bớt
                         bản cũ nhất (giữ ít nhất 30 bản) và ghi cảnh báo vào nhật ký.

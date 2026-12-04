@@ -85,21 +85,188 @@
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[ten] || '') + '</svg>';
   };
 
-  /* ================= Lưu trữ ================= */
-  var KHOA = 'ChamCongTinhLuong_v1';
-  var hen = null;
-  App.taiDuLieu = function () {
-    var s = null;
-    try { s = localStorage.getItem(KHOA); } catch (e) { /* trình duyệt chặn */ }
-    if (s) {
-      try { App.db = TL.chuanHoa(JSON.parse(s)); return; } catch (e) { console.error(e); }
+  /* ================= Nhiều công ty =================
+     Mỗi công ty một bộ dữ liệu riêng (nhân viên, phòng / đội, chấm công, lương, cài đặt).
+     Chạy 1 file trên máy: danh sách công ty và dữ liệu từng công ty lưu trong trình duyệt (khoá riêng);
+     chế độ máy chủ (maychu.js ghi đè): danh sách công ty theo tài khoản – quản trị chung thấy mọi công ty. */
+  App.CONG_TY_MAC_DINH = [
+    { ma: 'hawasuco', ten: 'CÔNG TY TNHH MTV CẤP NƯỚC HẬU GIANG', vietTat: 'HAWASUCO' },
+    { ma: 'ctn-ctdt', ten: 'CÔNG TY CỔ PHẦN CẤP THOÁT NƯỚC - CÔNG TRÌNH ĐÔ THỊ HẬU GIANG', vietTat: 'CTN-CTĐT' },
+    { ma: 'ctdt', ten: 'CÔNG TY TNHH MTV CÔNG TRÌNH ĐÔ THỊ HẬU GIANG', vietTat: 'CTĐT HẬU GIANG' }
+  ];
+  var KHOA_GOC = 'ChamCongTinhLuong_v1';
+  /** Khoá lưu dữ liệu của 1 công ty trong trình duyệt (công ty đầu tiên giữ khoá cũ – dữ liệu đang có không phải chuyển) */
+  App.khoaDuLieu = function (ma) { return !ma || ma === App.CONG_TY_MAC_DINH[0].ma ? KHOA_GOC : KHOA_GOC + '@' + ma; };
+  App.dsCongTy = function () {
+    try { var d = JSON.parse(localStorage.getItem('ChamCong_dsCongTy') || 'null'); if (Array.isArray(d) && d.length) return d; } catch (e) { /* bỏ qua */ }
+    return App.CONG_TY_MAC_DINH.map(function (x) { return Object.assign({}, x); });
+  };
+  /** Lưu danh sách công ty (thêm, đổi tên) – trả Promise như chế độ máy chủ */
+  App.luuDsCongTy = function (ds) {
+    try { localStorage.setItem('ChamCong_dsCongTy', JSON.stringify(ds)); return Promise.resolve(ds); }
+    catch (e) { return Promise.reject(e); }
+  };
+  App.maCongTy = function () {
+    var ds = App.dsCongTy(), m = null;
+    try { m = localStorage.getItem('ChamCong_congTy'); } catch (e) { /* bỏ qua */ }
+    return ds.some(function (x) { return x.ma === m; }) ? m : ds[0].ma;
+  };
+  App.congTyDangMo = function () {
+    var m = App.maCongTy();
+    return App.dsCongTy().filter(function (x) { return x.ma === m; })[0] || { ma: m, ten: App.db ? App.db.congTy.ten : '', vietTat: '' };
+  };
+  /** Dữ liệu ban đầu của 1 công ty: trống, tên công ty điền sẵn, chưa có logo.
+      mauTu: sao chép phần thiết lập (cài đặt, ký hiệu chấm công, phụ cấp, sản phẩm, thang bảng lương, mức lương theo kỳ, ngày lễ)
+      của công ty khác – không chép nhân viên, phòng / đội, chấm công, lương. */
+  App.duLieuCongTyMoi = function (ct, mauTu) {
+    var db = TL.duLieuMoi();
+    if (mauTu) {
+      ['caiDat', 'kyHieu', 'phuCap', 'sanPham', 'thangLuong', 'dotLuong', 'ngayLe'].forEach(function (k) { if (mauTu[k] != null) db[k] = JSON.parse(JSON.stringify(mauTu[k])); });
+      ['diaDanh', 'thongTu', 'tieuDeBangLuong'].forEach(function (k) { if (mauTu.congTy && mauTu.congTy[k]) db.congTy[k] = mauTu.congTy[k]; });
     }
-    App.db = App.taoMau ? App.taoMau() : TL.duLieuMoi();
+    db.congTy.ten = ct.ten || db.congTy.ten; db.congTy.tenVietTat = ct.vietTat || ''; db.congTy.logo = ''; db.congTy.logoChim = '';
+    return TL.chuanHoa(db);
+  };
+  /** Công ty chưa có dữ liệu: hỏi bắt đầu trống, chép thiết lập của công ty vừa mở, nhập file sao lưu, hoặc dữ liệu mẫu.
+      o: { ct, mauTu, cucBo (dữ liệu có sẵn trên máy), tieuDe, loiDau } – xong(db) */
+  App.hoiDuLieuBanDau = function (o, xong) {
+    var ct = o.ct || {};
+    App.hop({
+      tieuDe: o.tieuDe || 'Công ty chưa có dữ liệu', co: 'hep', giu: true, khongFocus: true,
+      than: '<p style="margin-top:0">' + (o.loiDau || '<b>' + App.h(ct.ten || '') + '</b> chưa có dữ liệu. Chọn cách bắt đầu:') + '</p>' +
+        '<div style="display:grid;gap:8px">' +
+        (o.cucBo ? '<button class="nut chinh" data-c="cucbo">Đưa dữ liệu đang có trên máy này lên (' + o.cucBo.nhanVien.length + ' nhân viên)</button>' : '') +
+        (o.mauTu ? '<button class="nut' + (o.cucBo ? '' : ' chinh') + '" data-c="chep">Dùng thiết lập giống ' + App.h(o.mauTu.congTy.tenVietTat || o.mauTu.congTy.ten) + '<span class="mo nho" style="display:block;font-weight:400">Cài đặt, ký hiệu chấm công, phụ cấp, thang bảng lương, mức lương theo kỳ, ngày lễ – không chép nhân viên</span></button>' : '') +
+        '<label class="nut">Nhập từ file sao lưu (.json)…<input type="file" accept=".json" class="an" data-tep></label>' +
+        '<button class="nut" data-c="trong">Bắt đầu với dữ liệu trống</button>' +
+        '<button class="nut" data-c="mau">Dùng dữ liệu mẫu để xem thử</button></div>',
+      moRa: function (el, dong) {
+        el.onclick = function (e) {
+          var b = e.target.closest('[data-c]'); if (!b) return;
+          var c = b.dataset.c, db;
+          if (c === 'cucbo') db = TL.chuanHoa(o.cucBo);
+          else if (c === 'chep') db = App.duLieuCongTyMoi(ct, o.mauTu);
+          else if (c === 'mau') { db = App.taoMau(); db.congTy.ten = ct.ten || db.congTy.ten; db.congTy.tenVietTat = ct.vietTat || db.congTy.tenVietTat; if (ct.ma && ct.ma !== App.CONG_TY_MAC_DINH[0].ma) { db.congTy.logo = ''; db.congTy.logoChim = ''; } }
+          else db = App.duLieuCongTyMoi(ct, null);
+          dong(); xong(db);
+        };
+        App.$('[data-tep]', el).onchange = function () {
+          var f = this.files[0]; if (!f) return;
+          f.text().then(function (s) {
+            var d = JSON.parse(s);
+            if (!d || !Array.isArray(d.nhanVien) || !d.caiDat) throw new Error('File không phải bản sao lưu của phần mềm này.');
+            dong(); xong(TL.chuanHoa(d));
+          }).catch(function (e) { App.bao(e.message, 'loi'); });
+        };
+      }
+    });
+  };
+  /** Đổi sang công ty khác (chạy 1 file trên máy): lưu công ty đang mở, nạp dữ liệu công ty kia */
+  App.doiCongTy = function (ma) {
+    if (ma === App.maCongTy()) return;
     App.luuNgay();
+    var truoc = App.db;
+    try { localStorage.setItem('ChamCong_congTy', ma); } catch (e) { App.bao('Trình duyệt không cho lưu lựa chọn công ty.', 'loi'); return; }
+    var co = App.taiDuLieu(true);
+    App.ky = App.kyMacDinh();
+    App.veLai();
+    if (App.dongDashboard) App.dongDashboard();
+    var ct = App.congTyDangMo();
+    if (!co) App.hoiDuLieuBanDau({ ct: ct, mauTu: truoc }, function (db) { App.db = db; App.luuNgay(); App.ky = App.kyMacDinh(); App.veLai(); App.bao('Đã tạo dữ liệu cho ' + (ct.vietTat || ct.ten), 'tot'); });
+    else App.bao('Đang làm việc với ' + (ct.vietTat || ct.ten), 'tot');
+  };
+  /** Hộp chọn công ty: mỗi công ty 1 thẻ */
+  App.chonCongTy = function () {
+    var ds = App.dsCongTy(), m = App.maCongTy();
+    App.hop({
+      tieuDe: 'Chọn công ty làm việc', co: 'rong',
+      than: '<div class="cty-luoi">' + ds.map(function (x, i) {
+        return '<button class="cty-the' + (x.ma === m ? ' chon' : '') + '" data-ma="' + App.h(x.ma) + '"><span class="cty-so">' + (i < 9 ? '0' : '') + (i + 1) + '</span>' +
+          '<span class="cty-chu"><b>' + App.h(x.vietTat || x.ma.toUpperCase()) + '</b><span>' + App.h(x.ten) + '</span></span>' +
+          (x.ma === m ? '<span class="cty-dang">Đang mở</span>' : '') + '</button>';
+      }).join('') + '</div><p class="mo nho" style="margin:12px 0 0">Mỗi công ty có dữ liệu riêng: nhân viên, phòng / đội, chấm công, bảng lương, cài đặt' +
+        (App.mayChu && App.mayChu.bat ? ', tài khoản và bản sao lưu trên máy chủ.' : '. Thêm, đổi tên công ty ở Cài đặt &amp; dữ liệu → Thông tin đơn vị.') + '</p>',
+      moRa: function (el, dong) {
+        el.addEventListener('click', function (e) { var b = e.target.closest('[data-ma]'); if (!b) return; dong(); App.doiCongTy(b.dataset.ma); });
+      }
+    });
+  };
+
+  /** Thẻ "Các công ty trong hệ thống" (Cài đặt): đổi tên, tên viết tắt, thêm công ty, mở công ty khác */
+  App.theCongTy = function () {
+    var ds = App.dsCongTy(), m = App.maCongTy();
+    return '<div class="the" id="the-cty"><h3>Các công ty trong hệ thống<span class="phai"><button class="nut nho" data-cty="them">' + App.icon('them') + 'Thêm công ty</button></span></h3>' +
+      '<p class="mo nho" style="margin-top:0">Mỗi công ty có dữ liệu riêng (nhân viên, phòng / đội, chấm công, bảng lương, cài đặt' + (App.mayChu && App.mayChu.bat ? ', tài khoản, bản sao lưu' : '') + '). ' +
+      'Đổi công ty đang làm việc: bấm nút tên công ty trên thanh tiêu đề. Tên ở đây hiện trong danh sách chọn công ty; tên in trên báo cáo sửa ở Thông tin đơn vị của từng công ty.</p>' +
+      '<div class="cuon"><table class="bang"><thead><tr><th class="giua">STT</th><th>Mã</th><th>Tên viết tắt</th><th>Tên công ty</th><th></th></tr></thead><tbody>' +
+      ds.map(function (x, i) {
+        return '<tr data-ma="' + App.h(x.ma) + '"><td class="giua">' + (i + 1) + '</td><td><code>' + App.h(x.ma) + '</code></td>' +
+          '<td><input data-f="vietTat" value="' + App.h(x.vietTat || '') + '" maxlength="30" style="width:150px"></td>' +
+          '<td><input data-f="ten" value="' + App.h(x.ten || '') + '" maxlength="200" style="width:100%;min-width:320px"></td>' +
+          '<td>' + (x.ma === m ? '<span class="the-tt xanh">Đang mở</span>' : '<button class="nut nho" data-cty="mo">Mở</button>') + '</td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<div class="hang" style="margin-top:10px"><button class="nut chinh" data-cty="luu">Lưu danh sách công ty</button></div></div>';
+  };
+  /** Mã công ty từ chữ người dùng gõ: bỏ dấu, chữ thường, chỉ chữ số và gạch ngang */
+  function maTuChu(s) {
+    var x = App.boDau(s).toLowerCase().replace(/[^a-z0-9-]+/g, '-');
+    while (x.charAt(0) === '-') x = x.slice(1);
+    while (x.charAt(x.length - 1) === '-') x = x.slice(0, -1);
+    return x;
+  }
+  App.ganTheCongTy = function (el) {
+    var the = App.$('#the-cty', el); if (!the) return;
+    the.onclick = function (e) {
+      var b = e.target.closest('[data-cty]'); if (!b) return;
+      var a = b.dataset.cty, tb = App.$('tbody', the);
+      if (a === 'mo') { App.doiCongTy(b.closest('tr').dataset.ma); return; }
+      if (a === 'them') {
+        var tr = document.createElement('tr');
+        tr.dataset.moi = '1';
+        tr.innerHTML = '<td class="giua">' + (tb.rows.length + 1) + '</td><td><input data-f="ma" placeholder="vd ctxd" maxlength="24" style="width:110px"></td>' +
+          '<td><input data-f="vietTat" placeholder="Tên viết tắt" maxlength="30" style="width:150px"></td><td><input data-f="ten" placeholder="CÔNG TY …" maxlength="200" style="width:100%;min-width:320px"></td><td class="mo nho">Mới</td>';
+        tb.appendChild(tr); App.$('input', tr).focus(); return;
+      }
+      if (a !== 'luu') return;
+      var ds = [], loi = '', daCo = {};
+      App.$$('tr', tb).forEach(function (tr) {
+        var lay = function (f) { var i = App.$('[data-f="' + f + '"]', tr); return i ? i.value.trim() : ''; };
+        var x = { ma: tr.dataset.moi ? maTuChu(lay('ma')) : tr.dataset.ma, ten: lay('ten'), vietTat: lay('vietTat') };
+        if (tr.dataset.moi && !x.ma && !x.ten) return;   // dòng thêm để trống: bỏ qua
+        if (!/^[a-z0-9][a-z0-9-]{1,23}$/.test(x.ma)) loi = loi || 'Mã công ty “' + x.ma + '” không hợp lệ: 2–24 chữ thường không dấu, số, dấu gạch ngang.';
+        if (daCo[x.ma]) loi = loi || 'Trùng mã công ty ' + x.ma + '.';
+        if (x.ten.length < 2) loi = loi || 'Nhập tên công ty cho mã ' + x.ma + '.';
+        daCo[x.ma] = 1; ds.push(x);
+      });
+      if (loi) { App.bao(loi, 'loi'); return; }
+      App.luuDsCongTy(ds).then(function () {
+        // công ty đang mở đổi tên: đổi luôn tên in trên báo cáo
+        var c = App.congTyDangMo();
+        if (App.db && (c.ten !== App.db.congTy.ten || (c.vietTat || '') !== (App.db.congTy.tenVietTat || ''))) { App.db.congTy.ten = c.ten; App.db.congTy.tenVietTat = c.vietTat || ''; App.luu(); }
+        App.bao('Đã lưu danh sách công ty', 'tot'); App.veLai();
+      }).catch(function (er) { App.bao(er.message || String(er), 'loi'); });
+    };
+  };
+
+  /* ================= Lưu trữ ================= */
+  var hen = null;
+  /** Nạp dữ liệu công ty đang mở từ trình duyệt. chiDoc: không tự tạo dữ liệu khi chưa có (trả false để hỏi người dùng). */
+  App.taiDuLieu = function (chiDoc) {
+    var s = null, ma = App.maCongTy();
+    try { s = localStorage.getItem(App.khoaDuLieu(ma)); } catch (e) { /* trình duyệt chặn */ }
+    if (s) {
+      try { App.db = TL.chuanHoa(JSON.parse(s)); return true; } catch (e) { console.error(e); }
+    }
+    var ct = App.congTyDangMo();
+    // công ty đầu tiên mở lần đầu: dữ liệu mẫu như trước; công ty khác: dữ liệu trống (rồi hỏi cách bắt đầu)
+    App.db = ma === App.CONG_TY_MAC_DINH[0].ma && App.taoMau ? App.taoMau() : App.duLieuCongTyMoi(ct, null);
+    if (chiDoc) return false;
+    App.luuNgay();
+    return true;
   };
   App.luuNgay = function () {
     clearTimeout(hen); hen = null;
-    try { localStorage.setItem(KHOA, JSON.stringify(App.db)); App.loiLuu = false; }
+    try { localStorage.setItem(App.khoaDuLieu(App.maCongTy()), JSON.stringify(App.db)); App.loiLuu = false; }
     catch (e) { if (!App.loiLuu) App.bao('Không lưu được dữ liệu vào trình duyệt: ' + e.message + '. Hãy Sao lưu ra file ngay.', 'loi'); App.loiLuu = true; }
   };
   App.luu = function () { clearTimeout(hen); hen = setTimeout(App.luuNgay, 300); };
@@ -664,6 +831,7 @@
       }).join('') +
       '</nav><div class="tt-mc" id="tt-maychu"></div><div class="chan" id="chan-sb"></div></aside>' +
       '<div class="chinh-khung"><header class="tb"><button class="menu" aria-label="Menu">' + App.icon('menu') + '</button><h1 id="tieu-de"></h1>' +
+      '<button class="nut nho tb-cty" id="tb-cty" hidden title="Đổi công ty làm việc"></button>' +
       '<button class="nut nho tb-dash" id="tb-dash" title="Dashboard toàn màn hình – treo màn hình lớn, ti vi phòng họp">' + App.icon('tongquan') + '<span>Dashboard</span></button>' +
       '<button class="nut nho tb-hd" id="tb-hd" hidden aria-expanded="false" title="Hướng dẫn sử dụng trang này">' + App.icon('hoi') + '<span>Hướng dẫn</span></button>' +
       '<button class="nut nho tb-gd" id="tb-gd"></button>' +
@@ -671,6 +839,7 @@
     App.$('.menu', root).onclick = function () { root.classList.toggle('mo-menu'); };
     App.$('#tb-gd', root).onclick = function () { App.datGiaoDien(App.giaoDienToi() ? 'sang' : 'toi'); };
     App.$('#tb-dash', root).onclick = function () { if (App.moDashboard) App.moDashboard(); };
+    App.$('#tb-cty', root).onclick = function () { App.chonCongTy(); };
     nutGiaoDien();
     App.$('nav', root).addEventListener('click', function () { root.classList.remove('mo-menu'); });
   }
@@ -713,10 +882,20 @@
     if (chan) chan.innerHTML = App.db.nhanVien.filter(function (n) { return n.trangThai !== 'nghi_viec'; }).length + ' nhân viên đang làm việc';
     var th = App.$('#thuong-hieu');
     if (th) th.innerHTML = App.khoiThuongHieu(App.db.congTy, false);
+    veNutCongTy();
     App.datFavicon();
     if (App.veTrangThaiMayChu) App.veTrangThaiMayChu();
     if (App.HD) App.HD.capNhat(id);
   };
+
+  /** Nút công ty trên thanh tiêu đề: tên viết tắt công ty đang mở; chỉ hiện khi làm việc được với từ 2 công ty */
+  function veNutCongTy() {
+    var b = App.$('#tb-cty'); if (!b) return;
+    var ds = App.dsCongTy(), ct = App.congTyDangMo();
+    b.hidden = ds.length < 2;
+    b.innerHTML = App.icon('ngan') + '<span>' + App.h(ct.vietTat || App.db.congTy.tenVietTat || ct.ma.toUpperCase()) + '</span><i class="tb-cty-mui">▾</i>';
+    b.title = ct.ten + ' – bấm để đổi công ty';
+  }
 
   /* ================= Logo, tên công ty ================= */
   App.TEN_PHAN_MEM = 'Nhân sự – Chấm công – Tiền lương';

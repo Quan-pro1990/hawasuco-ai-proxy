@@ -16,6 +16,9 @@
 //                  CHAMCONG_SAOLUU = thư mục chứa bản sao lưu hằng ngày (mặc định <dữ liệu>\SaoLuu), vd ổ D.
 //                  CHAMCONG_CHI_HTTPS = 1: yêu cầu http được chuyển sang https (site có tên miền, cổng 80 → 443).
 //                  CHAMCONG_HSTS = 1: gửi Strict-Transport-Security (chỉ bật khi dùng chứng chỉ thật, không tự ký).
+// Nhiều công ty: mỗi công ty một bộ dữ liệu riêng (nhân viên, chấm công, lương, sao lưu, hồ sơ scan). Công ty mặc định dùng
+// thư mục dữ liệu gốc như trước, công ty khác ở <dữ liệu>\CongTy\<mã>; danh sách công ty trong <dữ liệu>\congty.json.
+// Tài khoản dùng chung một tệp: quản trị chung (không gắn công ty) làm việc với mọi công ty; tài khoản khác thuộc đúng 1 công ty.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -65,6 +68,7 @@ namespace ChamCong
             try
             {
                 kho = new Kho(thuMuc);
+                CongTy.KhoiTao(kho);
             }
             catch (Exception ex)
             {
@@ -78,8 +82,8 @@ namespace ChamCong
                 string ten = i + 1 < args.Length ? args[i + 1] : "admin";
                 string mk = Environment.GetEnvironmentVariable("CHAMCONG_MATKHAU") ?? "";
                 if (mk.Length < 6) return 4;
-                kho.DatTaiKhoan(ten, mk, "quan_tri", true, null);
-                kho.Ghi("(cài đặt)", "", "Đặt tài khoản quản trị " + ten);
+                kho.DatTaiKhoan(ten, mk, "quan_tri", true, null, null, "");   // quản trị chung: mọi công ty
+                kho.Ghi("(cài đặt)", "", "Đặt tài khoản quản trị chung " + ten);
                 return 0;
             }
             if (args.Contains("--kiem-tra")) return 0;
@@ -659,7 +663,7 @@ namespace ChamCong
         const int GioPhien = 12;
         static readonly Dictionary<string, List<DateTime>> sai = new Dictionary<string, List<DateTime>>();
 
-        public static TraLoi XuLy(Kho kho, NguCanh ctx)
+        public static TraLoi XuLy(Kho khoGoc, NguCanh ctx)
         {
             string d = ctx.Duong.Substring(4).TrimEnd('/'); // bỏ "/api"
             string pt = ctx.PhuongThuc;
@@ -668,7 +672,7 @@ namespace ChamCong
             // chống giả mạo yêu cầu từ trang web khác: mọi lệnh ghi phải có header riêng của phần mềm
             if (pt != "GET" && pt != "HEAD" && ctx.Header("X-Yeu-Cau") != "ChamCong") return TraLoi.Loi(403, "Thiếu header X-Yeu-Cau.");
 
-            if (d == "/dangnhap" && pt == "POST") return DangNhap(kho, ctx);
+            if (d == "/dangnhap" && pt == "POST") return DangNhap(khoGoc, ctx);
             if (d == "/dangxuat" && pt == "POST")
             {
                 var t = TraLoi.Json(new Dictionary<string, object> { { "ok", true } });
@@ -676,11 +680,34 @@ namespace ChamCong
                 return t;
             }
 
-            TaiKhoan tk = XacThuc(kho, ctx);
+            TaiKhoan tk = XacThuc(khoGoc, ctx);
             if (tk == null) return TraLoi.Loi(401, "Chưa đăng nhập hoặc phiên đã hết hạn.");
             ctx.NguoiDung = tk;
 
             if (d == "/toi" && pt == "GET") return TraLoi.Json(ThongTinToi(tk));
+            if (d == "/congty" && pt == "GET") return TraLoi.Json(DsCongTyCua(tk));
+            if (d == "/doimatkhau" && pt == "POST")
+            {
+                var v = DocJson(ctx);
+                string cu = ChuoiTu(v, "cu"), moi = ChuoiTu(v, "moi");
+                if (!khoGoc.KiemTraMatKhau(tk.ten, cu)) throw new LoiApi(400, "Mật khẩu hiện tại không đúng.");
+                if (moi.Length < 6) throw new LoiApi(400, "Mật khẩu mới phải có ít nhất 6 ký tự.");
+                khoGoc.DatTaiKhoan(tk.ten, moi, tk.vaiTro, true, null);
+                KhoGhiCua(tk).Ghi(tk.ten, ctx.Ip, "Đổi mật khẩu");
+                var t = TraLoi.Json(new Dictionary<string, object> { { "ok", true } });
+                t.Cookie.Add(TaoCookie(khoGoc, khoGoc.TimTaiKhoan(tk.ten), ctx));
+                return t;
+            }
+
+            // công ty đang làm việc: trình duyệt gửi kèm header X-Cong-Ty (liên kết tải tệp: ?ct=);
+            // tài khoản của 1 công ty chỉ vào được công ty đó, quản trị chung vào được mọi công ty
+            string ctTk = CongTyCua(tk), ct = ctx.Q("ct");
+            if (string.IsNullOrEmpty(ct)) ct = ctx.Header("X-Cong-Ty");
+            if (string.IsNullOrEmpty(ct)) ct = ctTk ?? CongTy.MacDinh;
+            ct = CongTy.ChuanMa(ct);
+            if (ct == null) return TraLoi.Loi(404, "Không có công ty này.");
+            if (ctTk != null && !CungCT(ct, ctTk)) return TraLoi.Loi(403, "Tài khoản không thuộc công ty này.");
+            Kho kho = CongTy.Lay(ct);
 
             if (d == "/trangthai" && pt == "GET") return TraLoi.Json(kho.TrangThai());
 
@@ -736,19 +763,6 @@ namespace ChamCong
                 return TraLoi.Json(kq);
             }
 
-            if (d == "/doimatkhau" && pt == "POST")
-            {
-                var v = DocJson(ctx);
-                string cu = ChuoiTu(v, "cu"), moi = ChuoiTu(v, "moi");
-                if (!kho.KiemTraMatKhau(tk.ten, cu)) throw new LoiApi(400, "Mật khẩu hiện tại không đúng.");
-                if (moi.Length < 6) throw new LoiApi(400, "Mật khẩu mới phải có ít nhất 6 ký tự.");
-                kho.DatTaiKhoan(tk.ten, moi, tk.vaiTro, true, null);
-                kho.Ghi(tk.ten, ctx.Ip, "Đổi mật khẩu");
-                var t = TraLoi.Json(new Dictionary<string, object> { { "ok", true } });
-                t.Cookie.Add(TaoCookie(kho, kho.TimTaiKhoan(tk.ten), ctx));
-                return t;
-            }
-
             // ----- hồ sơ scan của nhân viên: lưu trong thư mục dữ liệu, chép thêm 1 bản vào thư mục sao lưu
             if (d == "/tep") return HoSoTep(kho, ctx, tk);
 
@@ -756,24 +770,38 @@ namespace ChamCong
             if (d == "/troly/trangthai" && pt == "GET") return TraLoi.Json(TroLyAI.TrangThai());
             if (d == "/troly" && pt == "POST") return TraLoi.Json(TroLyAI.Hoi(DocJson(ctx), kho, tk.ten, ctx.Ip));
 
-            // ----- chỉ quản trị
+            // ----- chỉ quản trị: quản trị chung (mọi công ty) hoặc quản trị công ty (chỉ công ty của mình)
             if (tk.vaiTro != "quan_tri") return TraLoi.Loi(403, "Chỉ tài khoản quản trị được làm việc này.");
+            bool chung = ctTk == null;
+            if (d.StartsWith("/troly/") && !chung) return TraLoi.Loi(403, "Chỉ quản trị chung được cấu hình trợ lý ảo AI (dùng chung cho các công ty).");
 
             if (d == "/troly/cauhinh" && pt == "GET") return TraLoi.Json(TroLyAI.XemCauHinh());
             if (d == "/troly/cauhinh" && pt == "PUT")
             {
                 TroLyAI.LuuCauHinh(DocJson(ctx), tk.ten);
-                kho.Ghi(tk.ten, ctx.Ip, "Sửa cấu hình trợ lý ảo AI");
+                khoGoc.Ghi(tk.ten, ctx.Ip, "Sửa cấu hình trợ lý ảo AI");
                 return TraLoi.Json(TroLyAI.XemCauHinh());
             }
-            if (d == "/troly/thu" && pt == "POST") return TraLoi.Json(TroLyAI.Thu(kho, tk.ten, ctx.Ip));
+            if (d == "/troly/thu" && pt == "POST") return TraLoi.Json(TroLyAI.Thu(khoGoc, tk.ten, ctx.Ip));
+
+            if (d == "/congty" && pt == "PUT")
+            {
+                if (!chung) return TraLoi.Loi(403, "Chỉ quản trị chung được sửa danh sách công ty.");
+                var v = DocJson(ctx);
+                var mang = v.ContainsKey("ds") ? v["ds"] as object[] : null;
+                if (mang == null) throw new LoiApi(400, "Thiếu danh sách công ty.");
+                var moi = CongTy.Luu(mang.Select(o => D(o)).ToList(), khoGoc);
+                khoGoc.Ghi(tk.ten, ctx.Ip, "Sửa danh sách công ty: " + string.Join("; ", moi.Select(x => S(x, "ma") + " = " + S(x, "ten"))));
+                return TraLoi.Json(moi);
+            }
 
             if (d == "/taikhoan" && pt == "GET")
-                return TraLoi.Json(kho.DanhSachTaiKhoan().Select(x => (object)new Dictionary<string, object> { { "ten", x.ten }, { "vaiTro", x.vaiTro }, { "donVi", x.donVi ?? new List<string>() }, { "quyen", Quyen.Cua(x).Dict() }, { "taoLuc", x.taoLuc } }).ToList());
+                return TraLoi.Json(khoGoc.DanhSachTaiKhoan().Where(x => chung || CungCT(CongTyCua(x), ctTk)).Select(x => (object)new Dictionary<string, object> {
+                    { "ten", x.ten }, { "vaiTro", x.vaiTro }, { "congTy", CongTyCua(x) ?? "" }, { "donVi", x.donVi ?? new List<string>() }, { "quyen", Quyen.Cua(x).Dict() }, { "taoLuc", x.taoLuc } }).ToList());
             if (d == "/taikhoan" && pt == "POST")
             {
                 var v = DocJson(ctx);
-                string ten = ChuoiTu(v, "ten").Trim(), mk = ChuoiTu(v, "matKhau"), vt = ChuoiTu(v, "vaiTro");
+                string ten = ChuoiTu(v, "ten").Trim(), mk = ChuoiTu(v, "matKhau"), vt = ChuoiTu(v, "vaiTro"), ctMoi = ChuoiTu(v, "congTy").Trim();
                 if (ten.Length < 2 || ten.Length > 40 || ten.Any(ch => char.IsWhiteSpace(ch) || ch == '|')) throw new LoiApi(400, "Tên đăng nhập 2–40 ký tự, không có dấu cách.");
                 if (vt != "quan_tri" && vt != "nhap_lieu" && vt != "cham_cong") vt = "nhap_lieu";
                 List<string> dv = null;
@@ -785,23 +813,30 @@ namespace ChamCong
                 }
                 string quyen = vt == "quan_tri" ? null : Quyen.Chuoi(v.ContainsKey("quyen") ? D(v["quyen"]) : null, vt == "cham_cong");
                 if (quyen != null && !Regex.IsMatch(quyen, ":[12]")) throw new LoiApi(400, "Tài khoản phải có ít nhất 1 quyền xem hoặc sửa.");
-                TaiKhoan cu = kho.TimTaiKhoan(ten);
+                // quản trị công ty chỉ tạo / sửa tài khoản của công ty mình; quản trị chung: công ty chọn trong form
+                // (để trống với vai trò quản trị = quản trị chung; tài khoản khác để trống = công ty đang mở)
+                if (!chung) ctMoi = ctTk;
+                else if (ctMoi == "" && vt != "quan_tri") ctMoi = ct;
+                if (ctMoi != "") { ctMoi = CongTy.ChuanMa(ctMoi); if (ctMoi == null) throw new LoiApi(400, "Không có công ty này."); }
+                TaiKhoan cu = khoGoc.TimTaiKhoan(ten);
+                if (cu != null && !chung && !CungCT(CongTyCua(cu), ctTk)) throw new LoiApi(400, "Tên đăng nhập này đã có người dùng, hãy chọn tên khác.");
                 if (cu == null && mk.Length < 6) throw new LoiApi(400, "Mật khẩu phải có ít nhất 6 ký tự.");
                 if (mk.Length > 0 && mk.Length < 6) throw new LoiApi(400, "Mật khẩu phải có ít nhất 6 ký tự.");
-                if (cu != null && cu.vaiTro == "quan_tri" && vt != "quan_tri" && kho.DanhSachTaiKhoan().Count(x => x.vaiTro == "quan_tri") <= 1)
-                    throw new LoiApi(400, "Phải còn ít nhất 1 tài khoản quản trị.");
-                kho.DatTaiKhoan(ten, mk.Length > 0 ? mk : null, vt, mk.Length > 0, dv, quyen ?? "");
-                kho.Ghi(tk.ten, ctx.Ip, (cu == null ? "Thêm" : "Sửa") + " tài khoản " + ten + " (" + vt + (dv != null ? ": " + string.Join(", ", dv) : "") + (quyen != null ? "; " + quyen : "") + ")");
+                bool conChung = vt == "quan_tri" && ctMoi == "";
+                if (cu != null && LaChung(cu) && !conChung && khoGoc.DanhSachTaiKhoan().Count(LaChung) <= 1)
+                    throw new LoiApi(400, "Phải còn ít nhất 1 tài khoản quản trị chung.");
+                khoGoc.DatTaiKhoan(ten, mk.Length > 0 ? mk : null, vt, mk.Length > 0, dv, quyen ?? "", ctMoi);
+                kho.Ghi(tk.ten, ctx.Ip, (cu == null ? "Thêm" : "Sửa") + " tài khoản " + ten + " (" + vt + (conChung ? " chung" : ", công ty " + ctMoi) + (dv != null ? ": " + string.Join(", ", dv) : "") + (quyen != null ? "; " + quyen : "") + ")");
                 return TraLoi.Json(new Dictionary<string, object> { { "ok", true } });
             }
             if (d == "/taikhoan" && pt == "DELETE")
             {
                 string ten = ctx.Q("ten") ?? "";
                 if (string.Equals(ten, tk.ten, StringComparison.OrdinalIgnoreCase)) throw new LoiApi(400, "Không tự xoá tài khoản đang dùng.");
-                TaiKhoan x = kho.TimTaiKhoan(ten);
-                if (x == null) throw new LoiApi(404, "Không có tài khoản này.");
-                if (x.vaiTro == "quan_tri" && kho.DanhSachTaiKhoan().Count(y => y.vaiTro == "quan_tri") <= 1) throw new LoiApi(400, "Phải còn ít nhất 1 tài khoản quản trị.");
-                kho.XoaTaiKhoan(ten);
+                TaiKhoan x = khoGoc.TimTaiKhoan(ten);
+                if (x == null || (!chung && !CungCT(CongTyCua(x), ctTk))) throw new LoiApi(404, "Không có tài khoản này.");
+                if (LaChung(x) && khoGoc.DanhSachTaiKhoan().Count(LaChung) <= 1) throw new LoiApi(400, "Phải còn ít nhất 1 tài khoản quản trị chung.");
+                khoGoc.XoaTaiKhoan(ten);
                 kho.Ghi(tk.ten, ctx.Ip, "Xoá tài khoản " + ten);
                 return TraLoi.Json(new Dictionary<string, object> { { "ok", true } });
             }
@@ -892,10 +927,26 @@ namespace ChamCong
 
         static Dictionary<string, object> ThongTinToi(TaiKhoan tk)
         {
-            var x = new Dictionary<string, object> { { "ten", tk.ten }, { "vaiTro", tk.vaiTro }, { "quyen", Quyen.Cua(tk).Dict() } };
+            var x = new Dictionary<string, object> { { "ten", tk.ten }, { "vaiTro", tk.vaiTro }, { "quyen", Quyen.Cua(tk).Dict() },
+                { "congTy", CongTyCua(tk) ?? "" }, { "chung", LaChung(tk) }, { "dsCongTy", DsCongTyCua(tk) } };
             if (tk.vaiTro == "cham_cong") x["donVi"] = tk.donVi ?? new List<string>();
             return x;
         }
+
+        // ----- nhiều công ty
+
+        /// <summary>Quản trị chung: tài khoản quản trị không gắn công ty – làm việc với mọi công ty, quản lý mọi tài khoản.</summary>
+        static bool LaChung(TaiKhoan tk) { return tk.vaiTro == "quan_tri" && string.IsNullOrEmpty(tk.congTy); }
+        /// <summary>Công ty của tài khoản (null = quản trị chung). Tài khoản tạo trước khi có nhiều công ty thuộc công ty mặc định.</summary>
+        static string CongTyCua(TaiKhoan tk) { return LaChung(tk) ? null : string.IsNullOrEmpty(tk.congTy) ? CongTy.MacDinh : tk.congTy; }
+        static bool CungCT(string a, string b) { return a != null && b != null && string.Equals(a, b, StringComparison.OrdinalIgnoreCase); }
+        static List<Dictionary<string, object>> DsCongTyCua(TaiKhoan tk)
+        {
+            string c = CongTyCua(tk);
+            return CongTy.DanhSach().Where(x => c == null || CungCT(S(x, "ma"), c)).ToList();
+        }
+        /// <summary>Nhật ký việc của tài khoản (đăng nhập, đổi mật khẩu) ghi vào công ty của tài khoản đó.</summary>
+        static Kho KhoGhiCua(TaiKhoan tk) { string c = CongTyCua(tk); return CongTy.Lay(c != null && CongTy.ChuanMa(c) != null ? CongTy.ChuanMa(c) : CongTy.MacDinh); }
 
         // ----- phần lương: ẩn với tài khoản không có quyền tiền lương, giữ nguyên khi tài khoản không có quyền sửa tiền lương
 
@@ -1271,7 +1322,7 @@ namespace ChamCong
                 return TraLoi.Loi(401, "Sai tên đăng nhập hoặc mật khẩu.");
             }
             TaiKhoan tk = kho.TimTaiKhoan(ten);
-            kho.Ghi(tk.ten, ctx.Ip, "Đăng nhập");
+            KhoGhiCua(tk).Ghi(tk.ten, ctx.Ip, "Đăng nhập");
             var tl = TraLoi.Json(ThongTinToi(tk));
             tl.Cookie.Add(TaoCookie(kho, tk, ctx));
             return tl;
@@ -1328,6 +1379,7 @@ namespace ChamCong
         public int lap;
         public List<string> donVi; // tài khoản cấp phòng / đội: mã các phòng / đội được giao
         public string quyen;       // "cc:2,ns:1,lg:0,tl:0" – trống: theo vai trò (nhập liệu: sửa tất cả; chấm công: sửa chấm công)
+        public string congTy;      // mã công ty của tài khoản; trống: quản trị chung (vai trò quản trị) / công ty mặc định (tài khoản cũ)
     }
 
     /// <summary>Quyền theo từng phần: 0 không, 1 xem, 2 sửa. cc chấm công, ns nhân sự, lg tiền lương, tl thiết lập (danh mục, cài đặt).
@@ -1377,7 +1429,9 @@ namespace ChamCong
         long phienBan;
         string capNhat = "", nguoi = "";
 
-        public Kho(string thuMuc)
+        /// <param name="ma">null: công ty mặc định – thư mục gốc, giữ cả tài khoản và khoá ký phiên đăng nhập;
+        /// mã công ty: chỉ dữ liệu của công ty đó (bản sao lưu ở &lt;CHAMCONG_SAOLUU&gt;\CongTy\&lt;mã&gt; nếu có đặt thư mục sao lưu riêng)</param>
+        public Kho(string thuMuc, string ma = null)
         {
             Directory.CreateDirectory(thuMuc);
             thuMucDuLieu = Path.GetFullPath(thuMuc);
@@ -1386,23 +1440,27 @@ namespace ChamCong
             tepTaiKhoan = Path.Combine(thuMuc, "taikhoan.json");
             string sl = Environment.GetEnvironmentVariable("CHAMCONG_SAOLUU");
             thuMucSaoLuu = string.IsNullOrWhiteSpace(sl) ? Path.Combine(thuMuc, "SaoLuu") : Environment.ExpandEnvironmentVariables(sl.Trim());
+            if (ma != null && !string.IsNullOrWhiteSpace(sl)) thuMucSaoLuu = Path.Combine(Path.Combine(thuMucSaoLuu, "CongTy"), ma);
             thuMucNhatKy = Path.Combine(thuMuc, "NhatKy");
             thuMucTep = Path.Combine(thuMuc, "TepHoSo");
             thuMucTepSL = Path.Combine(thuMucSaoLuu, "TepHoSo");
             Directory.CreateDirectory(thuMucSaoLuu);
             Directory.CreateDirectory(thuMucNhatKy);
 
-            string tepKhoa = Path.Combine(thuMuc, "khoa.bin");
-            if (File.Exists(tepKhoa) && new FileInfo(tepKhoa).Length >= 32) bimat = File.ReadAllBytes(tepKhoa);
+            var js = new JavaScriptSerializer();
+            if (ma != null) { bimat = null; taiKhoan = new List<TaiKhoan>(); }   // tài khoản, khoá ký phiên: chỉ ở kho gốc
             else
             {
-                bimat = new byte[32];
-                using (var r = RandomNumberGenerator.Create()) r.GetBytes(bimat);
-                File.WriteAllBytes(tepKhoa, bimat);
+                string tepKhoa = Path.Combine(thuMuc, "khoa.bin");
+                if (File.Exists(tepKhoa) && new FileInfo(tepKhoa).Length >= 32) bimat = File.ReadAllBytes(tepKhoa);
+                else
+                {
+                    bimat = new byte[32];
+                    using (var r = RandomNumberGenerator.Create()) r.GetBytes(bimat);
+                    File.WriteAllBytes(tepKhoa, bimat);
+                }
+                taiKhoan = File.Exists(tepTaiKhoan) ? js.Deserialize<List<TaiKhoan>>(File.ReadAllText(tepTaiKhoan, Encoding.UTF8)) ?? new List<TaiKhoan>() : new List<TaiKhoan>();
             }
-
-            var js = new JavaScriptSerializer();
-            taiKhoan = File.Exists(tepTaiKhoan) ? js.Deserialize<List<TaiKhoan>>(File.ReadAllText(tepTaiKhoan, Encoding.UTF8)) ?? new List<TaiKhoan>() : new List<TaiKhoan>();
             if (File.Exists(tepTrangThai))
             {
                 var tt = js.DeserializeObject(File.ReadAllText(tepTrangThai, Encoding.UTF8)) as Dictionary<string, object>;
@@ -1575,6 +1633,8 @@ namespace ChamCong
         }
 
         public string ThuMucSaoLuu { get { return thuMucSaoLuu; } }
+        public string ThuMucDuLieu { get { return thuMucDuLieu; } }
+        public bool CoDuLieu { get { return File.Exists(tepDuLieu); } }
 
         // ----- hồ sơ scan: TepHoSo\<mã NV>\<mã tệp>; chép thêm vào <sao lưu>\TepHoSo (xoá trong phần mềm thì bản sao lưu vẫn giữ)
 
@@ -1639,7 +1699,8 @@ namespace ChamCong
             lock (khoa) return taiKhoan.FirstOrDefault(x => string.Equals(x.ten, ten, StringComparison.OrdinalIgnoreCase));
         }
 
-        public void DatTaiKhoan(string ten, string matKhau, string vaiTro, bool doiMatKhau, List<string> donVi, string quyen = null)
+        /// <param name="congTy">null: giữ nguyên; "": quản trị chung (vai trò quản trị) / công ty mặc định; mã: công ty của tài khoản</param>
+        public void DatTaiKhoan(string ten, string matKhau, string vaiTro, bool doiMatKhau, List<string> donVi, string quyen = null, string congTy = null)
         {
             lock (khoa)
             {
@@ -1654,6 +1715,7 @@ namespace ChamCong
                 if (vaiTro == "quan_tri") tk.quyen = null;
                 if (vaiTro != "cham_cong") tk.donVi = null;
                 else if (donVi != null) tk.donVi = donVi;
+                if (congTy != null) tk.congTy = congTy == "" ? null : congTy;
                 if (doiMatKhau && matKhau != null)
                 {
                     byte[] muoi = new byte[16];
@@ -1725,6 +1787,111 @@ namespace ChamCong
     }
 
     // ====================================================================== HTTP
+
+    /// <summary>Danh sách công ty (congty.json ở thư mục dữ liệu gốc) và kho dữ liệu riêng của từng công ty.</summary>
+    static class CongTy
+    {
+        public const string MacDinh = "hawasuco";
+        static readonly object khoa = new object();
+        static readonly Dictionary<string, Kho> dsKho = new Dictionary<string, Kho>(StringComparer.OrdinalIgnoreCase);
+        static List<Dictionary<string, object>> ds;
+        static Kho goc;
+        static readonly Regex MaHopLe = new Regex("^[a-z0-9][a-z0-9-]{1,23}$");
+
+        static Dictionary<string, object> Moi(string ma, string ten, string vietTat)
+        {
+            return new Dictionary<string, object> { { "ma", ma }, { "ten", ten }, { "vietTat", vietTat } };
+        }
+        static List<Dictionary<string, object>> MacDinhBanDau()
+        {
+            return new List<Dictionary<string, object>> {
+                Moi(MacDinh, "CÔNG TY TNHH MTV CẤP NƯỚC HẬU GIANG", "HAWASUCO"),
+                Moi("ctn-ctdt", "CÔNG TY CỔ PHẦN CẤP THOÁT NƯỚC - CÔNG TRÌNH ĐÔ THỊ HẬU GIANG", "CTN-CTĐT"),
+                Moi("ctdt", "CÔNG TY TNHH MTV CÔNG TRÌNH ĐÔ THỊ HẬU GIANG", "CTĐT HẬU GIANG")
+            };
+        }
+        static string Tep() { return Path.Combine(goc.ThuMucDuLieu, "congty.json"); }
+        static string S(Dictionary<string, object> d, string k) { object o; return d != null && d.TryGetValue(k, out o) && o != null ? Convert.ToString(o, CultureInfo.InvariantCulture).Trim() : ""; }
+
+        public static void KhoiTao(Kho khoGoc)
+        {
+            goc = khoGoc;
+            dsKho[MacDinh] = khoGoc;
+            List<Dictionary<string, object>> doc = null;
+            try
+            {
+                if (File.Exists(Tep()))
+                    doc = ((new JavaScriptSerializer().DeserializeObject(File.ReadAllText(Tep(), Encoding.UTF8)) as object[]) ?? new object[0])
+                        .Select(o => o as Dictionary<string, object>).Where(x => x != null && MaHopLe.IsMatch(S(x, "ma")) && S(x, "ten") != "")
+                        .Select(x => Moi(S(x, "ma"), S(x, "ten"), S(x, "vietTat"))).ToList();
+            }
+            catch (Exception ex) { khoGoc.Ghi("(máy chủ)", "", "Không đọc được congty.json, dùng danh sách mặc định: " + ex.Message); }
+            if (doc == null || doc.Count == 0) doc = MacDinhBanDau();
+            if (!doc.Any(x => S(x, "ma") == MacDinh)) doc.Insert(0, MacDinhBanDau()[0]);
+            ds = doc;
+        }
+
+        public static List<Dictionary<string, object>> DanhSach()
+        {
+            lock (khoa) return ds.Select(x => new Dictionary<string, object>(x)).ToList();
+        }
+
+        /// <summary>Mã công ty đúng như trong danh sách (không phân biệt hoa thường), null nếu không có.</summary>
+        public static string ChuanMa(string ma)
+        {
+            if (string.IsNullOrEmpty(ma)) return null;
+            lock (khoa)
+            {
+                var x = ds.FirstOrDefault(c => string.Equals(S(c, "ma"), ma.Trim(), StringComparison.OrdinalIgnoreCase));
+                return x == null ? null : S(x, "ma");
+            }
+        }
+
+        /// <summary>Kho dữ liệu của công ty (mở lần đầu khi cần): công ty mặc định = kho gốc, công ty khác ở &lt;dữ liệu&gt;\CongTy\&lt;mã&gt;.</summary>
+        public static Kho Lay(string ma)
+        {
+            lock (khoa)
+            {
+                Kho k;
+                if (dsKho.TryGetValue(ma, out k)) return k;
+                k = new Kho(Path.Combine(Path.Combine(goc.ThuMucDuLieu, "CongTy"), ma), ma);
+                dsKho[ma] = k;
+                return k;
+            }
+        }
+
+        /// <summary>Lưu danh sách mới (thêm, đổi tên). Không bỏ được công ty mặc định, công ty đã có dữ liệu hoặc còn tài khoản.</summary>
+        public static List<Dictionary<string, object>> Luu(List<Dictionary<string, object>> moi, Kho khoGoc)
+        {
+            var kq = new List<Dictionary<string, object>>();
+            foreach (var x in moi)
+            {
+                string ma = S(x, "ma").ToLowerInvariant(), ten = S(x, "ten"), vt = S(x, "vietTat");
+                if (!MaHopLe.IsMatch(ma)) throw new LoiApi(400, "Mã công ty \"" + ma + "\" không hợp lệ: 2–24 chữ thường không dấu, số, dấu gạch ngang.");
+                if (ten.Length < 2 || ten.Length > 200) throw new LoiApi(400, "Tên công ty " + ma + " phải 2–200 ký tự.");
+                if (vt.Length > 30) throw new LoiApi(400, "Tên viết tắt của " + ma + " tối đa 30 ký tự.");
+                if (kq.Any(c => S(c, "ma") == ma)) throw new LoiApi(400, "Trùng mã công ty " + ma + ".");
+                kq.Add(Moi(ma, ten, vt));
+            }
+            lock (khoa)
+            {
+                if (!kq.Any(c => S(c, "ma") == MacDinh)) throw new LoiApi(400, "Không bỏ được công ty mặc định (" + MacDinh + ").");
+                foreach (var c in ds.Where(c => !kq.Any(n => S(n, "ma") == S(c, "ma"))))
+                {
+                    string ma = S(c, "ma");
+                    if (File.Exists(Path.Combine(Path.Combine(Path.Combine(goc.ThuMucDuLieu, "CongTy"), ma), "dulieu.json")))
+                        throw new LoiApi(400, "Công ty " + S(c, "ten") + " đã có dữ liệu, không bỏ khỏi danh sách được.");
+                    if (khoGoc.DanhSachTaiKhoan().Any(t => string.Equals(t.congTy, ma, StringComparison.OrdinalIgnoreCase)))
+                        throw new LoiApi(400, "Còn tài khoản thuộc công ty " + S(c, "ten") + " – xoá hoặc chuyển tài khoản trước.");
+                }
+                string tam = Tep() + ".tmp";
+                File.WriteAllText(tam, new JavaScriptSerializer().Serialize(kq), new UTF8Encoding(false));
+                if (File.Exists(Tep())) File.Replace(tam, Tep(), null); else File.Move(tam, Tep());
+                ds = kq;
+                return DanhSach();
+            }
+        }
+    }
 
     class LoiApi : Exception
     {
