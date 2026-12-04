@@ -305,8 +305,8 @@
         'Để trống = theo chức vụ (trang Mức lương theo kỳ); 0 = không tạm ứng') +
       F.o('Tỷ lệ hưởng lương (%)', F.txt('tiLeHuong', d.tiLeHuong == null ? 100 : d.tiLeHuong, 'type="number" min="0" max="200" step="1"'), 'Thường 100%. Lương thử việc: mục Thử việc ở trên') +
       F.o('Công chuẩn riêng (ngày)', F.txt('congChuanRieng', d.congChuanRieng || '', 'type="number" min="0" step="0.5" placeholder="Theo loại lao động"')) +
-      F.o('Sản phẩm chính (lương SP)', F.sel('maSP', d.maSP || '', [['', '(Sản phẩm đầu danh mục)']].concat((db.sanPham || []).map(function (p) { return [p.ma, p.ten + ' – ' + App.tien(p.donGia) + ' đ/' + (p.dvt || 'đv')]; })))) +
-      F.o('Đơn giá SP riêng (đ)', F.tien('donGiaSP', d.donGiaSP, 'Theo danh mục')) +
+      (App.coSP(db) ? F.o('Sản phẩm chính (lương SP)', F.sel('maSP', d.maSP || '', [['', '(Sản phẩm đầu danh mục)']].concat((db.sanPham || []).map(function (p) { return [p.ma, p.ten + ' – ' + App.tien(p.donGia) + ' đ/' + (p.dvt || 'đv')]; })))) +
+      F.o('Đơn giá SP riêng (đ)', F.tien('donGiaSP', d.donGiaSP, 'Theo danh mục')) : '') +
       pc) +
       '<h4>Tài khoản ngân hàng nhận lương</h4>' +
       F.o('Số tài khoản', F.txt('soTK', d.soTK, 'inputmode="numeric" autocomplete="off" placeholder="vd 103881293726"'), 'Dùng cho danh sách đề nghị chi lương kỳ I, kỳ II gửi ngân hàng') +

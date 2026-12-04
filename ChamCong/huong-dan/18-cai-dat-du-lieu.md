@@ -16,7 +16,8 @@
   giờ vào – ra, ngưỡng đủ / nửa công, làm thêm, *không trả lương thời gian quá công chuẩn*.
 - **Lương & làm thêm**: hệ số làm thêm (150 / 200 / 300%), giờ ban đêm (22:00 – 06:00) và hệ số làm thêm ban đêm (200%; đêm ngày lễ, Tết theo hệ số ngày lễ),
   cảnh báo làm thêm vượt 40 giờ/tháng, tiền làm thêm chi bảng riêng, ngừng việc, hệ số đi làm ngày lễ / Tết,
-  **thử việc** (% lương mặc định, không đóng BH khi thử việc), làm tròn, phạt đi muộn.
+  **thử việc** (% lương mặc định, không đóng BH khi thử việc), làm tròn, phạt đi muộn,
+  **Có chấm công, lương sản phẩm** (CNHG bật; HAWASUCO và CTĐT HG tắt – ẩn thẻ *Sản phẩm (ghi TLK)*, ký hiệu *SP*, cột *Lương sản phẩm*).
 - **Bảo hiểm & công đoàn**: tỷ lệ đóng, vùng và lương tối thiểu vùng, lương cơ sở (ẩn khi công ty không dùng), ngưỡng nghỉ không lương không đóng BH,
   **Lương đóng BH theo bậc lương hiện tại** (mặc định bật).
 - **Thuế TNCN**: giảm trừ bản thân, người phụ thuộc, biểu thuế lũy tiến, khấu trừ 10%.

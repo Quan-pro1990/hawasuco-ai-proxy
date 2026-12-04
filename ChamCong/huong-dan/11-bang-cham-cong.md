@@ -38,6 +38,9 @@ xuất bảng chấm công mẫu 01a.
 > Các mức %, khung giờ ban đêm và ngưỡng cảnh báo sửa ở **Cài đặt → Lương & làm thêm**. Phần trả cao hơn lương giờ bình thường không tính thuế TNCN.
 
 ## Chấm công sản phẩm – bảng tổng hợp số lượng ghi TLK
+> Chỉ có ở công ty có lương sản phẩm (**CNHG**). **HAWASUCO** và **CTĐT HG** không chấm công sản phẩm: không có thẻ *Sản phẩm (ghi TLK)*,
+> ký hiệu *SP*, cột *Lương sản phẩm*. Bật / tắt ở **Cài đặt & dữ liệu → Lương & làm thêm → Có chấm công, lương sản phẩm**.
+
 Thẻ **Sản phẩm (ghi TLK)** lập *Bảng tổng hợp số lượng sản phẩm ghi TLK tiền nước* của kỳ, đúng mẫu đang dùng ở Phòng Kinh doanh – Vật tư:
 
 | Cột | Ý nghĩa |

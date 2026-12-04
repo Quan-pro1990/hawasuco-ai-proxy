@@ -140,7 +140,7 @@
     var nam = new Date().getFullYear();
     var db = {
       phienBan: 1,
-      congTy: { ten: 'CÔNG TY TNHH MTV CẤP NƯỚC HẬU GIANG', tenVietTat: 'HAWASUCO', mucLogo: 2, diaChi: '', mst: '', dienThoai: '', diaDanh: '', thongTu: '133', tieuDeBangLuong: 'BẢNG THANH TOÁN TIỀN LƯƠNG',
+      congTy: { ten: 'CÔNG TY TNHH MTV CẤP NƯỚC HẬU GIANG', tenVietTat: 'HAWASUCO', mucLogo: 2, mucSP: 1, diaChi: '', mst: '', dienThoai: '', diaDanh: '', thongTu: '133', tieuDeBangLuong: 'BẢNG THANH TOÁN TIỀN LƯƠNG',
         nguoiLap: '', keToan: '', giamDoc: '', nguoiChamCong: '', phuTrachBP: '', nguoiDuyet: '' },
       caiDat: caiDatMacDinh(),
       kyHieu: kyHieuMacDinh(),
@@ -163,7 +163,7 @@
   function chuanHoa(db) {
     var md = duLieuMoi();
     if (!db || typeof db !== 'object') return md;
-    var ctCu = db.congTy || {}, suaLogo = !(ctCu.mucLogo >= 2);
+    var ctCu = db.congTy || {}, suaLogo = !(ctCu.mucLogo >= 2), suaSP = !(ctCu.mucSP >= 1);
     db.congTy = Object.assign({}, md.congTy, ctCu);
     if (/^(CÔNG TY CỦA BẠN|Công ty TNHH ABC \(dữ liệu mẫu\))$/.test(db.congTy.ten || '')) db.congTy.ten = md.congTy.ten;
     // Logo (sửa 1 lần dữ liệu của bản trước): cả 3 công ty dùng chung logo mặc định = con dấu tròn + chữ HAWASUCO xanh dương bên dưới
@@ -176,6 +176,9 @@
       } else if (tenCT === 'CÔNG TY TNHH MTV CẤP NƯỚC HẬU GIANG' && vt === 'CNHG') db.congTy.tenVietTat = 'HAWASUCO';
     }
     db.congTy.mucLogo = 2;
+    // HAWASUCO (Công ty Cổ phần CTN-CTĐT Hậu Giang) và CTĐT HG không chấm công sản phẩm: tắt 1 lần cho dữ liệu đã tạo ở bản trước
+    if (suaSP && /^CÔNG TY (CỔ PHẦN CẤP THOÁT NƯỚC - CÔNG TRÌNH ĐÔ THỊ|TNHH MTV CÔNG TRÌNH ĐÔ THỊ) HẬU GIANG$/.test((db.congTy.ten || '').trim().toUpperCase())) db.caiDat.luongSP = false;
+    db.congTy.mucSP = 1;
     db.caiDat = honHop(md.caiDat, db.caiDat || {});
     if (!Array.isArray(db.kyHieu) || !db.kyHieu.length) db.kyHieu = md.kyHieu;
     if (!Array.isArray(db.phuCap)) db.phuCap = md.phuCap;

@@ -225,7 +225,7 @@
       n++;
       return '<div class="tc-the"><div class="tc-dau"><span class="tc-so">' + (n < 10 ? '0' : '') + n + '</span><b>' + g.ten + '</b><span class="tc-ico">' + App.icon(g.ico) + '</span></div><ul>' +
         ds.map(function (x) {
-          return '<li><a href="' + (x[0] === '#dash' ? '#" data-dash="1' : '#' + x[0]) + '">' + App.icon('kiem') + '<span>' + x[1] + '</span></a></li>';
+          return '<li><a href="' + (x[0] === '#dash' ? '#" data-dash="1' : '#' + x[0]) + '">' + App.icon('kiem') + '<span>' + (x[0] === 'chamcong' && !App.coSP() ? 'Bảng chấm công, làm thêm giờ' : x[1]) + '</span></a></li>';
         }).join('') + '</ul></div>';
     }).join('');
     return '<div class="tc khong-in"><h3 class="tc-tieu">Truy cập nhanh</h3><div class="tc-luoi">' + the + '</div></div>';

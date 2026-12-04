@@ -132,6 +132,11 @@
     { ma: 'ctn-ctdt', ten: 'CÔNG TY CỔ PHẦN CẤP THOÁT NƯỚC - CÔNG TRÌNH ĐÔ THỊ HẬU GIANG', vietTat: 'HAWASUCO' },
     { ma: 'ctdt', ten: 'CÔNG TY TNHH MTV CÔNG TRÌNH ĐÔ THỊ HẬU GIANG', vietTat: 'CTĐT HG' }
   ];
+  /** Công ty không chấm công / tính lương sản phẩm: HAWASUCO (Công ty Cổ phần CTN-CTĐT Hậu Giang) và CTĐT HG
+      – tạo dữ liệu thì tắt "Có lương sản phẩm" (bật lại ở Cài đặt → Lương & làm thêm) */
+  App.CONG_TY_KHONG_SP = ['ctn-ctdt', 'ctdt'];
+  /** Công ty đang mở có chấm công, lương sản phẩm không (Cài đặt → Lương & làm thêm → Có lương sản phẩm) */
+  App.coSP = function (db) { db = db || App.db; return !!db && db.caiDat.luongSP !== false; };
   var KHOA_GOC = 'ChamCongTinhLuong_v1';
   /** Khoá lưu dữ liệu của 1 công ty trong trình duyệt (công ty đầu tiên giữ khoá cũ – dữ liệu đang có không phải chuyển) */
   App.khoaDuLieu = function (ma) { return !ma || ma === App.CONG_TY_MAC_DINH[0].ma ? KHOA_GOC : KHOA_GOC + '@' + ma; };
@@ -174,6 +179,7 @@
       ['diaDanh', 'thongTu', 'tieuDeBangLuong'].forEach(function (k) { if (mauTu.congTy && mauTu.congTy[k]) db.congTy[k] = mauTu.congTy[k]; });
     }
     db.congTy.ten = ct.ten || db.congTy.ten; db.congTy.tenVietTat = App.chuDuoiLogoMacDinh(ct); delete db.congTy.logo; db.congTy.logoChim = '';
+    if (App.CONG_TY_KHONG_SP.indexOf(ct.ma) >= 0) db.caiDat.luongSP = false;
     return TL.chuanHoa(db);
   };
   /** Công ty chưa có dữ liệu: hỏi bắt đầu trống, chép thiết lập của công ty vừa mở, nhập file sao lưu, hoặc dữ liệu mẫu.

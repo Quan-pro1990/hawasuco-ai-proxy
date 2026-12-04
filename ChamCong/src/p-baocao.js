@@ -59,6 +59,7 @@
         { t: 'Công đoàn', k: 'doanPhi', kieu: 'so', w: 10 }, { t: 'Thuế TNCN', k: 'thue', kieu: 'so', w: 11 }, { t: 'Tạm ứng kỳ I', k: 'tamUng', kieu: 'so', w: 12 },
         { t: 'Lãnh kỳ II', k: 'net', kieu: 'so', w: 14 }, { t: 'BH, KPCĐ DN đóng', k: 'dn', kieu: 'so', w: 13 }, { t: 'Tổng chi phí DN', k: 'chiPhi', kieu: 'so', w: 14 }
       ];
+      if (!App.coSP() && !rows.some(function (r) { return r.luongSP; })) cot = cot.filter(function (c) { return c.k !== 'luongSP'; });
       return { tieuDe: 'BẢNG TỔNG HỢP TIỀN LƯƠNG THEO PHÒNG BAN', phuDe: 'Tháng ' + m + ' năm ' + y, cot: cot, rows: rows, tong: cong(rows, ['soNV', 'congTG', 'luongSP', 'luongTG', 'phuCap', 'thuong', 'tong', 'bh', 'doanPhi', 'thue', 'tamUng', 'net', 'dn', 'chiPhi']) };
     },
     bh: function () {
@@ -106,6 +107,7 @@
       var cot = [{ t: 'STT', stt: true, w: 5, kieu: 'giua' }, { t: 'Kỳ lương', k: 'thang', w: 14 }, { t: 'Số NV', k: 'soNV', kieu: 'cong', w: 8, khongTong: true }, { t: 'Công lương TG', k: 'cong', kieu: 'cong', w: 10 },
         { t: 'Lương sản phẩm', k: 'sp', kieu: 'so', w: 14 }, { t: 'Tổng thu nhập', k: 'tong', kieu: 'so', w: 15 }, { t: 'BH, công đoàn NLĐ', k: 'bh', kieu: 'so', w: 14 }, { t: 'Thuế TNCN', k: 'thue', kieu: 'so', w: 13 },
         { t: 'NLĐ thực nhận', k: 'net', kieu: 'so', w: 15 }, { t: 'BH, KPCĐ DN đóng', k: 'dn', kieu: 'so', w: 14 }, { t: 'Tổng chi phí DN', k: 'chiPhi', kieu: 'so', w: 15 }];
+      if (!App.coSP() && !rows.some(function (r) { return r.sp; })) cot = cot.filter(function (c) { return c.k !== 'sp'; });
       return { tieuDe: 'TỔNG HỢP QUỸ LƯƠNG NĂM ' + y, phuDe: '🔒 = kỳ đã chốt lương', cot: cot, rows: rows, tong: cong(rows, ['cong', 'sp', 'tong', 'bh', 'thue', 'net', 'dn', 'chiPhi']) };
     },
     phep: function () {

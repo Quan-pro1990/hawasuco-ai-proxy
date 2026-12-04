@@ -66,7 +66,8 @@
     };
     var cd = db.caiDat, hs = cd.heSoOT || {}, hsd = TL.heSoOTDem(cd), cdem = TL.cauHinhDem(cd), khDem = TL.hhmm(cdem.tu) + '–' + TL.hhmm(cdem.den);
 
-    var kyHieuNut = db.kyHieu.map(function (k) {
+    var coSP = App.coSP(db), khHien = db.kyHieu.filter(function (k) { return coSP || !k.sp; }); // không có lương sản phẩm: ẩn ký hiệu SP
+    var kyHieuNut = khHien.map(function (k) {
       return '<button data-k="' + h(k.ma) + '" title="' + h(k.ten) + '" style="background:var(--k-' + k.nhom + ')"' + (k.nhom === 'kp' ? ' class="n-kp"' : '') + '>' + h(k.ma) + '</button>';
     }).join('') + '<button class="xoa" data-k="" title="Xoá ô đang chọn (phím Delete)">Xoá</button>';
 
@@ -82,7 +83,7 @@
       '</div>' +
       (st.che === 'kh' ? '<div class="bang-mau" id="cc-mau">' + kyHieuNut + '</div>' : '') +
       '<div class="mo nho" style="margin-top:8px">Kỳ công: <b>' + TL.hienNgay(ngay[0].iso) + ' – ' + TL.hienNgay(ngay[ngay.length - 1].iso) + '</b>. ' + (st.che === 'kh'
-        ? 'Chọn ô (kéo chuột để chọn nhiều ô, nhiều người) rồi bấm ký hiệu ở trên. Hoặc gõ ký hiệu trên bàn phím (vd <b>+</b> hoặc <b>x</b>, <b>sp</b>, <b>p</b>, <b>o</b> = Ô) rồi Enter. Dán được vùng ký hiệu từ Excel (Ctrl+V).'
+        ? 'Chọn ô (kéo chuột để chọn nhiều ô, nhiều người) rồi bấm ký hiệu ở trên. Hoặc gõ ký hiệu trên bàn phím (vd <b>+</b> hoặc <b>x</b>, ' + (coSP ? '<b>sp</b>, ' : '') + '<b>p</b>, <b>o</b> = Ô) rồi Enter. Dán được vùng ký hiệu từ Excel (Ctrl+V).'
         : st.che === 'ot' ? 'Chọn ô rồi gõ <b>khung giờ làm ngoài giờ</b>: <b>17:30-21:00</b>, <b>17h-21h</b>; nhiều khung cách nhau dấu phẩy: <b>17-19, 22-2</b> (qua nửa đêm: <b>22-2</b>). ' +
           'Hoặc gõ số giờ (vd 2 hoặc 1,5 – tính là ban ngày). Phần mềm tự tính số giờ và tách giờ <b>ban đêm ' + khDem + '</b>. ' +
           'Hệ số: ngày thường ' + App.so(+hs.thuong || 150) + '%, ngày nghỉ ' + App.so(+hs.nghi || 200) + '%, ban đêm ' + App.so(cdem.heSo) + '%, lễ, Tết ' + App.so(+hs.le || 300) + '%. Enter để xuống dòng, Delete để xoá.'
@@ -91,7 +92,7 @@
       App.dauIn(st.che === 'kh' ? 'BẢNG CHẤM CÔNG' : st.che === 'ot' ? 'BẢNG CHẤM CÔNG LÀM THÊM GIỜ' : 'BẢNG THEO DÕI ĐI MUỘN / VỀ SỚM',
         'Tháng ' + m + ' năm ' + y + ' (từ ' + TL.hienNgay(ngay[0].iso) + ' đến ' + TL.hienNgay(ngay[ngay.length - 1].iso) + ')' + (st.pb ? ' – Bộ phận: ' + TL.tenPhongBan(db, st.pb) : '')) +
       '<div class="cuon cao" id="cc-cuon" style="position:relative"><table class="cc" id="cc-bang"></table></div>' +
-      '<div class="chu-giai">' + (st.che === 'kh' ? db.kyHieu.map(function (k) { return '<span><b style="background:var(--k-' + k.nhom + ')">' + h(k.ma) + '</b>' + h(k.ten) + '</span>'; }).join('') : '') +
+      '<div class="chu-giai">' + (st.che === 'kh' ? khHien.map(function (k) { return '<span><b style="background:var(--k-' + k.nhom + ')">' + h(k.ma) + '</b>' + h(k.ten) + '</span>'; }).join('') : '') +
       (st.che === 'ot' ? '<span><b class="cg-ot ot-khung">3,5</b>Nhập theo khung giờ (rê chuột lên ô để xem khung giờ)</span><span><b class="cg-ot ot-dem">4</b>Có giờ làm thêm ban đêm (' + khDem + ')</span>' +
         '<span><b class="cg-ot ot-vuot">6</b>Vượt mức tối đa (làm bình thường + làm thêm ≤ 12 giờ/ngày; ≤ ' + App.so(+cd.otToiDaThang || 40) + ' giờ/tháng – Điều 107 BLLĐ 2019)</span>' : '') +
       '<span><b style="background:var(--ngay-nghi)">&nbsp;</b>Ngày nghỉ hằng tuần (theo loại lao động)</span><span><b style="background:var(--ngay-le)">&nbsp;</b>Ngày lễ, Tết: nghỉ (L) = 1 công; đi làm (+) = ×' + App.so(cd.heSoCongLe) + ' công ngày lễ, ×' + App.so(cd.heSoCongTet) + ' công ngày Tết (ngày có hệ số riêng: theo Danh mục → Ngày lễ, Tết); SP không nhân (cơm 1 ngày)</span>' +

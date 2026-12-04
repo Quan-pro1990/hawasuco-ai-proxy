@@ -422,7 +422,7 @@
         break;
       case 'luong':
         html = '<div class="the"><h3>Lương sản phẩm</h3><div class="form">' +
-          o('Có lương sản phẩm (cột “Lương sản phẩm” trên bảng lương)', 'caiDat.luongSP', 'bool') +
+          o('Có chấm công, lương sản phẩm (thẻ “Sản phẩm” ở Bảng chấm công, ký hiệu SP, cột “Lương sản phẩm” trên bảng lương)', 'caiDat.luongSP', 'bool') +
           '<div class="mo">Đơn giá từng sản phẩm: <a href="#danhmuc">Danh mục → Sản phẩm</a> (' + (db.sanPham || []).map(function (p) { return h(p.ten) + ' ' + App.tien(p.donGia) + ' đ/' + h(p.dvt || 'đv'); }).join('; ') + ').</div>' +
           '</div></div>' +
           '<div class="the"><h3>Làm thêm giờ, ngừng việc</h3><div class="form ba">' +
