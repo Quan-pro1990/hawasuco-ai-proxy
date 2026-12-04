@@ -69,7 +69,7 @@ var tl = '<!doctype html>\n<html lang="vi"><head><meta charset="utf-8"><meta nam
   '.len{float:right;font-size:13px;text-decoration:none}.hd-cuon{overflow-x:auto}' +
   '@media print{body{background:#fff}.khung{padding:0}section,.ml{border:0;padding:0;margin:0}section{page-break-before:always}.len{display:none}a{color:inherit;text-decoration:none}}' +
   '</style></head><body><div class="khung">' +
-  '<div class="bia">' + (logo ? '<img src="' + logo + '" alt="">' : '') + '<div><div>CÔNG TY TNHH MTV CẤP NƯỚC HẬU GIANG</div><h1>HƯỚNG DẪN SỬ DỤNG</h1>' +
+  '<div class="bia">' + (logo ? '<img src="' + logo + '" alt="">' : '') + '<div><div>CÔNG TY CỔ PHẦN CẤP THOÁT NƯỚC - CÔNG TRÌNH ĐÔ THỊ HẬU GIANG (HAWASUCO)</div><h1>HƯỚNG DẪN SỬ DỤNG</h1>' +
   '<div>Phần mềm Nhân sự – Chấm công – Tiền lương</div></div></div>' +
   '<nav class="ml" id="muc-luc"><b>Mục lục</b><ol>' + mucLuc + '</ol></nav>' +
   NHOM.map(function (n) { return ds.filter(function (g) { return g.nhom === n; }); }).reduce(function (a, b) { return a.concat(b); }, [])

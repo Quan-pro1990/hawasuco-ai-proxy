@@ -7,9 +7,9 @@ Chỉ có khi phần mềm **chạy trên máy chủ** (https://qlns.capnuochaug
 ## Nhiều công ty – quản trị chung và quản trị công ty
 Phần mềm dùng chung cho **3 công ty**, mỗi công ty một bộ dữ liệu riêng (nhân viên, phòng / đội, chấm công, bảng lương,
 cài đặt, bản sao lưu, hồ sơ scan):
-1. **HAWASUCO** – Công ty TNHH MTV Cấp nước Hậu Giang (dữ liệu đang dùng từ trước giữ nguyên ở công ty này);
-2. **CTN-CTĐT** – Công ty Cổ phần Cấp thoát nước - Công trình đô thị Hậu Giang;
-3. **CTĐT Hậu Giang** – Công ty TNHH MTV Công trình đô thị Hậu Giang.
+1. **CNHG** – Công ty TNHH MTV Cấp nước Hậu Giang (dữ liệu đang dùng từ trước giữ nguyên ở công ty này);
+2. **HAWASUCO** – Công ty Cổ phần Cấp thoát nước - Công trình đô thị Hậu Giang;
+3. **CTĐT HG** – Công ty TNHH MTV Công trình đô thị Hậu Giang.
 
 | Tài khoản | Làm được |
 |---|---|
@@ -19,7 +19,7 @@ cài đặt, bản sao lưu, hồ sơ scan):
 
 - Tạo **quản trị công ty**: quản trị chung → **Thêm tài khoản** → *Mẫu phân quyền*: **Quản trị công ty** → ô **Công ty** chọn công ty → **Lưu**.
 - Tạo **quản trị chung** khác: *Mẫu phân quyền*: **Quản trị chung** (ô Công ty: *Mọi công ty*). Phải còn ít nhất 1 quản trị chung.
-- Tài khoản tạo trước khi có nhiều công ty: tài khoản quản trị thành **quản trị chung**, tài khoản khác thuộc **HAWASUCO**.
+- Tài khoản tạo trước khi có nhiều công ty: tài khoản quản trị thành **quản trị chung**, tài khoản khác thuộc **CNHG** (công ty đầu tiên trong danh sách).
 - Máy chủ kiểm tra công ty của từng yêu cầu: tài khoản của công ty này không đọc, không sửa được dữ liệu công ty khác.
 - Lần đầu mở một công ty chưa có dữ liệu: chọn **Dùng thiết lập giống …** (chép cài đặt, ký hiệu chấm công, phụ cấp, thang bảng lương,
   mức lương theo kỳ, ngày lễ – không chép nhân viên), nhập file sao lưu, dữ liệu trống hoặc dữ liệu mẫu.

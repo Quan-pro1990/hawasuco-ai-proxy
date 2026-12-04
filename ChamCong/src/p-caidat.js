@@ -360,7 +360,10 @@
           Object.keys(App.GIAO_DIEN).map(function (k) {
             return '<button class="chip-muc' + (App.giaoDien() === k ? ' chon' : '') + '" data-gd="' + k + '">' + App.icon(k === 'toi' ? 'toi' : k === 'sang' ? 'sang' : 'caidat') + h(App.GIAO_DIEN[k]) + '</button>';
           }).join('') + '</div><p class="mo nho" style="margin:8px 0 0">Chọn màu sáng hoặc nền tối dịu mắt (làm việc buổi tối, phòng thiếu sáng). <b>Theo Windows</b>: tự đổi theo chế độ sáng / tối của máy. ' +
-          'Lưu riêng cho từng máy, từng trình duyệt; khi in luôn dùng màu sáng. Đổi nhanh bằng nút <span class="ico-nho">' + App.icon('toi') + '</span> / <span class="ico-nho">' + App.icon('sang') + '</span> trên thanh tiêu đề.</p></div>' +
+          'Lưu riêng cho từng máy, từng trình duyệt; khi in luôn dùng màu sáng. Đổi nhanh bằng nút <span class="ico-nho">' + App.icon('toi') + '</span> / <span class="ico-nho">' + App.icon('sang') + '</span> trên thanh tiêu đề.</p>' +
+          '<h4 style="margin:16px 0 0">Bảng màu</h4>' + App.htmlBangMau() +
+          '<p class="mo nho" style="margin:8px 0 0">Đổi màu chủ đạo của thanh bên, nút, tiêu đề, biểu đồ… <b>Màu khác…</b>: chọn màu bất kỳ, phần mềm tự phối các sắc đậm nhạt. ' +
+          'Đổi nhanh bằng nút <span class="ico-nho">' + App.icon('mau') + '</span> trên thanh tiêu đề.</p></div>' +
           '<div class="the"><h3>Logo và tên hiển thị trên phần mềm</h3><div class="hang" style="gap:16px">' +
           '<div class="thuong-hieu xem-truoc">' + App.khoiThuongHieu(db.congTy) + '</div>' +
           '<div style="display:grid;gap:8px;align-content:start"><label class="nut">' + App.icon('nhap') + 'Chọn logo khác…<input type="file" accept="image/*" id="cty-logo" class="an"></label>' +

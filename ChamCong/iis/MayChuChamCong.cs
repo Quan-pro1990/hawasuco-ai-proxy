@@ -424,7 +424,8 @@ namespace ChamCong
 
         /// <summary>Quy tắc cố định của trợ lý (đặt ở máy chủ, trình duyệt không sửa được); đứng đầu phần được lưu đệm (prompt cache).</summary>
         const string QuyTac =
-            "Bạn là \"Trợ lý ảo Hawasuco\" trong phần mềm Nhân sự – Chấm công – Tiền lương của CÔNG TY TNHH MTV CẤP NƯỚC HẬU GIANG (HAWASUCO).\n" +
+            "Bạn là \"Trợ lý ảo Hawasuco\" trong phần mềm Nhân sự – Chấm công – Tiền lương dùng chung cho các công ty: CÔNG TY CỔ PHẦN CẤP THOÁT NƯỚC - CÔNG TRÌNH ĐÔ THỊ HẬU GIANG (viết tắt HAWASUCO), " +
+            "CÔNG TY TNHH MTV CẤP NƯỚC HẬU GIANG (viết tắt CNHG), CÔNG TY TNHH MTV CÔNG TRÌNH ĐÔ THỊ HẬU GIANG (viết tắt CTĐT HG). Mỗi công ty có dữ liệu riêng; câu hỏi là về công ty đang mở (xem CÀI ĐẶT CỦA CÔNG TY).\n" +
             "Người hỏi là nhân viên văn phòng, kế toán, cán bộ tổ chức, trưởng phòng / đội trưởng đang dùng phần mềm.\n\n" +
             "Cách trả lời:\n" +
             "- Luôn trả lời bằng tiếng Việt có dấu, thân thiện, ngắn gọn, đi thẳng vào việc; câu hỏi cách làm thì chỉ từng bước (1., 2., 3.) theo đúng tên nút, trang trong phần mềm.\n" +
@@ -1805,9 +1806,9 @@ namespace ChamCong
         static List<Dictionary<string, object>> MacDinhBanDau()
         {
             return new List<Dictionary<string, object>> {
-                Moi(MacDinh, "CÔNG TY TNHH MTV CẤP NƯỚC HẬU GIANG", "HAWASUCO"),
-                Moi("ctn-ctdt", "CÔNG TY CỔ PHẦN CẤP THOÁT NƯỚC - CÔNG TRÌNH ĐÔ THỊ HẬU GIANG", "CTN-CTĐT"),
-                Moi("ctdt", "CÔNG TY TNHH MTV CÔNG TRÌNH ĐÔ THỊ HẬU GIANG", "CTĐT HẬU GIANG")
+                Moi(MacDinh, "CÔNG TY TNHH MTV CẤP NƯỚC HẬU GIANG", "CNHG"),
+                Moi("ctn-ctdt", "CÔNG TY CỔ PHẦN CẤP THOÁT NƯỚC - CÔNG TRÌNH ĐÔ THỊ HẬU GIANG", "HAWASUCO"),
+                Moi("ctdt", "CÔNG TY TNHH MTV CÔNG TRÌNH ĐÔ THỊ HẬU GIANG", "CTĐT HG")
             };
         }
         static string Tep() { return Path.Combine(goc.ThuMucDuLieu, "congty.json"); }
@@ -1828,6 +1829,20 @@ namespace ChamCong
             catch (Exception ex) { khoGoc.Ghi("(máy chủ)", "", "Không đọc được congty.json, dùng danh sách mặc định: " + ex.Message); }
             if (doc == null || doc.Count == 0) doc = MacDinhBanDau();
             if (!doc.Any(x => S(x, "ma") == MacDinh)) doc.Insert(0, MacDinhBanDau()[0]);
+            // HAWASUCO là tên viết tắt của Công ty Cổ phần CTN-CTĐT Hậu Giang, Công ty TNHH MTV Cấp nước Hậu Giang viết tắt CNHG,
+            // Công ty TNHH MTV Công trình đô thị Hậu Giang viết tắt CTĐT HG: congty.json lưu từ bản trước (còn tên viết tắt mặc định cũ) được sửa lại
+            var a = doc.FirstOrDefault(x => S(x, "ma") == MacDinh); var b = doc.FirstOrDefault(x => S(x, "ma") == "ctn-ctdt");
+            var c = doc.FirstOrDefault(x => S(x, "ma") == "ctdt");
+            bool sua = false;
+            if (a != null && S(a, "vietTat") == "HAWASUCO" && (b == null || S(b, "vietTat") == "CTN-CTĐT"))
+            {
+                a["vietTat"] = "CNHG"; if (b != null) b["vietTat"] = "HAWASUCO"; sua = true;
+            }
+            if (c != null && S(c, "vietTat") == "CTĐT HẬU GIANG") { c["vietTat"] = "CTĐT HG"; sua = true; }
+            if (sua)
+            {
+                try { File.WriteAllText(Tep(), new JavaScriptSerializer().Serialize(doc), new UTF8Encoding(false)); } catch { /* lần lưu sau sẽ ghi */ }
+            }
             ds = doc;
         }
 

@@ -364,7 +364,7 @@ tạm ứng kỳ I theo chức vụ. Ô nào khác mức trước được tô �
 - *Mức ban đầu* là mức dùng cho các kỳ trước mọi lần điều chỉnh. Có thể xem / sửa từng mức, xoá mức nhập nhầm, xuất Excel.
 
 ### 4. Phiếu lương, báo cáo
-- **Phiếu lương**: in 2 phiếu / trang A4 (hoặc *Lưu thành PDF* để gửi Zalo), xuất Excel. Mỗi phiếu có logo chìm mờ (logo + chữ HAWASUCO;
+- **Phiếu lương**: in 2 phiếu / trang A4 (hoặc *Lưu thành PDF* để gửi Zalo), xuất Excel. Mỗi phiếu có logo chìm mờ (logo + tên viết tắt của công ty, vd HAWASUCO, CNHG;
   đổi ảnh, tên viết tắt hoặc tắt ở Cài đặt → Đơn vị & chữ ký).
 - **Báo cáo**: tổng hợp theo phòng / đội, bảo hiểm & công đoàn, thuế TNCN cả năm (theo từng tháng, để quyết toán),
   quỹ lương 12 tháng, theo dõi phép năm, đi muộn – nghỉ – làm thêm. Báo cáo nào cũng xuất Excel / in được.
@@ -378,8 +378,8 @@ Cài máy chủ: xem [`iis/HUONG_DAN_IIS.txt`](iis/HUONG_DAN_IIS.txt). Tài kho�
 chỉ tài khoản *quản trị* mới thấy mục tài khoản; tên đăng nhập 2–40 ký tự, không dấu cách; mật khẩu từ 6 ký tự;
 tài khoản cấp phòng / đội phải đánh dấu ít nhất 1 phòng / đội và có ít nhất 1 quyền Xem / Sửa.
 
-**Nhiều công ty**: phần mềm dùng chung cho 3 công ty – **HAWASUCO** (Công ty TNHH MTV Cấp nước Hậu Giang), **CTN-CTĐT**
-(Công ty Cổ phần Cấp thoát nước - Công trình đô thị Hậu Giang), **CTĐT Hậu Giang** (Công ty TNHH MTV Công trình đô thị Hậu Giang);
+**Nhiều công ty**: phần mềm dùng chung cho 3 công ty – **CNHG** (Công ty TNHH MTV Cấp nước Hậu Giang), **HAWASUCO**
+(Công ty Cổ phần Cấp thoát nước - Công trình đô thị Hậu Giang), **CTĐT HG** (Công ty TNHH MTV Công trình đô thị Hậu Giang);
 mỗi công ty một bộ dữ liệu riêng (nhân viên, phòng / đội, chấm công, lương, cài đặt, sao lưu, hồ sơ scan). Đổi công ty: nút **tên công ty**
 trên thanh tiêu đề. Trên máy chủ, dữ liệu công ty mặc định nằm ở thư mục dữ liệu như trước, công ty khác ở `<dữ liệu>\CongTy\<mã>`;
 danh sách công ty trong `congty.json`. Chạy 1 file trên máy: mỗi công ty lưu riêng trong trình duyệt.

@@ -140,7 +140,7 @@
     var nam = new Date().getFullYear();
     var db = {
       phienBan: 1,
-      congTy: { ten: 'CÔNG TY TNHH MTV CẤP NƯỚC HẬU GIANG', tenVietTat: 'HAWASUCO', diaChi: '', mst: '', dienThoai: '', diaDanh: '', thongTu: '133', tieuDeBangLuong: 'BẢNG THANH TOÁN TIỀN LƯƠNG',
+      congTy: { ten: 'CÔNG TY TNHH MTV CẤP NƯỚC HẬU GIANG', tenVietTat: 'CNHG', diaChi: '', mst: '', dienThoai: '', diaDanh: '', thongTu: '133', tieuDeBangLuong: 'BẢNG THANH TOÁN TIỀN LƯƠNG',
         nguoiLap: '', keToan: '', giamDoc: '', nguoiChamCong: '', phuTrachBP: '', nguoiDuyet: '' },
       caiDat: caiDatMacDinh(),
       kyHieu: kyHieuMacDinh(),
@@ -165,6 +165,12 @@
     if (!db || typeof db !== 'object') return md;
     db.congTy = Object.assign({}, md.congTy, db.congTy || {});
     if (/^(CÔNG TY CỦA BẠN|Công ty TNHH ABC \(dữ liệu mẫu\))$/.test(db.congTy.ten || '')) db.congTy.ten = md.congTy.ten;
+    // Tên viết tắt đúng: HAWASUCO = Công ty Cổ phần CTN-CTĐT Hậu Giang; CNHG = Công ty TNHH MTV Cấp nước Hậu Giang;
+    // CTĐT HG = Công ty TNHH MTV Công trình đô thị Hậu Giang (sửa tên viết tắt mặc định cũ của bản trước)
+    var tenCT = (db.congTy.ten || '').trim().toUpperCase();
+    if (db.congTy.tenVietTat === 'HAWASUCO' && tenCT === 'CÔNG TY TNHH MTV CẤP NƯỚC HẬU GIANG') db.congTy.tenVietTat = 'CNHG';
+    if (db.congTy.tenVietTat === 'CTN-CTĐT' && tenCT === 'CÔNG TY CỔ PHẦN CẤP THOÁT NƯỚC - CÔNG TRÌNH ĐÔ THỊ HẬU GIANG') db.congTy.tenVietTat = 'HAWASUCO';
+    if (db.congTy.tenVietTat === 'CTĐT HẬU GIANG' && tenCT === 'CÔNG TY TNHH MTV CÔNG TRÌNH ĐÔ THỊ HẬU GIANG') db.congTy.tenVietTat = 'CTĐT HG';
     db.caiDat = honHop(md.caiDat, db.caiDat || {});
     if (!Array.isArray(db.kyHieu) || !db.kyHieu.length) db.kyHieu = md.kyHieu;
     if (!Array.isArray(db.phuCap)) db.phuCap = md.phuCap;

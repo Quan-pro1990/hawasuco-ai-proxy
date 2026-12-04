@@ -87,7 +87,8 @@
     tien: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v5M17.5 9.5v5"/>',
     canhbao: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
     kiem: '<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7L16 9.6"/>',
-    xu: '<path d="M4 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/>'
+    xu: '<path d="M4 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/>',
+    mau: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H17a4 4 0 0 0 4-4c0-4.4-4-8.2-9-8.2z"/><circle cx="7.5" cy="11.5" r="1.2"/><circle cx="10" cy="7.3" r="1.2"/><circle cx="14.6" cy="7.3" r="1.2"/><circle cx="17.2" cy="11" r="1.2"/>'
   };
   App.icon = function (ten) {
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[ten] || '') + '</svg>';
@@ -127,15 +128,24 @@
      Chạy 1 file trên máy: danh sách công ty và dữ liệu từng công ty lưu trong trình duyệt (khoá riêng);
      chế độ máy chủ (maychu.js ghi đè): danh sách công ty theo tài khoản – quản trị chung thấy mọi công ty. */
   App.CONG_TY_MAC_DINH = [
-    { ma: 'hawasuco', ten: 'CÔNG TY TNHH MTV CẤP NƯỚC HẬU GIANG', vietTat: 'HAWASUCO' },
-    { ma: 'ctn-ctdt', ten: 'CÔNG TY CỔ PHẦN CẤP THOÁT NƯỚC - CÔNG TRÌNH ĐÔ THỊ HẬU GIANG', vietTat: 'CTN-CTĐT' },
-    { ma: 'ctdt', ten: 'CÔNG TY TNHH MTV CÔNG TRÌNH ĐÔ THỊ HẬU GIANG', vietTat: 'CTĐT HẬU GIANG' }
+    { ma: 'hawasuco', ten: 'CÔNG TY TNHH MTV CẤP NƯỚC HẬU GIANG', vietTat: 'CNHG' },
+    { ma: 'ctn-ctdt', ten: 'CÔNG TY CỔ PHẦN CẤP THOÁT NƯỚC - CÔNG TRÌNH ĐÔ THỊ HẬU GIANG', vietTat: 'HAWASUCO' },
+    { ma: 'ctdt', ten: 'CÔNG TY TNHH MTV CÔNG TRÌNH ĐÔ THỊ HẬU GIANG', vietTat: 'CTĐT HG' }
   ];
   var KHOA_GOC = 'ChamCongTinhLuong_v1';
   /** Khoá lưu dữ liệu của 1 công ty trong trình duyệt (công ty đầu tiên giữ khoá cũ – dữ liệu đang có không phải chuyển) */
   App.khoaDuLieu = function (ma) { return !ma || ma === App.CONG_TY_MAC_DINH[0].ma ? KHOA_GOC : KHOA_GOC + '@' + ma; };
+  /** HAWASUCO là tên viết tắt của Công ty Cổ phần CTN-CTĐT Hậu Giang; Công ty TNHH MTV Cấp nước Hậu Giang viết tắt CNHG;
+      Công ty TNHH MTV Công trình đô thị Hậu Giang viết tắt CTĐT HG.
+      Danh sách lưu từ bản trước (còn đúng tên viết tắt mặc định cũ) được sửa lại theo đúng như vậy. */
+  App.suaVietTatCu = function (ds) {
+    var a = ds.filter(function (x) { return x.ma === 'hawasuco'; })[0], b = ds.filter(function (x) { return x.ma === 'ctn-ctdt'; })[0];
+    if (a && a.vietTat === 'HAWASUCO' && (!b || b.vietTat === 'CTN-CTĐT')) { a.vietTat = 'CNHG'; if (b) b.vietTat = 'HAWASUCO'; }
+    ds.forEach(function (x) { if (x.ma === 'ctdt' && x.vietTat === 'CTĐT HẬU GIANG') x.vietTat = 'CTĐT HG'; });
+    return ds;
+  };
   App.dsCongTy = function () {
-    try { var d = JSON.parse(localStorage.getItem('ChamCong_dsCongTy') || 'null'); if (Array.isArray(d) && d.length) return d; } catch (e) { /* bỏ qua */ }
+    try { var d = JSON.parse(localStorage.getItem('ChamCong_dsCongTy') || 'null'); if (Array.isArray(d) && d.length) return App.suaVietTatCu(d); } catch (e) { /* bỏ qua */ }
     return App.CONG_TY_MAC_DINH.map(function (x) { return Object.assign({}, x); });
   };
   /** Lưu danh sách công ty (thêm, đổi tên) – trả Promise như chế độ máy chủ */
@@ -161,7 +171,8 @@
       ['caiDat', 'kyHieu', 'phuCap', 'sanPham', 'thangLuong', 'dotLuong', 'ngayLe'].forEach(function (k) { if (mauTu[k] != null) db[k] = JSON.parse(JSON.stringify(mauTu[k])); });
       ['diaDanh', 'thongTu', 'tieuDeBangLuong'].forEach(function (k) { if (mauTu.congTy && mauTu.congTy[k]) db.congTy[k] = mauTu.congTy[k]; });
     }
-    db.congTy.ten = ct.ten || db.congTy.ten; db.congTy.tenVietTat = ct.vietTat || ''; db.congTy.logo = ''; db.congTy.logoChim = '';
+    db.congTy.ten = ct.ten || db.congTy.ten; db.congTy.tenVietTat = ct.vietTat || ''; db.congTy.logoChim = '';
+    if (!/^HAWASUCO$/i.test(ct.vietTat || '')) db.congTy.logo = ''; // logo mặc định (con dấu tròn) là logo của HAWASUCO
     return TL.chuanHoa(db);
   };
   /** Công ty chưa có dữ liệu: hỏi bắt đầu trống, chép thiết lập của công ty vừa mở, nhập file sao lưu, hoặc dữ liệu mẫu.
@@ -408,7 +419,7 @@
       s += '<rect class="vung" data-i="' + i + '" x="' + (m.l + buoc * i) + '" y="' + m.t + '" width="' + buoc + '" height="' + ih + '" fill="transparent"/>';
       if (h > 0) {
         var r = Math.min(4, bw / 2, h);
-        s += '<path d="M' + x + ' ' + (y + h) + 'V' + (y + r) + 'Q' + x + ' ' + y + ' ' + (x + r) + ' ' + y + 'H' + (x + bw - r) + 'Q' + (x + bw) + ' ' + y + ' ' + (x + bw) + ' ' + (y + r) + 'V' + (y + h) + 'Z" fill="' + (d.noiBat || !o.noiBat ? 'var(--s1)' : '#9ec5f4') + '" pointer-events="none"/>';
+        s += '<path d="M' + x + ' ' + (y + h) + 'V' + (y + r) + 'Q' + x + ' ' + y + ' ' + (x + r) + ' ' + y + 'H' + (x + bw - r) + 'Q' + (x + bw) + ' ' + y + ' ' + (x + bw) + ' ' + (y + r) + 'V' + (y + h) + 'Z" fill="var(--s1)"' + (d.noiBat || !o.noiBat ? '' : ' fill-opacity=".4"') + ' pointer-events="none"/>';
       }
       s += '<text x="' + cx + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" style="fill:' + (d.noiBat ? 'var(--chu)' : 'var(--mo)') + '"' + (d.noiBat ? ' font-weight="600"' : '') + '>' + App.h(d.nhan) + '</text>';
     });
@@ -732,8 +743,8 @@
     var g = App.giaoDien(), toi = g === 'toi' || (g === 'tudong' && !!(mqToi && mqToi.matches)), d = document.documentElement;
     d.setAttribute('data-giaodien', g);
     d.classList.toggle('gd-toi', toi);
-    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', toi ? '#0b1520' : '#15324d');
-    nutGiaoDien();
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', toi ? '#0b1520' : bangMau(App.mauGD()).sb[0]);
+    nutGiaoDien(); capNhatBangMau();
   }
   function nutGiaoDien() {
     var b = document.getElementById('tb-gd'); if (!b) return;
@@ -749,6 +760,130 @@
   };
   if (mqToi) { var doiMQ = function () { if (App.giaoDien() === 'tudong') { apGiaoDien(); if (App.veLai && App.db) App.veLai(); } };
     if (mqToi.addEventListener) mqToi.addEventListener('change', doiMQ); else if (mqToi.addListener) mqToi.addListener(doiMQ); }
+
+  /* ----- Màu giao diện: nhiều bảng màu + màu tự chọn; lưu theo từng máy (localStorage), khi in luôn dùng màu gốc -----
+     Mỗi bảng: h = sắc độ nền, bh = độ đậm của nền (0–1), c = [sáng, chính, chữ / nút, đậm, rất đậm], sb = thanh bên (3 nấc),
+     n = màu nhấn trên nền tối; s2 = màu phụ của biểu đồ khi trùng màu chính. CSS tự tính các màu còn lại (app.css: GIAO DIỆN MỚI). */
+  var MAU_GD = [
+    { ma: 'bien', ten: 'Xanh nước biển', h: 203, bh: 1, c: ['#0ea5e9', '#0284c7', '#0369a1', '#075985', '#0c4a6e'], sb: ['#04294d', '#063e70', '#0a5d98'], n: ['#38bdf8', '#7dd3fc'] },
+    { ma: 'la', ten: 'Xanh lá', h: 152, bh: .8, c: ['#10b981', '#059669', '#047857', '#065f46', '#064e3b'], sb: ['#022c22', '#064e3b', '#047857'], n: ['#34d399', '#6ee7b7'] },
+    { ma: 'ngoc', ten: 'Xanh ngọc', h: 178, bh: .8, c: ['#14b8a6', '#0d9488', '#0f766e', '#115e59', '#134e4a'], sb: ['#042f2e', '#115e59', '#0f766e'], n: ['#2dd4bf', '#5eead4'], s2: '#f97316' },
+    { ma: 'cham', ten: 'Xanh chàm', h: 235, bh: .8, c: ['#6366f1', '#4f46e5', '#4338ca', '#3730a3', '#312e81'], sb: ['#1e1b4b', '#312e81', '#4338ca'], n: ['#818cf8', '#a5b4fc'] },
+    { ma: 'tim', ten: 'Tím', h: 268, bh: .8, c: ['#8b5cf6', '#7c3aed', '#6d28d9', '#5b21b6', '#4c1d95'], sb: ['#2e1065', '#4c1d95', '#6d28d9'], n: ['#a78bfa', '#c4b5fd'] },
+    { ma: 'hong', ten: 'Hồng', h: 330, bh: .7, c: ['#ec4899', '#db2777', '#be185d', '#9d174d', '#831843'], sb: ['#500724', '#831843', '#be185d'], n: ['#f472b6', '#f9a8d4'] },
+    { ma: 'cam', ten: 'Cam', h: 25, bh: .7, c: ['#f97316', '#ea580c', '#c2410c', '#9a3412', '#7c2d12'], sb: ['#431407', '#7c2d12', '#c2410c'], n: ['#fb923c', '#fdba74'], s2: '#0284c7' },
+    { ma: 'do', ten: 'Đỏ đô', h: 350, bh: .6, c: ['#e11d48', '#be123c', '#9f1239', '#881337', '#4c0519'], sb: ['#4c0519', '#881337', '#be123c'], n: ['#fb7185', '#fda4af'], s2: '#0284c7' },
+    { ma: 'than', ten: 'Than chì', h: 215, bh: .25, c: ['#64748b', '#475569', '#334155', '#1e293b', '#0f172a'], sb: ['#0f172a', '#1e293b', '#334155'], n: ['#94a3b8', '#cbd5e1'] }
+  ];
+  App.MAU_GD = MAU_GD;
+  function hexHsl(hex) {
+    var r = parseInt(hex.substr(1, 2), 16) / 255, g = parseInt(hex.substr(3, 2), 16) / 255, b = parseInt(hex.substr(5, 2), 16) / 255;
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, h = 0, s = 0, d = mx - mn;
+    if (d) {
+      s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn);
+      h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      h *= 60;
+    }
+    return [h, s * 100, l * 100];
+  }
+  function hslHex(h, s, l) {
+    s = Math.max(0, Math.min(100, s)) / 100; l = Math.max(0, Math.min(100, l)) / 100;
+    var a = s * Math.min(l, 1 - l), f = function (n) {
+      var k = (n + h / 30) % 12, v = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+      return ('0' + Math.round(v * 255).toString(16)).slice(-2);
+    };
+    return '#' + f(0) + f(8) + f(4);
+  }
+  /** Bảng màu tính từ 1 màu bất kỳ (ô "Màu khác…") */
+  function bangTuChon(hex) {
+    var x = hexHsl(hex), h = x[0], s = Math.max(x[1], 6), L = Math.min(Math.max(x[2], 34), 52);
+    var k = function (sat, li) { return hslHex(h, sat, li); };
+    return { ma: 'tuy', ten: 'Màu khác', h: Math.round(h), bh: Math.round(Math.min(1, Math.max(.15, s / 90)) * 100) / 100,
+      c: [k(s, Math.min(L + 10, 60)), k(s, L), k(s, Math.max(L - 9, 28)), k(s, 25), k(s, 19)],
+      sb: [k(s * .9, 11), k(s * .85, 19), k(s * .8, 30)], n: [k(s, 64), k(s, 78)] };
+  }
+  function hexRgb(hex) { return [1, 3, 5].map(function (i) { return parseInt(hex.substr(i, 2), 16); }).join(', '); }
+  App.mauGD = function () {
+    var m = null;
+    try { m = JSON.parse(localStorage.getItem('ChamCong_mauGD') || 'null'); } catch (e) { m = null; }
+    if (m && m.ma === 'tuy' && /^#[0-9a-f]{6}$/i.test(m.hex || '')) return { ma: 'tuy', hex: m.hex.toLowerCase() };
+    if (m && MAU_GD.some(function (x) { return x.ma === m.ma; })) return { ma: m.ma };
+    return { ma: 'bien' };
+  };
+  function bangMau(m) { return m.ma === 'tuy' ? bangTuChon(m.hex) : MAU_GD.filter(function (x) { return x.ma === m.ma; })[0] || MAU_GD[0]; }
+  var BIEN_MAU = ['--h', '--bh', '--bien-1', '--bien-2', '--chinh-mau', '--bien-3', '--bien-4', '--sb-1', '--sb-2', '--sb-3', '--nhat-1', '--nhat-2',
+    '--rgb', '--rgb-sang', '--rgb-nhat', '--rgb-toi', '--s2'];
+  function apMau() {
+    var m = App.mauGD(), b = bangMau(m), d = document.documentElement, st = d.style;
+    BIEN_MAU.forEach(function (k) { st.removeProperty(k); });
+    d.setAttribute('data-mau-gd', m.ma);
+    if (m.ma !== 'bien') {
+      var gt = [b.h, b.bh].concat(b.c, b.sb, b.n, [hexRgb(b.c[1]), hexRgb(b.c[0]), hexRgb(b.n[1]), hexRgb(b.sb[0])]);
+      BIEN_MAU.forEach(function (k, i) { if (i < gt.length) st.setProperty(k, String(gt[i])); });
+      if (b.s2) st.setProperty('--s2', b.s2);
+    }
+  }
+  App.datMau = function (m) {
+    try { localStorage.setItem('ChamCong_mauGD', JSON.stringify(m)); } catch (e) { /* bỏ qua */ }
+    apMau(); apGiaoDien();
+  };
+  /** Ô chọn màu (dùng ở bảng chọn màu trên thanh tiêu đề và ở Cài đặt) */
+  App.htmlBangMau = function () {
+    var m = App.mauGD();
+    return '<div class="bm-luoi">' + MAU_GD.map(function (x) {
+      return '<button type="button" class="bm-o' + (m.ma === x.ma ? ' chon' : '') + '" data-mau="' + x.ma + '" title="' + x.ten + '">' +
+        '<i style="background:linear-gradient(135deg,' + x.c[0] + ' 0%,' + x.c[2] + ' 55%,' + x.sb[0] + ' 100%)"></i><span>' + x.ten + '</span></button>';
+    }).join('') +
+      '<label class="bm-o bm-tuy' + (m.ma === 'tuy' ? ' chon' : '') + '" title="Chọn màu bất kỳ"><i class="' + (m.ma === 'tuy' ? '' : 'bm-cau-vong') + '"' +
+      (m.ma === 'tuy' ? ' style="background:' + m.hex + '"' : '') + '></i><span>Màu khác…</span>' +
+      '<input type="color" data-mau-tuy value="' + (m.ma === 'tuy' ? m.hex : '#0284c7') + '" aria-label="Màu khác"></label></div>';
+  };
+  function capNhatBangMau() {
+    var m = App.mauGD(), g = App.giaoDien();
+    App.$$('[data-mau]').forEach(function (o) { o.classList.toggle('chon', o.dataset.mau === m.ma); });
+    App.$$('.bm-tuy').forEach(function (o) {
+      o.classList.toggle('chon', m.ma === 'tuy');
+      var i = o.querySelector('i');
+      if (i) { i.className = m.ma === 'tuy' ? '' : 'bm-cau-vong'; i.style.background = m.ma === 'tuy' ? m.hex : ''; }
+    });
+    App.$$('.hop-mau [data-gd-bm]').forEach(function (o) { o.classList.toggle('chon', o.dataset.gdBm === g); });
+  }
+  document.addEventListener('click', function (e) {
+    var o = e.target.closest && e.target.closest('[data-mau]');
+    if (o) { e.preventDefault(); App.datMau({ ma: o.dataset.mau }); return; }
+    var g = e.target.closest && e.target.closest('[data-gd-bm]');
+    if (g) { App.datGiaoDien(g.dataset.gdBm); return; }
+    var hop = document.querySelector('.hop-mau');
+    if (hop && !hop.contains(e.target) && !(e.target.closest && e.target.closest('#tb-mau'))) dongBangMau();
+  });
+  document.addEventListener('input', function (e) {
+    if (e.target.matches && e.target.matches('[data-mau-tuy]')) App.datMau({ ma: 'tuy', hex: e.target.value });
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.querySelector('.hop-mau')) dongBangMau(); });
+  function dongBangMau() {
+    var hop = document.querySelector('.hop-mau'); if (hop) hop.remove();
+    var b = document.getElementById('tb-mau'); if (b) { b.classList.remove('mo'); b.setAttribute('aria-expanded', 'false'); }
+  }
+  /** Bảng chọn màu giao diện mở từ nút bảng màu trên thanh tiêu đề */
+  App.moBangMau = function (nut) {
+    if (document.querySelector('.hop-mau')) { dongBangMau(); return; }
+    var hop = document.createElement('div'), g = App.giaoDien();
+    hop.className = 'hop-mau'; hop.setAttribute('role', 'dialog'); hop.setAttribute('aria-label', 'Màu giao diện');
+    hop.innerHTML = '<div class="bm-dau"><b>Màu giao diện</b><button type="button" class="bm-dong" aria-label="Đóng">×</button></div>' + App.htmlBangMau() +
+      '<div class="bm-gd">' + [['sang', 'sang', 'Sáng'], ['toi', 'toi', 'Tối'], ['tudong', 'caidat', 'Theo Windows']].map(function (x) {
+        return '<button type="button" data-gd-bm="' + x[0] + '"' + (g === x[0] ? ' class="chon"' : '') + '>' + App.icon(x[1]) + x[2] + '</button>';
+      }).join('') + '</div><p class="bm-ghi">Lưu riêng cho máy này, trình duyệt này. Khi in luôn dùng màu gốc.</p>';
+    document.body.appendChild(hop);
+    hop.querySelector('.bm-dong').onclick = dongBangMau;
+    if (nut) {
+      var r = nut.getBoundingClientRect();
+      hop.style.top = Math.round(r.bottom + 8) + 'px';
+      hop.style.right = Math.max(12, Math.round(window.innerWidth - r.right)) + 'px';
+      nut.classList.add('mo'); nut.setAttribute('aria-expanded', 'true');
+    }
+    var o = hop.querySelector('.bm-o.chon') || hop.querySelector('.bm-o'); if (o) o.focus();
+  };
+  apMau();
   apGiaoDien();
 
   /** Tham số trên địa chỉ trang: #hoso?id=nv1 */
@@ -871,10 +1006,12 @@
       '<button class="nut nho tb-cty" id="tb-cty" hidden title="Đổi công ty làm việc"></button>' +
       '<button class="nut nho tb-dash" id="tb-dash" title="Dashboard toàn màn hình – treo màn hình lớn, ti vi phòng họp">' + App.icon('tongquan') + '<span>Dashboard</span></button>' +
       '<button class="nut nho tb-hd" id="tb-hd" hidden aria-expanded="false" title="Hướng dẫn sử dụng trang này">' + App.icon('hoi') + '<span>Hướng dẫn</span></button>' +
+      '<button class="nut nho tb-mau" id="tb-mau" title="Màu giao diện – chọn bảng màu, sáng / tối" aria-label="Màu giao diện" aria-expanded="false">' + App.icon('mau') + '</button>' +
       '<button class="nut nho tb-gd" id="tb-gd"></button>' +
       '<div class="ky" id="chon-ky"></div></header><main class="noi" id="noi"></main></div>';
     App.$('.menu', root).onclick = function () { root.classList.toggle('mo-menu'); };
     App.$('#tb-gd', root).onclick = function () { App.datGiaoDien(App.giaoDienToi() ? 'sang' : 'toi'); };
+    App.$('#tb-mau', root).onclick = function () { App.moBangMau(this); };
     App.$('#tb-dash', root).onclick = function () { if (App.moDashboard) App.moDashboard(); };
     App.$('#tb-cty', root).onclick = function () { App.chonCongTy(); };
     nutGiaoDien();
@@ -943,7 +1080,7 @@
     if (ct.logo === '') return null;
     return ct.logo || window.LOGO_MAC_DINH || null;
   };
-  /** Logo chìm (mờ) in trên phiếu lương: ảnh riêng đã chọn ở Cài đặt, hoặc logo đơn vị + tên viết tắt (HAWASUCO); '' = không dùng */
+  /** Logo chìm (mờ) in trên phiếu lương: ảnh riêng đã chọn ở Cài đặt, hoặc logo đơn vị + tên viết tắt (vd HAWASUCO, CNHG); '' = không dùng */
   App.logoChim = function (ct) {
     ct = ct || App.db.congTy;
     if (ct.logoChim === '') return '';

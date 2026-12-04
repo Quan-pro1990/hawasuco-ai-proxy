@@ -69,8 +69,9 @@
         'Bạn có thể gõ hoặc nói câu hỏi, tôi sẽ trả lời và đọc to bằng giọng tiếng Việt.' + hang(nutHoi('Bạn làm được gì?') + nutHoi('Hawasuco là gì?')) };
     }],
     [/(hawasuco|ha oa su co|ha wa su co) (la gi|nghia la gi|co nghia|nghia gi|viet tat|la ten gi|la cong ty gi)|^(hawasuco|ha oa su co)$|(vi sao|tai sao) (ban |em )?(ten|goi la|co ten)/, function () {
-      return { cx: ['then', 1500, '😊'], html: '<b>Hawasuco</b> là tên gọi tắt của ' + h(tenCT()) + ' (ghép từ tiếng Anh <i>Hau Giang Water Supply Company</i> – Công ty Cấp nước Hậu Giang). ' +
-        'Tôi mang tên công ty nên gọi là <b>' + TEN + '</b>. Trang thông tin của công ty: <b>web.capnuochaugiang.vn</b>.' };
+      return { cx: ['then', 1500, '😊'], html: '<b>HAWASUCO</b> là tên viết tắt của <b>Công ty Cổ phần Cấp thoát nước - Công trình đô thị Hậu Giang</b> (ghép từ tiếng Anh <i>Hau Giang Water Supply Company</i>). ' +
+        'Phần mềm dùng chung cho HAWASUCO, Công ty TNHH MTV Cấp nước Hậu Giang (<b>CNHG</b>) và Công ty TNHH MTV Công trình đô thị Hậu Giang (<b>CTĐT HG</b>). ' +
+        'Tôi mang tên HAWASUCO nên gọi là <b>' + TEN + '</b>. Trang thông tin của công ty: <b>web.capnuochaugiang.vn</b>.' };
     }],
     [/(?:^| )(ban|em|tro ly) (lam|giup) (duoc )?(gi|nhung gi|viec gi|duoc gi)|(?:^| )(ban|em) (biet|co the) (lam )?(gi|nhung gi)|chuc nang (cua )?(ban|tro ly)|tinh nang (cua )?(ban|tro ly)|giup (duoc )?(gi|nhung gi)|huong dan (dung|su dung) tro ly|tro ly (dung|lam) the nao/, function () {
       return { cx: ['gat', 1500, '💡'], html: lamDuocGi() + '<div class="tl-goi">' + ['Ai sắp hết hạn hợp đồng?', 'Nghỉ phép năm bao nhiêu ngày?', 'Lương 10 triệu thực lĩnh bao nhiêu?', 'Âm lịch hôm nay'].map(nutHoi).join('') + '</div>' };

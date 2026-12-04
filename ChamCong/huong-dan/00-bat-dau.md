@@ -11,10 +11,17 @@
 ## Màn hình làm việc
 1. **Thanh bên trái (menu)**: các nhóm *Nhân sự*, *Chấm công – tiền lương*, *Thiết lập*. Tài khoản chỉ thấy những trang được phân quyền.
 2. **Tiêu đề trang** ở trên cùng (kèm biểu tượng của trang); bên phải: nút **tên công ty** (đổi công ty), **Dashboard**, **Hướng dẫn**,
-   nút **mặt trăng** (giao diện tối / sáng) và **chọn kỳ** (tháng, năm, nút ‹ › sang tháng trước / sau). Kỳ đã chốt lương có dấu 🔒.
+   nút **bảng màu** (đổi màu giao diện), nút **mặt trăng** (giao diện tối / sáng) và **chọn kỳ** (tháng, năm, nút ‹ › sang tháng trước / sau). Kỳ đã chốt lương có dấu 🔒.
 3. Nút **Hướng dẫn** (biểu tượng ?) cạnh tiêu đề trang: mở ngăn bên phải với hướng dẫn của đúng trang đang xem; chuyển trang thì ngăn đổi theo.
    Toàn bộ hướng dẫn: menu *Trợ giúp* → **Hướng dẫn sử dụng** (tìm, in từng phần hoặc in cả bộ).
 4. **Trợ lý ảo** (robot góc phải dưới, phím **Ctrl + K**): hỏi cách làm, tra cứu nhanh nhân viên, hợp đồng, lương…
+
+## Đổi màu giao diện
+- Bấm nút **bảng màu** trên thanh tiêu đề → chọn 1 trong 9 bảng màu: *Xanh nước biển* (mặc định), *Xanh lá*, *Xanh ngọc*, *Xanh chàm*,
+  *Tím*, *Hồng*, *Cam*, *Đỏ đô*, *Than chì* – phần mềm đổi màu ngay, không cần tải lại.
+- **Màu khác…**: chọn màu bất kỳ (ví dụ màu nhận diện của công ty), phần mềm tự phối các sắc đậm nhạt cho thanh bên, nút, tiêu đề, biểu đồ.
+- Cũng trong bảng đó: **Sáng / Tối / Theo Windows**. Màu chọn được lưu riêng cho từng máy, từng trình duyệt (mỗi người tự chọn màu mình thích);
+  khi in, phiếu và bảng luôn dùng màu gốc. Chọn lại ở **Cài đặt & dữ liệu → Đơn vị & chữ ký → Giao diện màu**.
 
 ## Kỳ công
 - Kỳ công tính **từ ngày 21 tháng trước đến ngày 20 tháng này** (đổi ở Cài đặt → Kỳ công & giờ làm). Ví dụ *Tháng 11* = 21/10 – 20/11.
