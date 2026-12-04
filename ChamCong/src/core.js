@@ -773,6 +773,8 @@
      n = màu nhấn trên nền tối; s2 = màu phụ của biểu đồ khi trùng màu chính. CSS tự tính các màu còn lại (app.css: GIAO DIỆN MỚI). */
   var MAU_GD = [
     { ma: 'bien', ten: 'Xanh nước biển', h: 203, bh: 1, c: ['#0ea5e9', '#0284c7', '#0369a1', '#075985', '#0c4a6e'], sb: ['#04294d', '#063e70', '#0a5d98'], n: ['#38bdf8', '#7dd3fc'] },
+    // màu của phần mềm Quản lý công văn (và Thất thoát nước): thanh bên #162a43, di chuột #223c5c, đang chọn #2b6ca3, nút #1d5f95
+    { ma: 'congvan', ten: 'Công văn', h: 214, bh: .42, c: ['#2b6ca3', '#1d5f95', '#1d5f95', '#174e7b', '#162a43'], sb: ['#162a43', '#223c5c', '#2b6ca3'], n: ['#4b9be3', '#8cc4f2'] },
     { ma: 'la', ten: 'Xanh lá', h: 152, bh: .8, c: ['#10b981', '#059669', '#047857', '#065f46', '#064e3b'], sb: ['#022c22', '#064e3b', '#047857'], n: ['#34d399', '#6ee7b7'] },
     { ma: 'ngoc', ten: 'Xanh ngọc', h: 178, bh: .8, c: ['#14b8a6', '#0d9488', '#0f766e', '#115e59', '#134e4a'], sb: ['#042f2e', '#115e59', '#0f766e'], n: ['#2dd4bf', '#5eead4'], s2: '#f97316' },
     { ma: 'cham', ten: 'Xanh chàm', h: 235, bh: .8, c: ['#6366f1', '#4f46e5', '#4338ca', '#3730a3', '#312e81'], sb: ['#1e1b4b', '#312e81', '#4338ca'], n: ['#818cf8', '#a5b4fc'] },
@@ -854,12 +856,16 @@
       if (i) { i.className = m.ma === 'tuy' ? '' : 'bm-cau-vong'; i.style.background = m.ma === 'tuy' ? m.hex : ''; }
     });
     App.$$('.hop-mau [data-gd-bm]').forEach(function (o) { o.classList.toggle('chon', o.dataset.gdBm === g); });
+    var t = App.tuyChonGD();
+    App.$$('[data-tcgd]').forEach(function (o) { var p = o.dataset.tcgd.split(':'); o.classList.toggle('chon', t[p[0]] === p[1]); });
   }
   document.addEventListener('click', function (e) {
     var o = e.target.closest && e.target.closest('[data-mau]');
     if (o) { e.preventDefault(); App.datMau({ ma: o.dataset.mau }); return; }
     var g = e.target.closest && e.target.closest('[data-gd-bm]');
     if (g) { App.datGiaoDien(g.dataset.gdBm); return; }
+    var tc = e.target.closest && e.target.closest('[data-tcgd]');
+    if (tc) { e.preventDefault(); var p = tc.dataset.tcgd.split(':'); App.datTuyChonGD(p[0], p[1]); return; }
     var hop = document.querySelector('.hop-mau');
     if (hop && !hop.contains(e.target) && !(e.target.closest && e.target.closest('#tb-mau'))) dongBangMau();
   });
@@ -875,13 +881,17 @@
   App.moBangMau = function (nut) {
     if (document.querySelector('.hop-mau')) { dongBangMau(); return; }
     var hop = document.createElement('div'), g = App.giaoDien();
-    hop.className = 'hop-mau'; hop.setAttribute('role', 'dialog'); hop.setAttribute('aria-label', 'Màu giao diện');
-    hop.innerHTML = '<div class="bm-dau"><b>Màu giao diện</b><button type="button" class="bm-dong" aria-label="Đóng">×</button></div>' + App.htmlBangMau() +
+    hop.className = 'hop-mau'; hop.setAttribute('role', 'dialog'); hop.setAttribute('aria-label', 'Giao diện');
+    hop.innerHTML = '<div class="bm-dau"><b>Giao diện</b><button type="button" class="bm-dong" aria-label="Đóng">×</button></div>' +
+      App.htmlTuyChonGD(['kieu'], true) + '<div class="bm-nhom">Bảng màu</div>' + App.htmlBangMau() +
       '<div class="bm-gd">' + [['sang', 'sang', 'Sáng'], ['toi', 'toi', 'Tối'], ['tudong', 'caidat', 'Theo Windows']].map(function (x) {
         return '<button type="button" data-gd-bm="' + x[0] + '"' + (g === x[0] ? ' class="chon"' : '') + '>' + App.icon(x[1]) + x[2] + '</button>';
-      }).join('') + '</div><p class="bm-ghi">Lưu riêng cho máy này, trình duyệt này. Khi in luôn dùng màu gốc.</p>';
+      }).join('') + '</div>' + App.htmlTuyChonGD(['co', 'matDo'], true) +
+      '<p class="bm-ghi">Lưu riêng cho máy này, trình duyệt này. Khi in luôn dùng màu gốc.' +
+      (App.duocXem && App.duocXem('caidat') ? ' Xem thêm: <a href="#caidat" data-mo-cd-gd>Cài đặt → Giao diện</a>.' : '') + '</p>';
     document.body.appendChild(hop);
     hop.querySelector('.bm-dong').onclick = dongBangMau;
+    var lk = hop.querySelector('[data-mo-cd-gd]'); if (lk) lk.onclick = function (e) { e.preventDefault(); dongBangMau(); App.moCaiDat('gd'); };
     if (nut) {
       var r = nut.getBoundingClientRect();
       hop.style.top = Math.round(r.bottom + 8) + 'px';
@@ -890,6 +900,64 @@
     }
     var o = hop.querySelector('.bm-o.chon') || hop.querySelector('.bm-o'); if (o) o.focus();
   };
+  /* ----- Kiểu giao diện, cỡ chữ, mật độ hiển thị: lưu theo từng máy (localStorage) -----
+     Kiểu "Giống Quản lý công văn" (lớp kieu-cv trên <html>): phẳng, góc vuông, không đổ bóng, thanh bên một màu
+     như phần mềm Quản lý công văn / Thất thoát nước (app.css: KIỂU "GIỐNG QUẢN LÝ CÔNG VĂN"). */
+  var TUY_CHON_GD = {
+    kieu: { nhan: 'Kiểu giao diện', ngan: 'Kiểu', mac: 'hiendai', ds: [['hiendai', 'Hiện đại'], ['congvan', 'Giống Quản lý công văn', 'Quản lý công văn']] },
+    co: { nhan: 'Cỡ chữ', mac: 'vua', ds: [['nho', 'Nhỏ', '', 12], ['vua', 'Vừa', '', 13.5], ['lon', 'Lớn', '', 15], ['ratlon', 'Rất lớn', '', 16.5]] },
+    matDo: { nhan: 'Mật độ hiển thị', ngan: 'Mật độ', mac: 'thoang', ds: [['thoang', 'Thoáng'], ['gon', 'Gọn (nhiều dòng hơn)', 'Gọn']] }
+  };
+  App.TUY_CHON_GD = TUY_CHON_GD;
+  App.tuyChonGD = function () {
+    var t = null, r = {};
+    try { t = JSON.parse(localStorage.getItem('ChamCong_tuyChonGD') || 'null'); } catch (e) { t = null; }
+    t = t && typeof t === 'object' ? t : {};
+    Object.keys(TUY_CHON_GD).forEach(function (k) {
+      r[k] = TUY_CHON_GD[k].ds.some(function (x) { return x[0] === t[k]; }) ? t[k] : TUY_CHON_GD[k].mac;
+    });
+    return r;
+  };
+  function apTuyChonGD() {
+    var t = App.tuyChonGD(), d = document.documentElement;
+    d.classList.toggle('kieu-cv', t.kieu === 'congvan');
+    TUY_CHON_GD.co.ds.forEach(function (x) { d.classList.toggle('co-' + x[0], x[0] !== 'vua' && t.co === x[0]); });
+    d.classList.toggle('md-gon', t.matDo === 'gon');
+  }
+  App.datTuyChonGD = function (k, v) {
+    if (!TUY_CHON_GD[k] || !TUY_CHON_GD[k].ds.some(function (x) { return x[0] === v; })) return;
+    var t = App.tuyChonGD(); t[k] = v;
+    try { localStorage.setItem('ChamCong_tuyChonGD', JSON.stringify(t)); } catch (e) { /* bỏ qua */ }
+    apTuyChonGD();
+    if (k === 'kieu') {
+      // chọn kiểu Quản lý công văn thì đổi luôn sang bảng màu "Công văn" (vẫn chọn lại được màu khác); về Hiện đại thì về màu xanh nước biển
+      var m = App.mauGD().ma;
+      if (v === 'congvan' && m !== 'congvan') App.datMau({ ma: 'congvan' });
+      else if (v === 'hiendai' && m === 'congvan') App.datMau({ ma: 'bien' });
+    }
+    capNhatBangMau();
+    if (App.trangHienTai === 'caidat') App.veLai();
+  };
+  /** Về giao diện mặc định: Hiện đại, xanh nước biển, sáng, chữ vừa, thoáng */
+  App.khoiPhucGD = function () {
+    ['ChamCong_tuyChonGD', 'ChamCong_mauGD', 'ChamCong_giaoDien'].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* bỏ qua */ } });
+    apTuyChonGD(); apMau(); apGiaoDien();
+    if (App.trangHienTai === 'caidat') App.veLai();
+  };
+  /** Các hàng nút chọn kiểu / cỡ chữ / mật độ (ngan = bảng nhỏ trên thanh tiêu đề) */
+  App.htmlTuyChonGD = function (khoa, ngan) {
+    var t = App.tuyChonGD();
+    return khoa.map(function (k) {
+      var n = TUY_CHON_GD[k];
+      var nut = n.ds.map(function (x) {
+        return '<button type="button" data-tcgd="' + k + ':' + x[0] + '"' + (t[k] === x[0] ? ' class="chon"' : '') +
+          (x[3] ? ' style="font-size:' + x[3] + 'px"' : '') + '>' + App.h(ngan && x[2] ? x[2] : x[1]) + '</button>';
+      }).join('');
+      return ngan ? '<div class="bm-nhom">' + (n.ngan || n.nhan) + '</div><div class="tcgd-chon">' + nut + '</div>'
+        : '<div class="tcgd-hang"><span class="tcgd-nhan">' + n.nhan + '</span><div class="tcgd-chon">' + nut + '</div></div>';
+    }).join('');
+  };
+  apTuyChonGD();
   apMau();
   apGiaoDien();
 
@@ -1013,7 +1081,7 @@
       '<button class="nut nho tb-cty" id="tb-cty" hidden title="Đổi công ty làm việc"></button>' +
       '<button class="nut nho tb-dash" id="tb-dash" title="Dashboard toàn màn hình – treo màn hình lớn, ti vi phòng họp">' + App.icon('tongquan') + '<span>Dashboard</span></button>' +
       '<button class="nut nho tb-hd" id="tb-hd" hidden aria-expanded="false" title="Hướng dẫn sử dụng trang này">' + App.icon('hoi') + '<span>Hướng dẫn</span></button>' +
-      '<button class="nut nho tb-mau" id="tb-mau" title="Màu giao diện – chọn bảng màu, sáng / tối" aria-label="Màu giao diện" aria-expanded="false">' + App.icon('mau') + '</button>' +
+      '<button class="nut nho tb-mau" id="tb-mau" title="Giao diện – kiểu, bảng màu, sáng / tối, cỡ chữ" aria-label="Giao diện" aria-expanded="false">' + App.icon('mau') + '</button>' +
       '<button class="nut nho tb-gd" id="tb-gd"></button>' +
       '<div class="ky" id="chon-ky"></div></header><main class="noi" id="noi"></main></div>';
     App.$('.menu', root).onclick = function () { root.classList.toggle('mo-menu'); };

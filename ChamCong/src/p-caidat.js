@@ -334,7 +334,7 @@
   }
 
   /* ================= CÀI ĐẶT ================= */
-  var TABS_CD = [['cty', 'Đơn vị & chữ ký'], ['cong', 'Kỳ công & giờ làm'], ['luong', 'Lương & làm thêm'], ['bh', 'Bảo hiểm & công đoàn'], ['thue', 'Thuế TNCN'], ['dl', 'Sao lưu dữ liệu']];
+  var TABS_CD = [['cty', 'Đơn vị & chữ ký'], ['gd', 'Giao diện'], ['cong', 'Kỳ công & giờ làm'], ['luong', 'Lương & làm thêm'], ['bh', 'Bảo hiểm & công đoàn'], ['thue', 'Thuế TNCN'], ['dl', 'Sao lưu dữ liệu']];
   var LTTV = { I: 5310000, II: 4730000, III: 4140000, IV: 3700000 };
 
   function o(nhan, p, kieu, gc, attr) {
@@ -354,9 +354,17 @@
     App.$('.tabs', noi).onclick = function (e) { var b = e.target.closest('[data-t]'); if (b) { st.tabCD = b.dataset.t; App.veLai(); } };
     var el = App.$('#cd-noi'), db = App.db, cd = db.caiDat, html = '';
     switch (st.tabCD) {
-      case 'cty':
-        var lg = App.logoCongTy(db.congTy);
-        html = '<div class="the"><h3>Giao diện màu (máy này)</h3><div class="hang" style="gap:10px;flex-wrap:wrap">' +
+      case 'gd':
+        var tc = App.tuyChonGD();
+        html = '<div class="the"><h3>Kiểu giao diện</h3><div class="kieu-luoi">' +
+          [['hiendai', 'Hiện đại', 'Thanh bên chuyển màu có sóng nước, thẻ bo tròn đổ bóng mềm, biểu tượng tròn, số liệu lớn.'],
+            ['congvan', 'Giống Quản lý công văn', 'Phẳng, gọn như phần mềm Quản lý công văn và Thất thoát nước: thanh bên xanh đậm một màu, nút và thẻ góc vuông, viền mảnh, không đổ bóng.']].map(function (x) {
+            return '<button type="button" class="kieu-o' + (tc.kieu === x[0] ? ' chon' : '') + '" data-tcgd="kieu:' + x[0] + '" aria-pressed="' + (tc.kieu === x[0]) + '">' +
+              '<span class="kieu-xem kx-' + x[0] + '" aria-hidden="true"><i></i><b></b><u></u><u></u><u></u><s></s></span>' +
+              '<span class="kieu-chu"><b>' + x[1] + '</b><span>' + x[2] + '</span></span></button>';
+          }).join('') + '</div><p class="mo nho" style="margin:10px 0 0">Chọn <b>Giống Quản lý công văn</b> thì bảng màu đổi luôn sang <b>Công văn</b> (xanh đậm như phần mềm Quản lý công văn); ' +
+          'vẫn chọn được bảng màu khác ở dưới. Chỉ đổi cách hiển thị, không ảnh hưởng dữ liệu, phiếu và bảng khi in.</p></div>' +
+          '<div class="the"><h3>Màu</h3><div class="hang" style="gap:10px;flex-wrap:wrap">' +
           Object.keys(App.GIAO_DIEN).map(function (k) {
             return '<button class="chip-muc' + (App.giaoDien() === k ? ' chon' : '') + '" data-gd="' + k + '">' + App.icon(k === 'toi' ? 'toi' : k === 'sang' ? 'sang' : 'caidat') + h(App.GIAO_DIEN[k]) + '</button>';
           }).join('') + '</div><p class="mo nho" style="margin:8px 0 0">Chọn màu sáng hoặc nền tối dịu mắt (làm việc buổi tối, phòng thiếu sáng). <b>Theo Windows</b>: tự đổi theo chế độ sáng / tối của máy. ' +
@@ -364,7 +372,17 @@
           '<h4 style="margin:16px 0 0">Bảng màu</h4>' + App.htmlBangMau() +
           '<p class="mo nho" style="margin:8px 0 0">Đổi màu chủ đạo của thanh bên, nút, tiêu đề, biểu đồ… <b>Màu khác…</b>: chọn màu bất kỳ, phần mềm tự phối các sắc đậm nhạt. ' +
           'Đổi nhanh bằng nút <span class="ico-nho">' + App.icon('mau') + '</span> trên thanh tiêu đề.</p></div>' +
-          '<div class="the"><h3>Logo và tên hiển thị trên phần mềm</h3><div class="hang" style="gap:16px">' +
+          '<div class="the"><h3>Chữ và khoảng cách</h3>' + App.htmlTuyChonGD(['co', 'matDo']) +
+          '<p class="mo nho" style="margin:10px 0 0"><b>Cỡ chữ</b>: chữ trên các trang, bảng (màn hình nhỏ chọn Nhỏ; người lớn tuổi chọn Lớn). ' +
+          '<b>Gọn</b>: thu hẹp khoảng cách các dòng, thẻ, nút để xem được nhiều dòng hơn trên một màn hình. Muốn phóng to cả trang: <b>Ctrl +</b> / <b>Ctrl −</b>.</p></div>' +
+          '<div class="the"><h3>Khôi phục</h3><div class="hang"><button class="nut" id="gd-goc">' + App.icon('hoantac') + 'Về giao diện mặc định</button>' +
+          '<span class="mo nho">Hiện đại, xanh nước biển, sáng, chữ vừa, thoáng.</span></div>' +
+          '<p class="mo nho" style="margin:10px 0 0">Mọi lựa chọn ở trang này lưu riêng cho <b>máy này, trình duyệt này</b> – mỗi người tự chọn giao diện mình thích. ' +
+          'Đổi nhanh: nút <span class="ico-nho">' + App.icon('mau') + '</span> <b>Giao diện</b> trên thanh tiêu đề (mọi tài khoản đều dùng được).</p></div>';
+        break;
+      case 'cty':
+        var lg = App.logoCongTy(db.congTy);
+        html = '<div class="the"><h3>Logo và tên hiển thị trên phần mềm</h3><div class="hang" style="gap:16px">' +
           '<div class="thuong-hieu xem-truoc">' + App.khoiThuongHieu(db.congTy) + '</div>' +
           '<div style="display:grid;gap:8px;align-content:start"><label class="nut">' + App.icon('nhap') + 'Chọn logo khác…<input type="file" accept="image/*" id="cty-logo" class="an"></label>' +
           (db.congTy.logo ? '<button class="nut" id="cty-logo-goc">Dùng logo mặc định</button>' : '') +
@@ -556,6 +574,7 @@
     };
     el.onclick = function (e) {
       var gd = e.target.closest('[data-gd]'); if (gd) { App.datGiaoDien(gd.dataset.gd); return; }
+      if (e.target.closest('#gd-goc')) { App.khoiPhucGD(); App.bao('Đã về giao diện mặc định', 'tot'); return; }
       if (e.target.closest('#cd-lcs')) { e.preventDefault(); App.hienLCS = true; App.veLai(); return; }
       if (e.target.closest('[data-a="xoa"]') && e.target.closest('#bieu-thue')) { cd.bieuThue.splice(+e.target.closest('tr').dataset.i, 1); App.luu(); App.veLai(); return; }
       if (e.target.closest('#bt-them')) { cd.bieuThue.push({ den: null, ts: 35 }); App.luu(); App.veLai(); return; }

@@ -32,7 +32,12 @@ Kỳ đã **chốt lương** (dấu 🔒 cạnh tháng): Bảng lương → **M�
 
 ## Màn hình chói mắt / muốn nền tối
 Bấm nút **mặt trăng** trên thanh tiêu đề (cạnh nút *Hướng dẫn*) để chuyển sang giao diện **tối dịu mắt**; bấm nút **mặt trời** để về sáng.
-Hoặc **Cài đặt & dữ liệu → Đơn vị & chữ ký → Giao diện màu**: *Sáng*, *Tối*, *Theo Windows* (tự theo chế độ sáng / tối của máy).
+Hoặc **Cài đặt & dữ liệu → Giao diện**: *Sáng*, *Tối*, *Theo Windows* (tự theo chế độ sáng / tối của máy).
+
+## Muốn giao diện giống phần mềm Quản lý công văn / chữ to hơn
+Nút **Giao diện** (biểu tượng bảng màu) trên thanh tiêu đề → **Kiểu: Quản lý công văn** (phẳng, thanh bên xanh đậm, nút vuông như phần mềm
+Quản lý công văn). Cũng ở đó: **Cỡ chữ** *Lớn* / *Rất lớn*, **Mật độ** *Gọn* (xem được nhiều dòng hơn). Về như cũ: Cài đặt & dữ liệu → Giao diện →
+*Về giao diện mặc định*.
 Lựa chọn lưu riêng cho từng máy; phiếu lương, bảng lương khi in vẫn là màu sáng.
 
 ## Lương sai so với tính tay

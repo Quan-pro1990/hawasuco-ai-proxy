@@ -347,8 +347,13 @@ Cách tính chính:
   thuế TNCN vẫn tính trên thu nhập cả tháng. Bỏ tuỳ chọn ở Cài đặt → Lương & làm thêm nếu muốn gộp.
 
 ### Giao diện Sáng / Tối
-Nút **mặt trăng / mặt trời** trên thanh tiêu đề đổi nhanh giữa giao diện sáng và **tối dịu mắt**. Cài đặt & dữ liệu → Đơn vị & chữ ký →
-*Giao diện màu*: Sáng, Tối, hoặc Theo Windows (tự theo chế độ của máy). Mỗi máy nhớ lựa chọn riêng; khi in luôn dùng màu sáng.
+Nút **mặt trăng / mặt trời** trên thanh tiêu đề đổi nhanh giữa giao diện sáng và **tối dịu mắt**. Cài đặt & dữ liệu → **Giao diện**:
+Sáng, Tối, hoặc Theo Windows (tự theo chế độ của máy). Mỗi máy nhớ lựa chọn riêng; khi in luôn dùng màu sáng.
+
+### Kiểu giao diện, cỡ chữ (giống phần mềm Quản lý công văn)
+Nút **Giao diện** (biểu tượng bảng màu) trên thanh tiêu đề hoặc Cài đặt & dữ liệu → **Giao diện**: kiểu *Hiện đại* hoặc
+**Giống Quản lý công văn** (phẳng, thanh bên xanh đậm một màu, nút và thẻ góc vuông, viền mảnh như phần mềm Quản lý công văn và Thất thoát nước;
+bảng màu tự đổi sang *Công văn*), 10 bảng màu, cỡ chữ Nhỏ / Vừa / Lớn / Rất lớn, mật độ Thoáng / Gọn, nút *Về giao diện mặc định*.
 
 ### Mức lương theo kỳ (bảng lương, bậc lương, lương cơ sở, tiền cơm, tạm ứng thay đổi từ một tháng)
 Thẻ **Lương đóng bảo hiểm theo bậc lương hiện tại** liệt kê từng nhân viên: bậc đang hưởng, mức lương theo bậc, phụ cấp đóng BH, lương đóng BH,

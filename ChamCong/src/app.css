@@ -1230,3 +1230,210 @@ table.cc thead th { background: var(--dau); }
 .chon-bd .nut b { font-weight: 700; }
 .chon-bd .nut span { font-size: 12.5px; font-weight: 400; color: var(--mo); }
 .chon-bd .nut.chinh span { color: rgba(255, 255, 255, .88); }
+
+/* =====================================================================================================
+   KIỂU "GIỐNG QUẢN LÝ CÔNG VĂN" – lớp kieu-cv trên <html> (nút Giao diện trên thanh tiêu đề hoặc Cài đặt → Giao diện)
+   Phẳng như phần mềm Quản lý công văn / Thất thoát nước: nền xám nhạt #f3f5f8, thẻ trắng viền mảnh #d8dde4, góc vuông,
+   không đổ bóng, không chuyển màu, chữ Segoe UI; thanh bên một màu (bảng màu "Công văn": #162a43, di chuột #223c5c,
+   đang chọn #2b6ca3, nút chính #1d5f95). Các bảng màu khác vẫn dùng được: thanh bên, nút lấy màu của bảng màu đang chọn.
+   ===================================================================================================== */
+:root.kieu-cv {
+  --bo: 4px; --bong: none; --bong-dam: 0 10px 30px rgba(0, 0, 0, .22); --vien-the: var(--vien); --kinh: var(--mat);
+  --dai-bien: var(--nut-chinh); --nut-chinh-dam: var(--bien-3); --song: none;
+  --nhom-nav: hsl(var(--h), calc(var(--bh) * 22%), 64%);
+}
+:root.kieu-cv:not(.gd-toi) {
+  --nen: #f3f5f8; --mat2: #f8fafc; --dau: #ecf0f5; --vien: #d8dde4; --vien-dam: #c4ccd6; --duong: #e3e7ec;
+  --chu: #1f2937; --chu-dau: #1f2937; --mo: #5f6875; --tt-nen: #eef1f5;
+}
+:root.kieu-cv body { font-family: "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif; background: var(--nen); background-attachment: scroll; }
+/* thanh bên: một màu, mục menu vuông cao 40px như nút của phần mềm Quản lý công văn */
+:root.kieu-cv .sb { background: var(--sb); box-shadow: none; }
+:root.kieu-cv .thuong-hieu { padding: 18px 14px 14px; border-bottom: 1px solid var(--sb-2); }
+:root.kieu-cv .thuong-hieu .logo-cty { box-shadow: none; margin-bottom: 10px; }
+:root.kieu-cv .thuong-hieu .ten-cty { font-size: 14px; font-weight: 700; letter-spacing: 0; text-shadow: none; }
+:root.kieu-cv .thuong-hieu .ten-pm { display: block; margin-top: 6px; padding: 0; border-radius: 0; background: none; color: var(--nhom-nav); font-size: 12px; }
+:root.kieu-cv .thuong-hieu.xem-truoc { background: var(--sb); border-radius: 4px; }
+:root.kieu-cv .sb nav { padding: 8px 10px; }
+:root.kieu-cv .sb nav a { gap: 10px; min-height: 40px; padding: 4px 14px; border-radius: 0; margin-bottom: 3px; font-size: 14.5px; font-weight: 400; color: var(--sb-chu); transition: none; }
+:root.kieu-cv .sb nav a svg { width: 18px; height: 18px; padding: 0; border-radius: 0; background: none; box-shadow: none; opacity: .85; }
+:root.kieu-cv .sb nav a:hover { background: var(--sb-2); color: #fff; }
+:root.kieu-cv .sb nav a:hover svg { background: none; }
+:root.kieu-cv .sb nav a.chon { background: var(--sb-3); color: #fff; font-weight: 600; box-shadow: none; }
+:root.kieu-cv .sb nav a.chon svg { background: none; color: #fff; box-shadow: none; opacity: 1; }
+:root.kieu-cv .sb nav .nhom-nav { font-size: 12px; font-weight: 700; letter-spacing: .03em; padding: 12px 14px 4px; }
+:root.kieu-cv .sb .chan, :root.kieu-cv .tt-mc { border-top-color: var(--sb-2); }
+/* thanh tiêu đề: trắng, viền dưới, không biểu tượng trang */
+:root.kieu-cv .tb { background: var(--mat); -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom: 1px solid var(--vien); box-shadow: none; }
+:root.kieu-cv .tb h1 { font-weight: 600; letter-spacing: 0; }
+:root.kieu-cv .tb-ico { display: none; }
+:root.kieu-cv .tb .nut.nho { border-radius: 3px; min-height: 34px; padding: 3px 10px; font-weight: 400; }
+:root.kieu-cv .tb-dash, :root.kieu-cv .tb-hd { background: var(--mat); border-color: var(--vien-dam); color: var(--chu); }
+:root.kieu-cv .tb-dash:hover, :root.kieu-cv .tb-hd:hover { background: var(--dau); border-color: var(--vien-dam); color: var(--chu); }
+:root.kieu-cv .tb-cty { border: 1px solid var(--vien-dam); }
+:root.kieu-cv .tb-gd, :root.kieu-cv .tb-mau { border-radius: 3px !important; width: 36px !important; }
+:root.kieu-cv .ky, :root.kieu-cv .tb .menu { border-radius: 3px; box-shadow: none; }
+:root.kieu-cv .ky button, :root.kieu-cv .ky select { height: 34px; }
+/* thẻ, ô số liệu */
+:root.kieu-cv .the { border: 1px solid var(--vien); border-radius: 4px; box-shadow: none; padding: 14px 16px; margin-bottom: 14px; }
+:root.kieu-cv .the > h3 { font-size: 15.5px; font-weight: 600; margin-bottom: 10px; }
+:root.kieu-cv .the > h3::before, :root.kieu-cv .tc-tieu::before { display: none; }
+:root.kieu-cv .goi-y, :root.kieu-cv .canh-bao { border-radius: 4px; box-shadow: none; }
+:root.kieu-cv .kpis { gap: 12px; margin-bottom: 14px; }
+:root.kieu-cv .kpi { border: 1px solid var(--vien); border-radius: 4px; box-shadow: none; transition: none; }
+:root.kieu-cv .kpi::after { display: none; }
+:root.kieu-cv .kpi .gt { font-weight: 600; letter-spacing: 0; }
+:root.kieu-cv .kpi-ico { width: 36px; height: 36px; border-radius: 4px; box-shadow: none; background: var(--chinh-nhat); color: var(--chinh-chu); }
+:root.kieu-cv .kpi-ico.do { background: var(--do-nen); color: var(--do); box-shadow: none; }
+:root.kieu-cv .kpi-ico.cam { background: var(--cam-nen); color: var(--cam); box-shadow: none; }
+:root.kieu-cv .kpi-ico.xanh { background: var(--xanh-nen); color: var(--xanh); box-shadow: none; }
+:root.kieu-cv .kpi.bam:hover { transform: none; box-shadow: none; border-color: var(--chinh); }
+:root.kieu-cv .kpi.chon { box-shadow: 0 0 0 1px var(--chinh); }
+/* nút: vuông, phẳng; nút chính một màu */
+:root.kieu-cv .nut { border-radius: 3px; min-height: 32px; padding: 5px 12px; font-weight: 400; transition: none; }
+:root.kieu-cv .nut:hover { background: var(--dau); border-color: var(--vien-dam); color: var(--chu); }
+:root.kieu-cv .nut:active { transform: none; background: var(--chinh-nhat); }
+:root.kieu-cv .nut.chinh { background: var(--nut-chinh); border-color: var(--nut-chinh); color: #fff; font-weight: 600; box-shadow: none; }
+:root.kieu-cv .nut.chinh:hover { background: var(--nut-chinh-dam); border-color: var(--nut-chinh-dam); color: #fff; box-shadow: none; }
+:root.kieu-cv .nut.xanh { background: var(--nut-xanh); border-color: var(--nut-xanh); color: #fff; box-shadow: none; }
+:root.kieu-cv .nut.xanh:hover { background: var(--nut-xanh); color: #fff; filter: brightness(.9); }
+:root.kieu-cv .nut.nguy:hover { background: var(--do-nen); border-color: var(--do); color: var(--do); }
+:root.kieu-cv .nut.nho { border-radius: 3px; min-height: 28px; padding: 2px 8px; }
+:root.kieu-cv .nut-nhom .nut:first-child { border-radius: 3px 0 0 3px; }
+:root.kieu-cv .nut-nhom .nut:last-child { border-radius: 0 3px 3px 0; }
+:root.kieu-cv .chip-muc { border-radius: 3px !important; }
+/* ô nhập */
+:root.kieu-cv input[type=text], :root.kieu-cv input[type=number], :root.kieu-cv input[type=date], :root.kieu-cv input[type=time], :root.kieu-cv input[type=month],
+:root.kieu-cv input[type=search], :root.kieu-cv input[type=tel], :root.kieu-cv input[type=email], :root.kieu-cv input[type=password], :root.kieu-cv input[type=url],
+:root.kieu-cv input:not([type]), :root.kieu-cv select, :root.kieu-cv textarea { border-radius: 3px; min-height: 32px; }
+:root.kieu-cv input:focus, :root.kieu-cv select:focus, :root.kieu-cv textarea:focus { border-color: var(--chinh); box-shadow: 0 0 0 1px var(--chinh); }
+:root.kieu-cv table.bang input.o-nhap { border-radius: 2px; min-height: 26px; }
+:root.kieu-cv table.bang input.o-nhap:focus { box-shadow: none; }
+:root.kieu-cv .form h4 { letter-spacing: .03em; }
+/* thẻ chọn (tab): gạch chân như phần mềm cũ */
+:root.kieu-cv .tabs { gap: 2px; border: 0; border-bottom: 1px solid var(--vien); background: transparent; border-radius: 0; padding: 0; width: auto; box-shadow: none; margin-bottom: 14px; }
+:root.kieu-cv .tabs button { border-radius: 0; padding: 9px 14px; font-weight: 400; color: var(--mo); border-bottom: 2px solid transparent; transition: none; }
+:root.kieu-cv .tabs button:hover { background: var(--dau); color: var(--chu); }
+:root.kieu-cv .tabs button.chon { background: transparent; color: var(--chinh-chu); border-bottom: 2px solid var(--chinh); box-shadow: none; font-weight: 600; }
+/* bảng */
+:root.kieu-cv .cuon { border-radius: 3px; }
+:root.kieu-cv table.bang thead th { font-weight: 600; font-size: 12px; }
+:root.kieu-cv .the-tt { border-radius: 3px; font-weight: 600; }
+/* hộp thoại */
+:root.kieu-cv .mo-nen { background: rgba(0, 0, 0, .35); -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root.kieu-cv .mo-hop { border-radius: 4px; border: 1px solid var(--vien-dam); box-shadow: 0 12px 36px rgba(0, 0, 0, .25); }
+:root.kieu-cv .mo-dau { background: var(--dau); padding: 11px 18px; }
+:root.kieu-cv .mo-dau h3 { font-size: 16px; font-weight: 600; }
+:root.kieu-cv .mo-dau .dong { border-radius: 3px; }
+:root.kieu-cv .thongbao > div, :root.kieu-cv .tip { border-radius: 4px !important; }
+/* đầu trang Tổng quan, truy cập nhanh */
+:root.kieu-cv .bn { border-radius: 4px; background: var(--sb-1); box-shadow: none; padding-bottom: 24px; }
+:root.kieu-cv .bn h2 { font-weight: 600; text-shadow: none; }
+:root.kieu-cv .bn-cty { border-radius: 3px; }
+:root.kieu-cv .bn-so { border-radius: 4px; -webkit-backdrop-filter: none; backdrop-filter: none; transition: none; }
+:root.kieu-cv .bn-so:hover { transform: none; }
+:root.kieu-cv .bn-ico { border-radius: 4px; box-shadow: none; }
+:root.kieu-cv .bn-so b, :root.kieu-cv .tc-tieu, :root.kieu-cv .tc-dau b { font-weight: 600; }
+:root.kieu-cv .tc-the { border: 1px solid var(--vien); border-radius: 4px; box-shadow: none; transition: none; }
+:root.kieu-cv .tc-the:hover { transform: none; box-shadow: none; border-color: var(--chinh); }
+:root.kieu-cv .tc-so { width: 40px; height: 40px; border-radius: 3px; box-shadow: none; font-size: 18px; font-weight: 600; }
+:root.kieu-cv .tc-the li a { border-radius: 2px; }
+/* đăng nhập, dashboard, chọn công ty, trợ lý ảo, bảng chọn giao diện */
+:root.kieu-cv .dn-nen { background: var(--sb-1); }
+:root.kieu-cv .dn-hop { border-radius: 4px; border-top: 4px solid var(--nut-chinh); box-shadow: 0 16px 48px rgba(0, 0, 0, .35); }
+:root.kieu-cv .dn-hop .logo-cty { box-shadow: none; }
+:root.kieu-cv .dn-hop .nut.chinh { border-radius: 3px; }
+:root.kieu-cv .dash-dau { background: var(--sb-1); box-shadow: none; }
+:root.kieu-cv .dash-nut button { border-radius: 3px; }
+:root.kieu-cv .dash-toan, :root.kieu-cv .dash-the { border-radius: 4px; box-shadow: none; border-color: var(--vien); }
+:root.kieu-cv .dash-the:hover { transform: none; box-shadow: none; }
+:root.kieu-cv .cty-the { border-radius: 4px; box-shadow: none; border-color: var(--vien); }
+:root.kieu-cv .cty-so { border-radius: 3px; }
+:root.kieu-cv .tl-khung { border-radius: 6px; }
+:root.kieu-cv .tl-khung header { background: var(--nut-chinh); }
+:root.kieu-cv .hop-mau { border-radius: 4px; border-top-width: 3px; }
+:root.kieu-cv .bm-o, :root.kieu-cv .bm-dong { border-radius: 4px; }
+:root.kieu-cv .bm-gd button, :root.kieu-cv .tcgd-chon button { border-radius: 3px; }
+:root.kieu-cv ::-webkit-scrollbar-thumb { border-radius: 2px; }
+
+/* ----- Cỡ chữ (Nhỏ / Vừa / Lớn / Rất lớn) và mật độ Gọn: chỉ trên màn hình, khi in giữ nguyên ----- */
+@media screen {
+  :root.co-nho body { font-size: 13px; }
+  :root.co-nho table.bang { font-size: 12px; }
+  :root.co-nho .sb nav a { font-size: 13px; }
+  :root.co-lon body { font-size: 15px; }
+  :root.co-lon table.bang, :root.co-lon table.cc { font-size: 14px; }
+  :root.co-lon .sb nav a { font-size: 15px; }
+  :root.co-lon .nho, :root.co-lon .nut.nho, :root.co-lon .kpi .nhan { font-size: 13.5px; }
+  :root.co-ratlon body { font-size: 16.5px; }
+  :root.co-ratlon table.bang, :root.co-ratlon table.cc { font-size: 15px; }
+  :root.co-ratlon .sb nav a { font-size: 16px; }
+  :root.co-ratlon .nho, :root.co-ratlon .nut.nho, :root.co-ratlon .kpi .nhan { font-size: 14.5px; }
+  :root.co-ratlon .the > h3 { font-size: 17.5px; }
+  :root.md-gon .noi { padding-top: 14px; padding-bottom: 32px; }
+  :root.md-gon .the { padding: 11px 14px; margin-bottom: 11px; }
+  :root.md-gon .the > h3 { margin-bottom: 8px; }
+  :root.md-gon .kpis { gap: 10px; margin-bottom: 11px; }
+  :root.md-gon .kpi { padding: 10px 14px; }
+  :root.md-gon .cot2, :root.md-gon .cot3, :root.md-gon .cot-2-1 { gap: 11px; }
+  :root.md-gon table.bang tbody td { padding-top: 3px; padding-bottom: 3px; }
+  :root.md-gon table.cc th, :root.md-gon table.cc td { height: 26px; }
+  :root.md-gon table.cc thead tr:nth-child(2) th { height: 20px; }
+  :root.md-gon .nut { min-height: 30px; padding-top: 3px; padding-bottom: 3px; }
+  :root.md-gon .form { gap: 10px 14px; }
+  :root.md-gon .tabs { margin-bottom: 11px; }
+  :root.md-gon .sb nav a { min-height: 34px; padding-top: 3px; padding-bottom: 3px; margin-bottom: 1px; }
+  :root.md-gon .thuong-hieu { padding-top: 12px; padding-bottom: 10px; }
+  :root.md-gon .tb { min-height: 54px; padding-top: 6px; padding-bottom: 6px; }
+  :root.md-gon input[type=text], :root.md-gon input[type=number], :root.md-gon input[type=date], :root.md-gon input[type=month], :root.md-gon input[type=search],
+  :root.md-gon input:not([type]), :root.md-gon select { min-height: 30px; padding-top: 3px; padding-bottom: 3px; }
+}
+
+/* ----- Cài đặt → Giao diện: ô chọn kiểu có hình xem trước; hàng nút cỡ chữ, mật độ ----- */
+.kieu-luoi { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; max-width: 820px; }
+.kieu-o { display: grid; grid-template-columns: 136px 1fr; gap: 14px; align-items: start; text-align: left; padding: 12px; border: 1.5px solid var(--vien); border-radius: var(--bo);
+  background: var(--mat); color: var(--chu); cursor: pointer; font: inherit; }
+.kieu-o:hover { border-color: var(--chinh); }
+.kieu-o.chon { border-color: var(--chinh); box-shadow: 0 0 0 1.5px var(--chinh); }
+.kieu-chu b { display: block; font-size: 14.5px; margin-bottom: 4px; }
+.kieu-o.chon .kieu-chu b { color: var(--chinh-chu); }
+.kieu-o.chon .kieu-chu b::after { content: '✓ Đang dùng'; display: block; width: fit-content; margin-top: 5px; padding: 1px 8px; border-radius: 3px;
+  background: var(--chinh-nhat); font-size: 11.5px; font-weight: 600; }
+.kieu-chu span { display: block; font-size: 12.5px; color: var(--mo); line-height: 1.45; }
+.kieu-xem { position: relative; display: block; width: 136px; height: 88px; overflow: hidden; border: 1px solid var(--vien); }
+.kieu-xem i, .kieu-xem b, .kieu-xem u, .kieu-xem s { position: absolute; display: block; }
+.kieu-xem i { left: 0; top: 0; bottom: 0; width: 36px; }
+.kieu-xem b { left: 36px; right: 0; top: 0; height: 15px; }
+.kieu-xem u { top: 23px; width: 27px; height: 22px; }
+.kieu-xem u:nth-of-type(1) { left: 43px; } .kieu-xem u:nth-of-type(2) { left: 74px; } .kieu-xem u:nth-of-type(3) { left: 105px; }
+.kieu-xem s { left: 43px; right: 4px; top: 51px; bottom: 6px; }
+.kieu-xem i::before { content: ''; position: absolute; left: 4px; right: 4px; top: 30px; height: 8px; }
+.kieu-xem i::after { content: ''; position: absolute; left: 11px; top: 7px; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+.kx-hiendai { border-radius: 10px; background: linear-gradient(135deg, #f3f9fe, #e3f1fb); }
+.kx-hiendai i { background: linear-gradient(180deg, #04294d, #0a5d98); }
+.kx-hiendai i::before { background: #fff; border-radius: 4px; }
+.kx-hiendai b { background: rgba(255, 255, 255, .85); border-bottom: 1px solid #d6e9f7; }
+.kx-hiendai u, .kx-hiendai s { background: #fff; border-radius: 5px; box-shadow: 0 2px 6px rgba(4, 41, 77, .16); }
+.kx-hiendai u::before { content: ''; position: absolute; right: 3px; top: 3px; width: 7px; height: 7px; border-radius: 50%; background: linear-gradient(135deg, #0ea5e9, #075985); }
+.kx-congvan { border-radius: 2px; background: #f3f5f8; }
+.kx-congvan i { background: #162a43; }
+.kx-congvan i::before { left: 0; right: 0; background: #2b6ca3; }
+.kx-congvan b { background: #fff; border-bottom: 1px solid #d8dde4; }
+.kx-congvan u, .kx-congvan s { background: #fff; border: 1px solid #d8dde4; }
+.kx-congvan s { background: linear-gradient(#ecf0f5 0 7px, #fff 7px); }
+.tcgd-hang { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; margin-top: 10px; }
+.tcgd-nhan { min-width: 130px; font-weight: 600; }
+.tcgd-chon { display: flex; flex-wrap: wrap; gap: 6px; }
+.tcgd-chon button { min-height: 34px; min-width: 76px; border: 1px solid var(--vien-dam); background: var(--mat); color: var(--chu); border-radius: 999px; cursor: pointer;
+  font: inherit; font-size: 13px; padding: 3px 12px; white-space: nowrap; }
+.tcgd-chon button:hover { background: var(--hover); border-color: var(--chinh); }
+.tcgd-chon button.chon { background: var(--dai-bien); color: #fff; border-color: transparent; font-weight: 600; }
+/* trong bảng nhỏ trên thanh tiêu đề */
+.hop-mau { width: 372px; max-height: calc(100vh - 86px); overflow-y: auto; }
+.hop-mau .bm-luoi { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.bm-nhom { margin: 10px 2px 6px; font-size: 12px; font-weight: 700; color: var(--mo); }
+.bm-dau + .bm-nhom { margin-top: 2px; }
+.hop-mau .tcgd-chon { flex-wrap: nowrap; gap: 5px; }
+.hop-mau .tcgd-chon button { flex: 1 1 0; min-width: 0; min-height: 32px; padding: 3px 4px; font-size: 12.5px; }
+@media (max-width: 600px) { .kieu-o { grid-template-columns: 1fr; } .tcgd-nhan { min-width: 0; width: 100%; } }
+@media print { .kieu-o, .tcgd-hang { display: none !important; } }

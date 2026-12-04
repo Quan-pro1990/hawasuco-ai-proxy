@@ -11,17 +11,21 @@
 ## Màn hình làm việc
 1. **Thanh bên trái (menu)**: các nhóm *Nhân sự*, *Chấm công – tiền lương*, *Thiết lập*. Tài khoản chỉ thấy những trang được phân quyền.
 2. **Tiêu đề trang** ở trên cùng (kèm biểu tượng của trang); bên phải: nút **tên công ty** (đổi công ty), **Dashboard**, **Hướng dẫn**,
-   nút **bảng màu** (đổi màu giao diện), nút **mặt trăng** (giao diện tối / sáng) và **chọn kỳ** (tháng, năm, nút ‹ › sang tháng trước / sau). Kỳ đã chốt lương có dấu 🔒.
+   nút **Giao diện** (biểu tượng bảng màu: kiểu, màu, cỡ chữ), nút **mặt trăng** (giao diện tối / sáng) và **chọn kỳ** (tháng, năm, nút ‹ › sang tháng trước / sau). Kỳ đã chốt lương có dấu 🔒.
 3. Nút **Hướng dẫn** (biểu tượng ?) cạnh tiêu đề trang: mở ngăn bên phải với hướng dẫn của đúng trang đang xem; chuyển trang thì ngăn đổi theo.
    Toàn bộ hướng dẫn: menu *Trợ giúp* → **Hướng dẫn sử dụng** (tìm, in từng phần hoặc in cả bộ).
 4. **Trợ lý ảo** (robot góc phải dưới, phím **Ctrl + K**): hỏi cách làm, tra cứu nhanh nhân viên, hợp đồng, lương…
 
-## Đổi màu giao diện
-- Bấm nút **bảng màu** trên thanh tiêu đề → chọn 1 trong 9 bảng màu: *Xanh nước biển* (mặc định), *Xanh lá*, *Xanh ngọc*, *Xanh chàm*,
-  *Tím*, *Hồng*, *Cam*, *Đỏ đô*, *Than chì* – phần mềm đổi màu ngay, không cần tải lại.
+## Đổi giao diện (kiểu, màu, cỡ chữ)
+- Bấm nút **Giao diện** (biểu tượng bảng màu) trên thanh tiêu đề. Mọi tài khoản đều dùng được, phần mềm đổi ngay, không cần tải lại.
+- **Kiểu**: *Hiện đại* (mặc định – thanh bên chuyển màu, thẻ bo tròn) hoặc **Quản lý công văn** – phẳng, gọn giống phần mềm
+  Quản lý công văn và Thất thoát nước: thanh bên xanh đậm một màu, nút và thẻ góc vuông, viền mảnh, không đổ bóng.
+- **Bảng màu**: 10 màu có sẵn – *Xanh nước biển* (mặc định), *Công văn* (xanh đậm như phần mềm Quản lý công văn), *Xanh lá*, *Xanh ngọc*,
+  *Xanh chàm*, *Tím*, *Hồng*, *Cam*, *Đỏ đô*, *Than chì*. Chọn kiểu *Quản lý công văn* thì bảng màu tự đổi sang *Công văn*.
 - **Màu khác…**: chọn màu bất kỳ (ví dụ màu nhận diện của công ty), phần mềm tự phối các sắc đậm nhạt cho thanh bên, nút, tiêu đề, biểu đồ.
-- Cũng trong bảng đó: **Sáng / Tối / Theo Windows**. Màu chọn được lưu riêng cho từng máy, từng trình duyệt (mỗi người tự chọn màu mình thích);
-  khi in, phiếu và bảng luôn dùng màu gốc. Chọn lại ở **Cài đặt & dữ liệu → Đơn vị & chữ ký → Giao diện màu**.
+- Cũng trong bảng đó: **Sáng / Tối / Theo Windows**, **Cỡ chữ** (*Nhỏ*, *Vừa*, *Lớn*, *Rất lớn*) và **Mật độ** (*Thoáng*, hoặc *Gọn* để xem nhiều dòng hơn).
+- Lựa chọn lưu riêng cho từng máy, từng trình duyệt (mỗi người tự chọn giao diện mình thích); khi in, phiếu và bảng luôn dùng màu gốc.
+  Đủ các lựa chọn kèm hình xem trước: **Cài đặt & dữ liệu → Giao diện** (có nút *Về giao diện mặc định*).
 
 ## Kỳ công
 - Kỳ công tính **từ ngày 21 tháng trước đến ngày 20 tháng này** (đổi ở Cài đặt → Kỳ công & giờ làm). Ví dụ *Tháng 11* = 21/10 – 20/11.
