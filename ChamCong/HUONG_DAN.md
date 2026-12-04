@@ -248,6 +248,11 @@ lao động đến tuổi nghỉ hưu trong 24 tháng (lộ trình Nghị địn
 
 Trang **Tổng quan** nhắc: đơn nghỉ chờ duyệt, hợp đồng sắp / đã hết hạn, nhân viên chưa có hợp đồng, sắp đến tuổi nghỉ hưu, sinh nhật.
 
+**Dashboard toàn màn hình** (nút *Dashboard* trên thanh tiêu đề, giống dashboard của phần mềm Thất thoát nước): thẻ toàn công ty với số lớn
+(tổng thu nhập so tháng trước, lãnh kỳ II, lao động, ngày công; bảo hiểm, thuế, làm thêm, tiến độ chấm công), dòng *cần chú ý* và lưới thẻ từng
+phòng / đội (thanh quỹ lương, vạch tháng trước; thẻ đỏ / cam khi có hợp đồng hết hạn, làm thêm quá 40 giờ, ô chưa chấm). Nút *Toàn màn hình*
+để treo ti vi phòng họp, ‹ › hoặc ← → đổi kỳ, Esc / ✕ đóng; tự làm mới mỗi phút; tài khoản không có quyền tiền lương không thấy số tiền.
+
 ## Chấm công – tiền lương hằng tháng
 
 ### 1. Bảng chấm công

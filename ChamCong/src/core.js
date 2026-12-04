@@ -664,11 +664,13 @@
       }).join('') +
       '</nav><div class="tt-mc" id="tt-maychu"></div><div class="chan" id="chan-sb"></div></aside>' +
       '<div class="chinh-khung"><header class="tb"><button class="menu" aria-label="Menu">' + App.icon('menu') + '</button><h1 id="tieu-de"></h1>' +
+      '<button class="nut nho tb-dash" id="tb-dash" title="Dashboard toàn màn hình – treo màn hình lớn, ti vi phòng họp">' + App.icon('tongquan') + '<span>Dashboard</span></button>' +
       '<button class="nut nho tb-hd" id="tb-hd" hidden aria-expanded="false" title="Hướng dẫn sử dụng trang này">' + App.icon('hoi') + '<span>Hướng dẫn</span></button>' +
       '<button class="nut nho tb-gd" id="tb-gd"></button>' +
       '<div class="ky" id="chon-ky"></div></header><main class="noi" id="noi"></main></div>';
     App.$('.menu', root).onclick = function () { root.classList.toggle('mo-menu'); };
     App.$('#tb-gd', root).onclick = function () { App.datGiaoDien(App.giaoDienToi() ? 'sang' : 'toi'); };
+    App.$('#tb-dash', root).onclick = function () { if (App.moDashboard) App.moDashboard(); };
     nutGiaoDien();
     App.$('nav', root).addEventListener('click', function () { root.classList.remove('mo-menu'); });
   }

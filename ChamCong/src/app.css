@@ -732,6 +732,52 @@ td.bac-tat { background: repeating-linear-gradient(135deg, var(--soc1), var(--so
 /* ============ Hướng dẫn sử dụng từng phần ============ */
 .tb-hd { flex: none; gap: 5px; color: var(--chinh); border-color: var(--gy-vien); background: var(--chinh-nhat); }
 .tb-hd[hidden] { display: none; }
+.tb-dash { flex: none; gap: 5px; color: var(--chinh); border-color: var(--gy-vien); background: var(--chinh-nhat); }
+
+/* ---------- Dashboard toàn màn hình (giống bên Thất thoát nước) ---------- */
+body.co-dashboard { overflow: hidden; }
+.dashboard { position: fixed; inset: 0; z-index: 900; background: var(--nen); color: var(--chu); overflow-y: auto; }
+.dash-dau { position: sticky; top: 0; z-index: 1; background: var(--nut-chinh, var(--chinh)); color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; }
+.dash-dau b { display: block; font-size: 20px; font-weight: 700; }
+.dash-dau span { font-size: 13.5px; opacity: .92; }
+.dash-nut { display: flex; gap: 8px; flex-shrink: 0; }
+.dash-nut button { background: transparent; border: 1px solid rgba(255,255,255,.55); color: #fff; border-radius: 8px; padding: 6px 12px; cursor: pointer; font: inherit; font-size: 14px; }
+.dash-nut button:hover { background: rgba(255,255,255,.14); }
+.dash-noidung { padding: 18px 20px 30px; max-width: 1600px; margin: 0 auto; }
+.dash-toan { background: var(--mat); border: 1px solid var(--vien); border-radius: 14px; padding: 16px 20px; margin-bottom: 14px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 36px; }
+.dash-toan small { display: block; color: var(--mo); font-size: 13.5px; }
+.dash-toan b { display: block; font-size: 42px; font-weight: 700; color: var(--chinh-chu); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.dash-toan em { display: block; font-style: normal; font-size: 13px; color: var(--mo); margin-top: 2px; }
+.dash-toan em.tang { color: var(--do); } .dash-toan em.giam { color: var(--xanh); }
+.dash-chips { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; }
+.dash-chips span, .dash-chu-y span { background: var(--tt-nen); border-radius: 999px; padding: 4px 11px; font-size: 13.5px; color: var(--chu); }
+.dash-chu-y { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.dash-chu-y span.ok { background: rgba(30,123,52,.14); color: var(--xanh); font-weight: 600; }
+.dash-chu-y span.canh { background: rgba(180,90,0,.14); color: var(--cam); font-weight: 600; }
+.dash-chu-y span.nguy { background: rgba(192,38,38,.14); color: var(--do); font-weight: 600; }
+.dash-luoi { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+.dash-the { background: var(--mat); border: 1px solid var(--vien); border-top: 5px solid var(--chinh); border-radius: 12px; padding: 14px 16px; cursor: pointer; }
+.dash-the:hover { box-shadow: 0 4px 14px rgba(15,30,50,.12); }
+.dash-the.vuot { border-top-color: var(--do); }
+.dash-the.canh { border-top-color: var(--cam); }
+.dash-the.thieu { border-top-color: var(--vien); }
+.dash-ten { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; }
+.dash-ten b { font-size: 16.5px; }
+.dash-ten span { font-size: 13px; color: var(--mo); }
+.dash-so { font-size: 34px; font-weight: 700; color: var(--chinh-chu); margin: 6px 0 8px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.dash-the.vuot .dash-so { color: var(--do); }
+.dash-so small { font-size: 14px; font-weight: 400; color: var(--mo); }
+.dash-thanh { position: relative; height: 12px; background: var(--duong); border-radius: 6px; }
+.dash-thanh i { display: block; height: 100%; background: var(--s1); border-radius: 6px; }
+.dash-the.vuot .dash-thanh i { background: var(--do); }
+.dash-thanh em { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1px; background: var(--chu); border-radius: 2px; }
+.dash-phu { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: 13.5px; color: var(--mo); }
+.dash-phu .tang { color: var(--do); font-weight: 600; } .dash-phu .giam { color: var(--xanh); font-weight: 600; }
+.dash-phu .ok { color: var(--xanh); } .dash-phu .canh { color: var(--cam); font-weight: 600; } .dash-phu .nguy { color: var(--do); font-weight: 600; }
+.dash-chu { text-align: center; color: var(--mo); font-size: 13px; margin-top: 18px; }
+@media (min-width: 1800px) { .dash-toan b { font-size: 54px; } .dash-so { font-size: 42px; } .dash-ten b { font-size: 19px; } .dash-phu, .dash-chu-y span, .dash-chips span { font-size: 15px; } }
+@media (max-width: 600px) { .dash-dau { flex-wrap: wrap; } .dash-toan b { font-size: 32px; } }
+@media print { .dashboard, .tb-dash { display: none !important; } }
 .tb-hd[aria-expanded="true"] { background: var(--nut-chinh); color: #fff; border-color: var(--nut-chinh); }
 .hd-trang { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 16px; align-items: start; }
 .hd-muc { position: sticky; top: 74px; padding: 12px; max-height: calc(100vh - 92px); display: flex; flex-direction: column; margin-bottom: 0; }
@@ -795,7 +841,7 @@ td.bac-tat { background: repeating-linear-gradient(135deg, var(--soc1), var(--so
   .hd-muc { position: static; max-height: none; }
   .hd-muc nav { max-height: 190px; }
   .hd-bai { padding: 14px 16px; }
-  .tb-hd span { display: none; }
+  .tb-hd span, .tb-dash span { display: none; }
 }
 /* in hướng dẫn */
 .hd-in { font-size: 12.5pt; line-height: 1.5; }
