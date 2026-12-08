@@ -91,5 +91,17 @@ class TestObdVoiGiaLap(unittest.TestCase):
         self.assertIn("tra YDT", ma[0].mo_ta)
 
 
+class TestMaHienThi(unittest.TestCase):
+    def test_tra_ma_so_va_er(self):
+        from obd_core import tra_ma_hien_thi
+        self.assertIn("phun xăng", tra_ma_hien_thi("39"))
+        self.assertIn("ECU không truyền", tra_ma_hien_thi("Er1"))
+        self.assertIn("ECU không truyền", tra_ma_hien_thi("er1"))
+
+    def test_ma_khong_co(self):
+        from obd_core import tra_ma_hien_thi
+        self.assertIn("Không có", tra_ma_hien_thi("99"))
+
+
 if __name__ == "__main__":
     unittest.main()

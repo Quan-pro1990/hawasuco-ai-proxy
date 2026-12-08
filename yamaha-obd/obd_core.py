@@ -47,6 +47,41 @@ MO_TA_MA = {
 
 MO_TA_MAC_DINH = "Chưa có trong bảng mô tả - tra YDT hoặc sách sửa chữa Yamaha"
 
+# Mã hiển thị của chính xe Exciter 150 (đồng hồ hoặc chế độ tự chẩn đoán),
+# không phải mã OBD-II P/C/B/U. Nguồn: bảng "Bảng mã lỗi xe Yamaha Exciter 150
+# cập nhật mới nhất" của một trang tham khảo bên thứ ba. CHƯA xác nhận với sách
+# chính hãng và CHƯA rõ đời xe (bảng không ghi). Dùng để tham khảo.
+MA_HIEN_THI_EXCITER_150 = {
+    "12": "Cảm biến tốc độ truyền tín hiệu không bình thường",
+    "13": "Cảm biến nhiệt độ khí nạp truyền tín hiệu không bình thường",
+    "14": "Bướm ga có vấn đề hoặc hệ thống khí nạp không ổn định",
+    "15": "Mất tín hiệu từ cảm biến bướm ga",
+    "16": "Cảm biến vị trí bướm ga bị lỗi",
+    "21": "Không có tín hiệu từ cảm biến nhiệt độ dung dịch làm mát",
+    "22": "Cảm biến nhiệt độ khí nạp không truyền tín hiệu",
+    "24": "Cảm biến O2 không hoạt động",
+    "30": "Xe bị lật",
+    "39": "Vòi phun xăng không có tín hiệu",
+    "41": "Không nhận được tín hiệu từ cảm biến góc nghiêng",
+    "42": "Cảm biến tốc độ không truyền tín hiệu bình thường",
+    "44": "Lỗi trong ECU",
+    "46": "Bộ điều chỉnh không hoạt động (ắc quy/sạc)",
+    "50": "Bộ nhớ trong ECU gặp sự cố",
+    "96": "Điện áp ắc quy giảm ngay sau khi bật công tắc",
+    "Er1": "ECU không truyền tín hiệu (liên quan dụng cụ chẩn đoán)",
+    "Er2": "ECU không gửi tín hiệu trong thời gian quy định",
+    "Er3": "Không nhận tín hiệu từ ECU",
+    "Er4": "Không nhận tín hiệu từ đồng hồ đo / dụng cụ chẩn đoán",
+}
+
+
+def tra_ma_hien_thi(ma: str) -> str:
+    """Tra mã hiển thị của xe (ví dụ '39' hoặc 'Er1'). Không phân biệt hoa thường."""
+    khoa = ma.strip()
+    if khoa.lower().startswith("er"):
+        khoa = "Er" + khoa[2:]
+    return MA_HIEN_THI_EXCITER_150.get(khoa, "Không có trong bảng mã hiển thị Exciter 150")
+
 # Các chuỗi adapter trả về khi có lỗi giao tiếp.
 _CHUOI_LOI = (
     "NO DATA",
