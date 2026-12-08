@@ -1,19 +1,38 @@
 @echo off
-rem Đóng gói phần mềm thành một file DocLoiYamaha.exe chạy trực tiếp trên Windows.
-rem Chạy file này trong thư mục yamaha-obd, cần Python 3.9+ đã cài sẵn (tick "Add Python to PATH" khi cài).
+rem Đóng gói phần mềm thành:
+rem   dist\DocLoiYamaha.exe          : file chạy trực tiếp, không cần cài
+rem   dist\CaiDat_DocLoiYamaha.exe   : trình cài đặt một cú bấm (cần Inno Setup 6)
+rem Chạy file này trong thư mục yamaha-obd. Cần Python 3.9+ (tick "Add Python to PATH").
 
 echo Cai thu vien can thiet...
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt pyinstaller
 if errorlevel 1 goto loi
 
-echo Dang dong goi...
+echo Dang dong goi phan mem...
 python -m PyInstaller --noconfirm --onefile --windowed --name DocLoiYamaha dtc_gui.py
 if errorlevel 1 goto loi
 
+set "ISCC="
+if exist "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" set "ISCC=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe"
+if exist "%ProgramFiles%\Inno Setup 6\ISCC.exe" set "ISCC=%ProgramFiles%\Inno Setup 6\ISCC.exe"
+
+if "%ISCC%"=="" goto khongcoinno
+
+echo Dang tao trinh cai dat...
+"%ISCC%" "installer\DocLoiYamaha.iss"
+if errorlevel 1 goto loi
+
 echo.
-echo Xong. File chay nam tai: dist\DocLoiYamaha.exe
-echo Ban co the copy file nay sang may khac, khong can cai Python.
+echo Xong. Gui file dist\CaiDat_DocLoiYamaha.exe cho nguoi dung. Bam dup de cai.
+pause
+exit /b 0
+
+:khongcoinno
+echo.
+echo Xong file chay: dist\DocLoiYamaha.exe
+echo Chua tim thay Inno Setup 6, nen chua tao trinh cai dat.
+echo Cai Inno Setup 6 tu https://jrsoftware.org/isinfo.php roi chay lai file nay.
 pause
 exit /b 0
 
