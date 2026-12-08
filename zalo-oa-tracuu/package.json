@@ -7,7 +7,7 @@
   "engines": { "node": ">=18.17" },
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test/",
+    "test": "node --test test/tracuu.test.js test/thongbao.test.js",
     "wsdl": "node scripts/wsdl.js"
   }
 }
