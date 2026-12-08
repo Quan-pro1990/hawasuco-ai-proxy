@@ -4,10 +4,15 @@
   "description": "Zalo Official Account: khách hàng tra cứu hóa đơn điện tử qua eBillTracking",
   "private": true,
   "main": "server.js",
-  "engines": { "node": ">=18.17" },
+  "engines": {
+    "node": ">=18.17"
+  },
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test/tracuu.test.js test/thongbao.test.js",
+    "test": "node --test test/tracuu.test.js test/thongbao.test.js test/congno-sql.test.js",
     "wsdl": "node scripts/wsdl.js"
+  },
+  "dependencies": {
+    "mssql": "^11.0.3"
   }
 }

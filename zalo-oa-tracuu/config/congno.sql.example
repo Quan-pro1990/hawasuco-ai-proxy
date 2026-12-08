@@ -1,0 +1,11 @@
+-- MẪU - IT phải thay tên bảng/cột theo CSDL QLKH thật trước khi dùng.
+-- Quy ước: đúng một tham số @MaKH; trả về các cột ky, so_tien, han_tt; chỉ SELECT.
+-- Lưu thành file (vd config/congno.sql) và đặt CONGNO_SQL_FILE trỏ tới file đó.
+SELECT  hd.KyHoaDon                                        AS ky,
+        hd.SoTienConNo                                     AS so_tien,
+        CONVERT(varchar(10), hd.HanThanhToan, 103)         AS han_tt
+FROM    dbo.HoaDon hd
+JOIN    dbo.KhachHang kh ON kh.IDKH = hd.IDKH
+WHERE   kh.MaKH = @MaKH
+  AND   hd.SoTienConNo > 0
+ORDER BY hd.NamKy, hd.ThangKy;

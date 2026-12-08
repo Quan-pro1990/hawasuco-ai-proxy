@@ -106,3 +106,15 @@ Quy tắc:
 - Dữ liệu liên kết lưu tại `STORE_FILE` (mode 600, nằm trong `data/`).
 
 **Chưa kiểm chứng:** endpoint ZNS (`lib/zns.js`) và định dạng phản hồi được viết từ kiến thức chung về Zalo; cần đối chiếu trên developers.zalo.me và đặt đúng `ZNS_URL` trước khi gửi thật.
+
+## Đọc công nợ trực tiếp từ phần mềm quản lý khách hàng (QLKH)
+
+Mặc định job thông báo đọc công nợ từ file JSON. Để đọc trực tiếp từ CSDL QLKH (SQL Server):
+
+1. IT cấp một **tài khoản chỉ đọc** cho QLKH (chỉ có quyền SELECT trên bảng cần dùng).
+2. Viết câu truy vấn theo mẫu `config/congno.sql.example`, thay tên bảng và cột thật. Quy ước: một tham số `@MaKH`, trả về các cột `ky`, `so_tien`, `han_tt`.
+3. Trong `.env`, đặt `CONGNO_SOURCE=sql`, điền `QLKH_SERVER`, `QLKH_DATABASE`, `QLKH_USER`, `QLKH_PASSWORD`, `CONGNO_SQL_FILE`.
+4. Chạy thử: `node scripts/thongbao.js --ky 2026-12 --dry-run`. Kiểm tra số khách và số tiền có đúng với phần mềm không trước khi gửi thật.
+
+Dịch vụ từ chối câu truy vấn có lệnh ghi (INSERT, UPDATE, DELETE, SELECT INTO, EXEC...) hoặc có nhiều câu lệnh.
+Mật khẩu chỉ nằm trong biến môi trường, không ghi vào code hay repo.
