@@ -14,8 +14,10 @@ python -m PyInstaller --noconfirm --onefile --windowed --name DocLoiYamaha dtc_g
 if errorlevel 1 goto loi
 
 set "ISCC="
-if exist "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" set "ISCC=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe"
-if exist "%ProgramFiles%\Inno Setup 6\ISCC.exe" set "ISCC=%ProgramFiles%\Inno Setup 6\ISCC.exe"
+for %%V in (7 6) do (
+  if exist "%ProgramFiles(x86)%\Inno Setup %%V\ISCC.exe" set "ISCC=%ProgramFiles(x86)%\Inno Setup %%V\ISCC.exe"
+  if exist "%ProgramFiles%\Inno Setup %%V\ISCC.exe" set "ISCC=%ProgramFiles%\Inno Setup %%V\ISCC.exe"
+)
 
 if "%ISCC%"=="" goto khongcoinno
 
@@ -32,7 +34,7 @@ exit /b 0
 echo.
 echo Xong file chay: dist\DocLoiYamaha.exe
 echo Chua tim thay Inno Setup 6, nen chua tao trinh cai dat.
-echo Cai Inno Setup 6 tu https://jrsoftware.org/isinfo.php roi chay lai file nay.
+echo Cai Inno Setup tu https://jrsoftware.org/isinfo.php roi chay lai file nay.
 pause
 exit /b 0
 
