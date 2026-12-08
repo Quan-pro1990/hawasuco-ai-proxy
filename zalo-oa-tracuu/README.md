@@ -148,3 +148,16 @@ Trước khi bật, chạy `--dot 1 --dry-run` để xem danh sách. Lệnh cron
 - `HUYLIENKET <Mã KH>`: hủy một mã. Nếu chỉ còn một mã, có thể gửi `HUYLIENKET` không kèm mã.
 - Số mã tối đa mỗi Zalo: `MAX_MA_KH` (mặc định 10).
 - Mỗi mã nhận thông báo riêng, theo SĐT đã đăng ký cho mã đó.
+
+## Cài đặt trên máy Windows (một lần bấm)
+
+1. Chép cả thư mục `zalo-oa-tracuu` vào máy chủ (ví dụ `D:\ZaloOA-TraCuu`).
+2. Bấm đúp **`cai-dat.cmd`**. Chọn **Yes** khi Windows hỏi quyền Administrator.
+3. Khi được hỏi, nhập các thông tin Zalo (App ID, Secret Key, Refresh token, ID template ZNS).
+4. Khi được hỏi đường dẫn `Web.config` của hệ thống cũ, kéo file đó vào cửa sổ rồi Enter. Trình cài đặt tự lấy thông tin kết nối QLKH, mật khẩu không hiển thị. Để trống nếu muốn bỏ qua.
+
+Trình cài đặt sẽ: cài Node.js nếu chưa có, cài thư viện, tạo `.env`, đăng ký dịch vụ chạy khi máy khởi động, đăng ký lịch gửi thông báo theo `NGAYSEGUI` và `NGAYSEGUILANHAI`, rồi kiểm tra dịch vụ.
+
+Vẫn cần làm ngoài máy: tên miền HTTPS trỏ về máy chủ và chuyển tiếp cổng 443 (IT thực hiện).
+
+**Chưa hoàn tất:** kết nối QLKH đã lấy được, nhưng câu truy vấn công nợ (`config/congno.sql`) chưa có vì chưa biết tên bảng và thủ tục thật trong CSDL EOSHG. Trước khi chuyển `CONGNO_SOURCE=sql`, cần IT cung cấp câu truy vấn hoặc tên thủ tục công nợ. Cho đến lúc đó, job vẫn dùng file `data/congno.json`.
