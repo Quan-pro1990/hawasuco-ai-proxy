@@ -2,6 +2,8 @@
 // Chạy job thông báo tiền nước. Ví dụ (đặt vào cron hằng tháng):
 //   node scripts/thongbao.js --ky 2026-12 --dry-run     xem trước, không gửi
 //   node scripts/thongbao.js --ky 2026-12               gửi thật
+//   node scripts/thongbao.js --dot 1                    gửi lần 1 cho tháng hiện tại
+//   node scripts/thongbao.js --dot 2                    gửi lần 2 (nhắc lại cho khách còn nợ)
 const path = require('path');
 const { loadConfig, thieu } = require('../lib/config');
 const { LinkStore } = require('../lib/store');
@@ -39,11 +41,20 @@ function taoNguonCongNo(nguon) {
 (async () => {
   const cfg = loadConfig();
   const dryRun = process.argv.includes('--dry-run');
-  const period = arg('--ky');
-  if (!period || !/^\d{4}-\d{2}$/.test(period)) {
-    console.error('Thiếu hoặc sai --ky (dạng YYYY-MM, ví dụ 2026-12)');
+  // Kỳ: mặc định tháng hiện tại (theo múi giờ của máy chủ).
+  const now = new Date();
+  const ky = arg('--ky') || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  if (!/^\d{4}-\d{2}$/.test(ky)) {
+    console.error('Sai --ky (dạng YYYY-MM, ví dụ 2026-12)');
     process.exit(2);
   }
+  // Lịch 2 lần/tháng: --dot 1 (ngày gửi lần 1) hoặc --dot 2 (lần nhắc lại). Không có --dot thì gửi một lần cho kỳ.
+  const dot = arg('--dot');
+  if (dot !== undefined && dot !== '1' && dot !== '2') {
+    console.error('Sai --dot (chỉ 1 hoặc 2)');
+    process.exit(2);
+  }
+  const period = dot ? `${ky}-L${dot}` : ky;
   const nguon = process.env.CONGNO_SOURCE || (process.env.QLKH_SERVER ? 'sql' : 'file');
 
   const thieuBien = thieu(cfg).filter((x) => !x.startsWith('LINK_SECRET') && !x.startsWith('PUBLIC_BASE_URL'));

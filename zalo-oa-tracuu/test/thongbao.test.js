@@ -5,7 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { parseLienKet, laHuy, createLienKet } = require('../lib/lienket');
+const { parseLienKet, parseHuy, createLienKet } = require('../lib/lienket');
 const { LinkStore } = require('../lib/store');
 const { FileCongNo } = require('../lib/congno');
 const { ZnsSender, chuanHoaSdt } = require('../lib/zns');
@@ -31,9 +31,9 @@ test('parseLienKet và HUYLIENKET', () => {
   assert.deepEqual(parseLienKet('LIENKET KH1 0912 345 678'), { maKH: 'KH1', sdt: '0912345678' });
   assert.deepEqual(parseLienKet('lien ket KH1 0912345678'), { maKH: 'KH1', sdt: '0912345678' });
   assert.equal(parseLienKet('LIENKET KH1'), null);
-  assert.equal(laHuy('HUYLIENKET'), true);
-  assert.equal(laHuy('huy lien ket'), true);
-  assert.equal(laHuy('huy'), false);
+  assert.deepEqual(parseHuy('HUYLIENKET'), { maKH: null });
+  assert.deepEqual(parseHuy('huy lien ket KH2'), { maKH: 'KH2' });
+  assert.equal(parseHuy('huy'), null);
 });
 
 test('liên kết đúng mã + SĐT thì lưu; sai thì không lưu và không lộ thông tin', async () => {
@@ -42,11 +42,11 @@ test('liên kết đúng mã + SĐT thì lưu; sai thì không lưu và không l
   const h = createLienKet({ ebill, zalo, store, tracuu: async () => {} });
 
   await h('u1', 'LIENKET KH1 0900000000');
-  assert.equal(store.get('u1'), null);
+  assert.equal(store.listar('u1').length, 0);
   assert.match(zalo.sent.at(-1).t, /Không tìm thấy/);
 
   await h('u1', 'LIENKET KH1 0912345678');
-  assert.equal(store.get('u1').maKH, 'KH1');
+  assert.equal(store.listar('u1')[0].maKH, 'KH1');
   assert.equal(store.activeLinks().length, 1);
   assert.match(zalo.sent.at(-1).t, /Đã liên kết/);
 
@@ -116,8 +116,8 @@ test('job: lỗi ZNS của một khách không dừng cả đợt và không đ�
   const r = await chayThongBao({ store, congno, zns, period: '2026-12', log: () => {} });
   assert.equal(r.loi, 1);
   assert.equal(r.gui, 1);
-  assert.equal(store.wasSent('2026-12', 'KH1'), false);
-  assert.equal(store.wasSent('2026-12', 'KH4'), true);
+  assert.equal(store.wasSent('2026-12', 'u1:KH1'), false);
+  assert.equal(store.wasSent('2026-12', 'u4:KH4'), true);
 });
 
 test('ZnsSender yêu cầu có template và gửi đúng số đã chuẩn hóa', async () => {
@@ -133,4 +133,45 @@ test('ZnsSender yêu cầu có template và gửi đúng số đã chuẩn hóa'
   assert.equal(body.phone, '84912345678');
   assert.equal(body.template_id, 'TPL1');
   assert.equal(body.template_data.ma_kh, 'KH1');
+});
+
+test('một Zalo liên kết nhiều mã khách hàng, hủy từng mã, không hủy nhầm', async () => {
+  const store = new LinkStore(tmp('multi.json'));
+  const zalo = fakeZalo();
+  const data = {
+    khachHangTim: async ({ maKH }) => [{ MaKH: maKH, DienThoai: '0912345678', IDKH: maKH }],
+    hoaDonList: async () => [],
+  };
+  const h = createLienKet({ ebill: data, zalo, store, tracuu: async () => {} });
+
+  await h('u1', 'LIENKET KH1 0912345678');
+  await h('u1', 'LIENKET KH2 0912345678');
+  assert.deepEqual(store.listar('u1').map((l) => l.maKH), ['KH1', 'KH2']);
+  assert.match(zalo.sent.at(-1).t, /KH1, KH2/);
+
+  // Nhiều mã thì HUYLIENKET không kèm mã sẽ không hủy gì.
+  await h('u1', 'HUYLIENKET');
+  assert.equal(store.listar('u1').length, 2);
+  assert.match(zalo.sent.at(-1).t, /HUYLIENKET <Mã KH>/);
+
+  await h('u1', 'HUYLIENKET KH1');
+  assert.deepEqual(store.listar('u1').map((l) => l.maKH), ['KH2']);
+
+  // Mã đã liên kết không bị tính lại.
+  await h('u1', 'LIENKET KH2 0912345678');
+  assert.match(zalo.sent.at(-1).t, /đã được liên kết/);
+
+  // Chỉ còn một mã thì HUYLIENKET không cần mã.
+  await h('u1', 'HUYLIENKET');
+  assert.equal(store.listar('u1').length, 0);
+});
+
+test('giới hạn số mã mỗi Zalo và định dạng cũ vẫn đọc được', async () => {
+  const fs = require('fs');
+  const f = tmp('old.json');
+  fs.writeFileSync(f, JSON.stringify({ links: { u9: { maKH: 'OLD1', sdt: '0912345678', hoatDong: true } }, sent: {} }));
+  const store = new LinkStore(f);
+  assert.deepEqual(store.listar('u9').map((l) => l.maKH), ['OLD1']);
+  for (let i = 0; i < 20; i++) store.link('u9', { maKH: 'X' + i, sdt: '0912345678' });
+  assert.ok(store.listar('u9').length <= 10);
 });

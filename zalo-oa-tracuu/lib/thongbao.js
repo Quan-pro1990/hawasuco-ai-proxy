@@ -9,7 +9,8 @@ async function chayThongBao({ store, congno, zns, period, dryRun = false, linkTr
 
   for (const [zaloId, l] of store.activeLinks()) {
     ket.tong++;
-    if (store.wasSent(period, l.maKH)) { ket.daGui++; continue; }
+    const khoa = `${zaloId}:${l.maKH}`;
+    if (store.wasSent(period, khoa)) { ket.daGui++; continue; }
 
     let cn;
     try { cn = await congno.get(l.maKH); } catch (e) { ket.loi++; log(`[loi-congno] ${l.maKH}: ${e.message}`); continue; }
@@ -31,7 +32,7 @@ async function chayThongBao({ store, congno, zns, period, dryRun = false, linkTr
     }
     try {
       await zns.send(l.sdt, data, `${period}-${l.maKH}`);
-      store.markSent(period, l.maKH);
+      store.markSent(period, khoa);
       ket.gui++;
     } catch (e) {
       ket.loi++;

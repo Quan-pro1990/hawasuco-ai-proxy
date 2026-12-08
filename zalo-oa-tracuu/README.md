@@ -118,3 +118,33 @@ Mặc định job thông báo đọc công nợ từ file JSON. Để đọc tr�
 
 Dịch vụ từ chối câu truy vấn có lệnh ghi (INSERT, UPDATE, DELETE, SELECT INTO, EXEC...) hoặc có nhiều câu lệnh.
 Mật khẩu chỉ nằm trong biến môi trường, không ghi vào code hay repo.
+
+## Lịch gửi 2 lần mỗi tháng
+
+Lần 1 gửi cho tất cả khách còn nợ. Lần 2 nhắc lại cho khách vẫn còn nợ (khách đã gửi ở lần 1 vẫn được gửi lại ở lần 2, vì mỗi lần có khóa riêng).
+
+Đặt trong `.env` (giống cấu hình hệ thống cũ):
+
+```
+NGAYSEGUI=5        # ngày gửi lần 1
+NGAYSEGUILANHAI=20 # ngày gửi lần 2
+GIOGUILANHAI=8     # giờ gửi (cả hai lần)
+```
+
+Cron trên máy chủ (đổi giá trị theo `.env`; nên đặt múi giờ Việt Nam):
+
+```bash
+CRON_TZ=Asia/Ho_Chi_Minh
+0 8 5 * *   cd /duong-dan/zalo-oa-tracuu && node scripts/thongbao.js --dot 1 >> data/thongbao.log 2>&1
+0 8 20 * *  cd /duong-dan/zalo-oa-tracuu && node scripts/thongbao.js --dot 2 >> data/thongbao.log 2>&1
+```
+
+Trước khi bật, chạy `--dot 1 --dry-run` để xem danh sách. Lệnh cron phải khớp với `NGAYSEGUI`, `NGAYSEGUILANHAI`, `GIOGUILANHAI`.
+
+## Một Zalo liên kết nhiều mã khách hàng
+
+- `LIENKET <Mã KH> <SĐT>`: thêm một mã. Mỗi mã kiểm tra riêng với SĐT của nó.
+- `DANHSACH`: xem các mã đang liên kết.
+- `HUYLIENKET <Mã KH>`: hủy một mã. Nếu chỉ còn một mã, có thể gửi `HUYLIENKET` không kèm mã.
+- Số mã tối đa mỗi Zalo: `MAX_MA_KH` (mặc định 10).
+- Mỗi mã nhận thông báo riêng, theo SĐT đã đăng ký cho mã đó.
