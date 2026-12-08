@@ -1,0 +1,13 @@
+{
+  "name": "zalo-oa-tracuu-hoadon",
+  "version": "1.0.0",
+  "description": "Zalo Official Account: khách hàng tra cứu hóa đơn điện tử qua eBillTracking",
+  "private": true,
+  "main": "server.js",
+  "engines": { "node": ">=18.17" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/",
+    "wsdl": "node scripts/wsdl.js"
+  }
+}
