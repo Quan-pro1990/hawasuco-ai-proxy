@@ -44,7 +44,7 @@ npm run wsdl
 - Tham số `KHGetList` (đang dùng `maKH`, `tenKH`, `maKV`), `TTGetList` (`IDKH`), `HDDTGet` / `INVGet` (`NAM`, `THANG`, `IDHD`).
 - Tên phần tử bản ghi trong XML trả về: đặt `EBILL_TAG_KH` và `EBILL_TAG_HD` trong `.env`.
 - Tên trường khách hàng dùng để so khớp (`MaKH`, `DienThoai`, `IDKH`) và trường hóa đơn (`SoHD`, `TongTien`, `NgayLap`) nằm trong `lib/tracuu.js`
-  và `lib/tracuu.js → dong()`; sửa theo WSDL nếu tên khác.
+  và hàm `dong()` trong `lib/tracuu.js`; sửa theo WSDL nếu tên khác.
 
 Lưu ý phân trang: tài liệu ghi danh sách hóa đơn có phân trang 10 dòng/trang. Bản hiện tại chỉ lấy trang đầu
 (và chỉ hiển thị 5 hóa đơn mới nhất). Nếu cần tra cứu sâu hơn, bổ sung tham số trang.
@@ -78,3 +78,31 @@ lib/xml.js         đọc / ghi XML tối thiểu
 scripts/wsdl.js    đọc WSDL để đối chiếu tên hàm
 test/              unit test (node --test)
 ```
+
+## Liên kết khách hàng và thông báo tiền nước
+
+Khách tự liên kết trong OA:
+
+- `LIENKET <Mã KH> <SĐT>`: kiểm tra mã và SĐT với eBill, khớp thì lưu liên kết.
+- `HUYLIENKET`: hủy liên kết, không nhận thông báo nữa.
+
+Thông báo tiền gửi bằng ZNS (không dùng tin CS, vì tin CS chỉ gửi được trong thời gian ngắn sau khi khách nhắn):
+
+```bash
+node scripts/thongbao.js --ky 2026-12 --dry-run   # xem trước danh sách, không gửi
+node scripts/thongbao.js --ky 2026-12             # gửi thật
+```
+
+Yêu cầu:
+
+1. `CONGNO_FILE`: file JSON công nợ theo mã KH. Hiện chưa có API công nợ, nên cần xuất file từ phần mềm quản lý khách hàng trước mỗi đợt.
+2. `ZNS_TEMPLATE_ID`: template ZNS đã duyệt, có các biến `ma_kh`, `ky`, `so_tien`, `han_tt`, `link`.
+3. Đặt lệnh trên vào cron hằng tháng (ví dụ ngày 5, 08:00).
+
+Quy tắc:
+
+- Mỗi khách chỉ nhận một thông báo cho mỗi kỳ. Chạy lại không gửi trùng.
+- Lỗi của một khách không làm dừng cả đợt. Khách lỗi được ghi log và thử lại ở đợt sau.
+- Dữ liệu liên kết lưu tại `STORE_FILE` (mode 600, nằm trong `data/`).
+
+**Chưa kiểm chứng:** endpoint ZNS (`lib/zns.js`) và định dạng phản hồi được viết từ kiến thức chung về Zalo; cần đối chiếu trên developers.zalo.me và đặt đúng `ZNS_URL` trước khi gửi thật.

@@ -10,6 +10,8 @@ const { ZaloOA, verifyWebhookSignature } = require('./lib/zalo');
 const ebill = require('./lib/ebill');
 const { makeToken, openToken } = require('./lib/link');
 const { createTraCuu, Limiter, HUONG_DAN } = require('./lib/tracuu');
+const { createLienKet } = require('./lib/lienket');
+const { LinkStore } = require('./lib/store');
 
 const MAX_BODY = 256 * 1024;
 
@@ -35,7 +37,9 @@ function send(res, code, body, headers = {}) {
 function createApp(cfg) {
   const zalo = new ZaloOA({ ...cfg.zalo });
   const linkFor = (d) => `${cfg.publicBaseUrl}/hoadon/${makeToken(d, cfg.linkSecret, cfg.linkTtlHours * 3600)}`;
-  const xuLy = createTraCuu({ ebill, zalo, linkFor, limiter: new Limiter() });
+  const tracuu = createTraCuu({ ebill, zalo, linkFor, limiter: new Limiter() });
+  const store = new LinkStore(cfg.storeFile);
+  const xuLy = createLienKet({ ebill, zalo, store, tracuu });
 
   async function xuLySuKien(evt) {
     if (String(evt.recipient?.id || '') !== String(cfg.zalo.oaId)) return; // không phải OA của mình
@@ -43,7 +47,7 @@ function createApp(cfg) {
     if (!userId) return;
     try {
       if (evt.event_name === 'follow') {
-        await zalo.sendText(userId, 'Cảm ơn bạn đã quan tâm! ' + HUONG_DAN);
+        await zalo.sendText(userId, 'Cảm ơn bạn đã quan tâm! ' + HUONG_DAN + '\n\nNhận thông báo tiền nước: LIENKET <Mã KH> <SĐT>');
       } else if (evt.event_name === 'user_send_text') {
         await xuLy(userId, evt.message?.text || '');
       }

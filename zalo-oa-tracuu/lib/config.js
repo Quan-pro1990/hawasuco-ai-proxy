@@ -7,6 +7,7 @@ function loadConfig(env = process.env) {
     publicBaseUrl: String(env.PUBLIC_BASE_URL || '').replace(/\/$/, ''),
     linkSecret: env.LINK_SECRET || '',
     linkTtlHours: Number(env.LINK_TTL_HOURS || 24),
+    storeFile: env.STORE_FILE || path.join(__dirname, '..', 'data', 'lienket.json'),
     zalo: {
       appId: env.ZALO_APP_ID || '',
       secretKey: env.ZALO_SECRET_KEY || '',
