@@ -401,7 +401,8 @@
           o('Địa chỉ', 'congTy.diaChi', 'chu') + o('Điện thoại', 'congTy.dienThoai', 'chu') +
           o('Địa danh (nơi lập biểu)', 'congTy.diaDanh', 'chu', 'In ở dòng “…, ngày … tháng … năm …”, vd Cần Thơ') +
           o('Mẫu biểu ban hành theo', 'congTy.thongTu', [['133', 'Thông tư 133/2016/TT-BTC (DN nhỏ và vừa)'], ['200', 'Thông tư 200/2014/TT-BTC']]) +
-          o('Tiêu đề bảng lương', 'congTy.tieuDeBangLuong', 'chu', 'vd BẢNG THANH TOÁN TIỀN LƯƠNG VĂN PHÒNG CÔNG TY') + '<span></span>' +
+          o('Tiêu đề bảng lương', 'congTy.tieuDeBangLuong', 'chu', 'vd BẢNG THANH TOÁN TIỀN LƯƠNG VĂN PHÒNG CÔNG TY') +
+          '<div class="o" data-giu-chu>' + o('Có các đội (gọi đơn vị là “phòng / đội”; bỏ chọn: gọi là “phòng, ban”)', 'caiDat.coDoi', 'bool') + '</div>' +
           '<h4>Người ký trên bảng lương, phiếu lương</h4>' +
           o('Người lập biểu', 'congTy.nguoiLap', 'chu') + o('Kế toán trưởng', 'congTy.keToan', 'chu') + o('Giám đốc', 'congTy.giamDoc', 'chu') + '<span></span>' +
           '<h4>Người ký trên bảng chấm công (mẫu 01a-LĐTL)</h4>' +
@@ -572,6 +573,7 @@
       if (p === 'caiDat.luongCoSo' && App.apDungBangLuong) App.apDungBangLuong();
       if (p === 'caiDat.ngayDauKy') { try { sessionStorage.removeItem('ChamCong_ky'); } catch (er) { /* bỏ qua */ } App.ky = App.kyMacDinh(); }
       if (/^caiDat\.(vung|ngayDauKy|congChuan|luongCoSo|luongToiThieuVung)/.test(p) || p === 'congTy.ten' || p === 'congTy.tenVietTat') App.veLai();
+      if (p === 'caiDat.coDoi') { if (v) location.reload(); else { App.veLai(); App.quetChuDoi(document.body); } }
     };
     el.onclick = function (e) {
       var gd = e.target.closest('[data-gd]'); if (gd) { App.datGiaoDien(gd.dataset.gd); return; }

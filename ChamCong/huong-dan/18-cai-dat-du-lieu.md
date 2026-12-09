@@ -9,6 +9,7 @@
 ## Các thẻ
 - **Đơn vị & chữ ký**: logo, logo chìm trên phiếu lương (mặc định logo, kèm chữ dưới logo nếu có; chọn ảnh khác hoặc không in),
   **chữ dưới logo** (chữ xanh dương dưới con dấu, mặc định *HAWASUCO* cho cả 3 công ty; để trống = chỉ có con dấu), tên đơn vị, mã số thuế, địa chỉ, địa danh, mẫu biểu (TT 133 / TT 200), tiêu đề bảng lương,
+  ô **Có các đội** (CNHG và CTĐT HG bật – gọi đơn vị là *phòng / đội*; HAWASUCO – Công ty Cổ phần tắt – gọi là *phòng, ban* trên mọi màn hình, bản in và file Excel),
   người ký bảng lương và bảng chấm công; bật / tắt **nói câu hỏi bằng micro** cho trợ lý ảo.
 - **Giao diện** (của máy đang dùng, mỗi máy nhớ riêng; khi in luôn dùng màu gốc):
   **kiểu giao diện** – *Hiện đại*, **Giống Quản lý công văn** (phẳng, gọn như phần mềm Quản lý công văn, Thất thoát nước; chọn kiểu này thì

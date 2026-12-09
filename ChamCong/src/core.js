@@ -137,6 +137,10 @@
   App.CONG_TY_KHONG_SP = ['ctn-ctdt', 'ctdt'];
   /** Công ty đang mở có chấm công, lương sản phẩm không (Cài đặt → Lương & làm thêm → Có lương sản phẩm) */
   App.coSP = function (db) { db = db || App.db; return !!db && db.caiDat.luongSP !== false; };
+  /** Công ty không có đội: HAWASUCO (Công ty Cổ phần CTN-CTĐT Hậu Giang) – gọi đơn vị là "phòng, ban" thay cho "phòng / đội"
+      (Cài đặt → Đơn vị & chữ ký → "Có các đội") */
+  App.CONG_TY_KHONG_DOI = ['ctn-ctdt'];
+  App.coDoi = function (db) { db = db || App.db; return !db || db.caiDat.coDoi !== false; };
   var KHOA_GOC = 'ChamCongTinhLuong_v1';
   /** Khoá lưu dữ liệu của 1 công ty trong trình duyệt (công ty đầu tiên giữ khoá cũ – dữ liệu đang có không phải chuyển) */
   App.khoaDuLieu = function (ma) { return !ma || ma === App.CONG_TY_MAC_DINH[0].ma ? KHOA_GOC : KHOA_GOC + '@' + ma; };
@@ -180,6 +184,7 @@
     }
     db.congTy.ten = ct.ten || db.congTy.ten; db.congTy.tenVietTat = App.chuDuoiLogoMacDinh(ct); delete db.congTy.logo; db.congTy.logoChim = '';
     if (App.CONG_TY_KHONG_SP.indexOf(ct.ma) >= 0) db.caiDat.luongSP = false;
+    db.caiDat.coDoi = App.CONG_TY_KHONG_DOI.indexOf(ct.ma) < 0; // chỉ Công ty Cổ phần bỏ chữ "đội" (kể cả khi chép thiết lập của công ty khác)
     return TL.chuanHoa(db);
   };
   /** Công ty chưa có dữ liệu: hỏi bắt đầu trống, chép thiết lập của công ty vừa mở, nhập file sao lưu, hoặc dữ liệu mẫu.
@@ -201,7 +206,7 @@
           var c = b.dataset.c, db;
           if (c === 'cucbo') db = TL.chuanHoa(o.cucBo);
           else if (c === 'chep') db = App.duLieuCongTyMoi(ct, o.mauTu);
-          else if (c === 'mau') { db = App.taoMau(); db.congTy.ten = ct.ten || db.congTy.ten; db.congTy.tenVietTat = App.chuDuoiLogoMacDinh(ct); if (ct.ma && ct.ma !== App.CONG_TY_MAC_DINH[0].ma) { delete db.congTy.logo; db.congTy.logoChim = ''; } }
+          else if (c === 'mau') { db = App.taoMau(); db.congTy.ten = ct.ten || db.congTy.ten; db.congTy.tenVietTat = App.chuDuoiLogoMacDinh(ct); if (ct.ma && ct.ma !== App.CONG_TY_MAC_DINH[0].ma) { delete db.congTy.logo; db.congTy.logoChim = ''; } if (ct.ma) db.caiDat.coDoi = App.CONG_TY_KHONG_DOI.indexOf(ct.ma) < 0; }
           else db = App.duLieuCongTyMoi(ct, null);
           dong(); xong(db);
         };
@@ -649,6 +654,7 @@
     };
   };
   App.xuatExcel = function (tenFile, sheets) {
+    sheets = App.doiChuSheet(sheets);
     try {
       XL.taiXuong(App.tenFile(tenFile) + '.xlsx', XL.ghi(sheets));
       App.bao('Đã xuất file ' + tenFile + '.xlsx', 'tot');
@@ -711,6 +717,7 @@
   };
   /** In các sheet (mỗi sheet 1 trang mới); có sheet khổ ngang thì in khổ ngang */
   App.inSheets = function (shs) {
+    shs = App.doiChuSheet(shs);
     var ngang = shs.some(function (x) { return x.ngang !== false; });
     App.inNoiDung('<div class="xt-in">' + shs.map(function (x) { return '<div class="trang">' + App.sheetHtml(x) + '</div>'; }).join('') + '</div>', ngang ? false : true);
   };
@@ -964,6 +971,61 @@
   apTuyChonGD();
   apMau();
   apGiaoDien();
+
+  /* ----- Công ty không có đội (App.coDoi() = false): "phòng / đội", "phòng, đội", "phòng, ban, đội" → "phòng, ban" -----
+     Đổi chữ trên màn hình (mọi trang, hộp thoại, bản in, trợ lý ảo – theo dõi mọi phần tử mới thêm vào trang) và trong file Excel xuất ra.
+     Không đổi tên các phòng / đội trong danh mục (vd "Đội Thi công" vẫn giữ nguyên). */
+  var DOI_CHU = [
+    [/(phòng|Phòng), ban, đội/g, '$1, ban'], [/PHÒNG, BAN, ĐỘI/g, 'PHÒNG, BAN'],
+    [/(phòng|Phòng) ?\/ ?đội/g, '$1, ban'], [/PHÒNG ?\/ ?ĐỘI/g, 'PHÒNG, BAN'],
+    [/(phòng|Phòng), đội/g, '$1, ban'], [/PHÒNG, ĐỘI/g, 'PHÒNG, BAN'],
+    [/(phòng|Phòng) hoặc đội/g, '$1, ban'], [/(các phòng|Các phòng), (các )?đội/g, '$1, ban'],
+    [/(riêng của|từng|mỗi) đội/g, '$1 đơn vị'], [/vd Đội Cấp nước số \d+/g, 'vd Phòng Kỹ thuật']
+  ];
+  var CO_DOI = /đội|Đội|ĐỘI/;
+  function giuChu(el) { return !!(el && el.closest && el.closest('[data-giu-chu]')); } // phần tử giữ nguyên chữ (vd ô "Có các đội" ở Cài đặt)
+  App.doiChuDoi = function (s) {
+    if (typeof s !== 'string' || App.coDoi() || !CO_DOI.test(s)) return s;
+    for (var i = 0; i < DOI_CHU.length; i++) s = s.replace(DOI_CHU[i][0], DOI_CHU[i][1]);
+    return s;
+  };
+  App.doiChuSheet = function (shs) {
+    if (App.coDoi()) return shs;
+    return (shs || []).map(function (sh) {
+      var s = Object.assign({}, sh);
+      s.ten = App.doiChuDoi(sh.ten);
+      s.dong = (sh.dong || []).map(function (r) {
+        return r && r.map(function (o) { return o && typeof o.v === 'string' ? Object.assign({}, o, { v: App.doiChuDoi(o.v) }) : o; });
+      });
+      return s;
+    });
+  };
+  /** Đổi chữ trong 1 phần tử (và mọi phần tử con): chữ, title, placeholder, aria-label */
+  App.quetChuDoi = function (goc) {
+    if (!goc || App.coDoi()) return;
+    if (goc.nodeType === 3) { var v = goc.nodeValue; if (CO_DOI.test(v) && !giuChu(goc.parentNode)) { var m = App.doiChuDoi(v); if (m !== v) goc.nodeValue = m; } return; }
+    if (goc.nodeType !== 1 || /^(SCRIPT|STYLE|TEXTAREA)$/.test(goc.nodeName)) return;
+    var w = document.createTreeWalker(goc, NodeFilter.SHOW_TEXT, null), n;
+    while ((n = w.nextNode())) {
+      if (!CO_DOI.test(n.nodeValue) || (n.parentNode && /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName)) || giuChu(n.parentNode)) continue;
+      var moi = App.doiChuDoi(n.nodeValue); if (moi !== n.nodeValue) n.nodeValue = moi;
+    }
+    var ds = [goc].concat(Array.prototype.slice.call(goc.querySelectorAll('[title],[placeholder],[aria-label]')));
+    ds.forEach(function (el) {
+      if (giuChu(el)) return;
+      ['title', 'placeholder', 'aria-label'].forEach(function (a) {
+        var x = el.getAttribute && el.getAttribute(a); if (x && CO_DOI.test(x)) { var y = App.doiChuDoi(x); if (y !== x) el.setAttribute(a, y); }
+      });
+    });
+  };
+  if (window.MutationObserver) {
+    var theoDoiChuDoi = new MutationObserver(function (ds) {
+      if (App.coDoi()) return;
+      ds.forEach(function (m) { for (var i = 0; i < m.addedNodes.length; i++) App.quetChuDoi(m.addedNodes[i]); });
+    });
+    var batDauTheoDoi = function () { theoDoiChuDoi.observe(document.body, { childList: true, subtree: true }); };
+    if (document.body) batDauTheoDoi(); else document.addEventListener('DOMContentLoaded', batDauTheoDoi);
+  }
 
   /** Tham số trên địa chỉ trang: #hoso?id=nv1 */
   App.thamSo = function (ten) {
