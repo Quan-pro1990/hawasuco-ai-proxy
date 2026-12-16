@@ -84,6 +84,16 @@ namespace BaoCaoSXKD
                 Gan("PL3 tổng thất thoát", pl3.So(dongTong, 4), 316312, 0.5);
                 Gan("PL3 tỷ lệ cùng kỳ (±)", pl3.So(dongTong, 8), -2.18, 0.01);
             }
+
+            Console.WriteLine("Dashboard toàn màn hình:");
+            p.ChonKy(kho.DuLieu.TimKy(t11));
+            using (var db = new DashboardForm(p))
+                for (int t = 0; t < 4; t++)
+                {
+                    string anh = Path.Combine(dir, "dashboard-" + (t + 1) + ".png");
+                    db.LuuAnh(anh, t);
+                    Dung("vẽ được trang " + (t + 1) + (db.LoiCuoi != null ? ": " + db.LoiCuoi : ""), db.LoiCuoi == null && File.Exists(anh) && new FileInfo(anh).Length > 20000);
+                }
             try { Directory.Delete(dir, true); } catch (Exception) { }
         }
 

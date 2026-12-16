@@ -94,6 +94,7 @@ namespace BaoCaoSXKD
             for (int i = 0; i < Ten.Length; i++)
             {
                 int index = i;
+                if (i == 4) nav.Controls.Add(NutDashboard());
                 if (i == 0 || i == 4)
                 {
                     var nhom = Ui.MakeLabel(i == 0 ? "BÁO CÁO" : "CHỈ TIÊU - KẾ HOẠCH", Ui.SmallBold, nhomColor);
@@ -146,6 +147,40 @@ namespace BaoCaoSXKD
             return side;
         }
 
+        Button NutDashboard()
+        {
+            var b = new Button
+            {
+                Text = "▣  Dashboard toàn màn hình",
+                Font = Ui.Nav,
+                ForeColor = Color.FromArgb(0xFB, 0xD3, 0x6B),
+                BackColor = Ui.Sidebar,
+                FlatStyle = FlatStyle.Flat,
+                TextAlign = ContentAlignment.MiddleLeft,
+                Padding = Ui.Pad(14, 0, 0, 0),
+                Size = new Size(Ui.S(224), Ui.S(40)),
+                Margin = Ui.Pad(0, 0, 0, 3),
+                Cursor = Cursors.Hand,
+                UseVisualStyleBackColor = false,
+                TabStop = false
+            };
+            b.FlatAppearance.BorderSize = 0;
+            b.FlatAppearance.MouseOverBackColor = Ui.SidebarHover;
+            b.Click += (s, e) => MoDashboard();
+            new ToolTip().SetToolTip(b, "Mở dashboard toàn màn hình (F11)");
+            return b;
+        }
+
+        void MoDashboard()
+        {
+            nhapPage.KetThucSua();
+            keHoachPage.KetThucSua();
+            var f = new DashboardForm(phien);
+            Screen sc = Screen.FromControl(this);
+            f.Bounds = sc.Bounds;
+            f.Show(this);
+        }
+
         void ShowPage(int index)
         {
             Control next = pages[index];
@@ -173,6 +208,7 @@ namespace BaoCaoSXKD
         {
             for (int i = 0; i < 8; i++)
                 if (keyData == (Keys.Control | (Keys.D1 + i))) { ShowPage(i); return true; }
+            if (keyData == Keys.F11) { MoDashboard(); return true; }
             return base.ProcessCmdKey(ref msg, keyData);
         }
 

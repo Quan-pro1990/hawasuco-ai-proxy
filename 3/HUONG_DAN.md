@@ -52,6 +52,23 @@ tổng doanh thu, chi phí, lợi nhuận). Các chỗ lệch đều do chính f
 mua sỉ theo 5 nhà đầu tư (phụ lục 9), định mức PAC/clo/điện của bảng 8c (ghi làm kế hoạch năm của SX10–SX12).
 Chưa nạp: các bảng 11–15 (rác, công trình đô thị: số liệu cũ, nhiều ô lỗi #REF!), điện năng lượng mặt trời.
 
+## Dashboard toàn màn hình
+
+Bấm **▣ Dashboard toàn màn hình** ở thanh bên (hoặc phím **F11**) để mở dashboard phủ kín màn hình, hợp cho TV phòng họp.
+Có 4 trang:
+
+1. **Tổng quan**: 12 thẻ chỉ tiêu chính (phát ra, tiêu thụ, tỷ lệ thất thoát, doanh thu, thu hoá đơn, khách hàng, lắp đặt,
+   thay TLK, nhân sự, tổng doanh thu, chi phí, lợi nhuận) với so cùng kỳ, lũy kế và thanh % kế hoạch năm; biểu đồ 12 tháng,
+   tỷ lệ thất thoát và doanh thu theo đội, cơ cấu khách hàng.
+2. **Theo đội**: bảng mọi đội và khu vực: sản lượng, thất thoát, doanh thu, thu hoá đơn, khách hàng, lắp đặt, thay TLK,
+   mức dùng điện / PAC so định mức, nhân sự.
+3. **Tài chính - vận hành**: doanh thu - chi phí - lợi nhuận, mua nước sỉ theo nhà đầu tư, mức dùng so định mức, thu hoá đơn, nhân sự.
+4. **Tất cả chỉ tiêu**: toàn bộ danh mục với số tháng, so cùng kỳ, lũy kế, % kế hoạch.
+
+Phím: ← → đổi tháng, 1–4 đổi trang, Space bật/tắt tự chuyển trang (20 giây), F5 tải lại, Esc thoát.
+Số màu xanh là tốt, đỏ / cam là chưa đạt (theo chiều tốt của từng chỉ tiêu và tiến độ thời gian của năm).
+Dòng lệnh lưu ảnh: `BaoCaoSXKD.exe --anh-dashboard DuLieu <thư mục ra> 2026 11`.
+
 ## Bộ phụ lục báo cáo tháng (mỗi phụ lục một file)
 
 **Xuất báo cáo → Bộ phụ lục báo cáo tháng** → chọn tháng → **Xuất Excel…** → chọn thư mục. Phần mềm tạo thư mục con

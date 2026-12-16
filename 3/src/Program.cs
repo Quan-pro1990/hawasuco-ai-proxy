@@ -97,15 +97,34 @@ namespace BaoCaoSXKD
             return 0;
         }
 
+        /// <summary>BaoCaoSXKD.exe --anh-dashboard &lt;thư mục DuLieu&gt; &lt;thư mục ra&gt; [năm tháng]: lưu ảnh 4 trang dashboard.</summary>
+        static int AnhDashboard(string[] a)
+        {
+            if (a.Length < 2) { Console.WriteLine("Cách dùng: BaoCaoSXKD.exe --anh-dashboard <thư mục DuLieu> <thư mục ra> [năm tháng]"); return 2; }
+            var kho = new KhoDuLieu(a[0]);
+            kho.Doc();
+            var p = new PhienLam(kho);
+            if (a.Length >= 4) { KyBaoCao k = kho.DuLieu.TimKy(KyBaoCao.TinhSoThu(int.Parse(a[2]), int.Parse(a[3]))); if (k != null) p.ChonKy(k); }
+            System.IO.Directory.CreateDirectory(a[1]);
+            using (var f = new DashboardForm(p))
+                for (int t = 0; t < 4; t++)
+                {
+                    string ra = System.IO.Path.Combine(a[1], "dashboard-" + (t + 1) + ".png");
+                    f.LuuAnh(ra, t);
+                    Console.WriteLine(ra);
+                }
+            return 0;
+        }
+
         [STAThread]
         static void Main(string[] args)
         {
-            if (args.Length > 0 && (args[0] == "--tu-kiem-tra" || args[0] == "--nhap-sxkd" || args[0] == "--xuat-phu-luc"))
+            if (args.Length > 0 && (args[0] == "--tu-kiem-tra" || args[0] == "--nhap-sxkd" || args[0] == "--xuat-phu-luc" || args[0] == "--anh-dashboard"))
             {
                 Thread.CurrentThread.CurrentCulture = So.VN;
                 try { Console.OutputEncoding = new System.Text.UTF8Encoding(false); } catch { }
                 string[] con = args.Skip(1).ToArray();
-                Environment.ExitCode = args[0] == "--tu-kiem-tra" ? TuKiemTra.Chay(con) : args[0] == "--nhap-sxkd" ? NhapDongLenh(con) : XuatPhuLucDongLenh(con);
+                Environment.ExitCode = args[0] == "--tu-kiem-tra" ? TuKiemTra.Chay(con) : args[0] == "--nhap-sxkd" ? NhapDongLenh(con) : args[0] == "--xuat-phu-luc" ? XuatPhuLucDongLenh(con) : AnhDashboard(con);
                 return;
             }
             bool moi;
