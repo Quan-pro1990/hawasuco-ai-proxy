@@ -1,0 +1,43 @@
+# Bien dich phan mem Bao cao SXKD tren Windows that (csc cua .NET Framework 4.8),
+# chay tu kiem tra voi so lieu that thoat nuoc, va de lai file BaoCaoSXKD.exe de tai ve.
+name: Bien dich Bao cao SXKD
+
+on:
+  push:
+    paths: ['3/**', '2/src/**', '.github/workflows/build-sxkd.yml']
+  pull_request:
+    paths: ['3/**', '2/src/**', '.github/workflows/build-sxkd.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bien dich
+        shell: pwsh
+        run: ./3/build.ps1 -Out "$env:GITHUB_WORKSPACE\out\BaoCaoSXKD.exe"
+
+      - name: Tu kiem tra
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out\kiemtra | Out-Null
+          $p = Start-Process -FilePath out\BaoCaoSXKD.exe `
+                 -ArgumentList '--tu-kiem-tra', "`"$env:GITHUB_WORKSPACE\2\DuLieu\thatthoat.xml`"", "`"$env:GITHUB_WORKSPACE\out\kiemtra`"" `
+                 -Wait -PassThru -NoNewWindow `
+                 -RedirectStandardOutput out\kiemtra\ketqua.txt -RedirectStandardError out\kiemtra\loi.txt
+          Get-Content -Encoding utf8 out\kiemtra\ketqua.txt
+          Get-Content -Encoding utf8 out\kiemtra\loi.txt
+          if ($p.ExitCode -ne 0) { throw "Tu kiem tra that bai (ma $($p.ExitCode))" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BaoCaoSXKD
+          path: |
+            out/BaoCaoSXKD.exe
+            3/HUONG_DAN.md
+            out/kiemtra/

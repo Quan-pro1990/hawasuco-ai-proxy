@@ -76,6 +76,7 @@ namespace BaoCaoSXKD
             if (args.Length > 0 && args[0] == "--tu-kiem-tra")
             {
                 Thread.CurrentThread.CurrentCulture = So.VN;
+                try { Console.OutputEncoding = new System.Text.UTF8Encoding(false); } catch { }
                 Environment.ExitCode = TuKiemTra.Chay(args.Skip(1).ToArray());
                 return;
             }
