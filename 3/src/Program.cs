@@ -70,14 +70,29 @@ namespace BaoCaoSXKD
 
     static class Program
     {
+        /// <summary>BaoCaoSXKD.exe --nhap-sxkd &lt;file .xlsb/.xlsx&gt; &lt;thư mục DuLieu&gt;: nạp file báo cáo SXKD vào dữ liệu không cần mở giao diện.</summary>
+        static int NhapDongLenh(string[] a)
+        {
+            if (a.Length < 2) { Console.WriteLine("Cách dùng: BaoCaoSXKD.exe --nhap-sxkd <file báo cáo SXKD> <thư mục DuLieu>"); return 2; }
+            System.IO.Directory.CreateDirectory(a[1]);
+            var kho = new KhoDuLieu(a[1]);
+            kho.Doc();
+            var trang = XlsbReader.DocExcel(a[0]);
+            NhapFileSXKD.KetQua kq = NhapFileSXKD.Nhap(trang, kho.DuLieu, true);
+            kho.Luu();
+            Console.WriteLine(kq.TomTat());
+            Console.WriteLine("Đã ghi " + kho.DuongDan);
+            return kq.Thang.Count > 0 ? 0 : 1;
+        }
+
         [STAThread]
         static void Main(string[] args)
         {
-            if (args.Length > 0 && args[0] == "--tu-kiem-tra")
+            if (args.Length > 0 && (args[0] == "--tu-kiem-tra" || args[0] == "--nhap-sxkd"))
             {
                 Thread.CurrentThread.CurrentCulture = So.VN;
                 try { Console.OutputEncoding = new System.Text.UTF8Encoding(false); } catch { }
-                Environment.ExitCode = TuKiemTra.Chay(args.Skip(1).ToArray());
+                Environment.ExitCode = args[0] == "--tu-kiem-tra" ? TuKiemTra.Chay(args.Skip(1).ToArray()) : NhapDongLenh(args.Skip(1).ToArray());
                 return;
             }
             bool moi;

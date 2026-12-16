@@ -36,6 +36,13 @@ namespace BaoCaoSXKD
             {
                 yield return Path.Combine(cha, "ThatThoatNuoc", "DuLieu", TT.KhoDuLieu.TenFile);
                 yield return Path.Combine(cha, "DuLieu", TT.KhoDuLieu.TenFile);
+                // thư mục bên cạnh có ThatThoatNuoc.exe (vd 2\ và 3\ trong cùng một thư mục)
+                string[] ben;
+                try { ben = Directory.GetDirectories(cha); }
+                catch (Exception) { ben = new string[0]; }
+                foreach (string b in ben.OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+                    if (File.Exists(Path.Combine(b, "ThatThoatNuoc.exe")))
+                        yield return Path.Combine(b, "DuLieu", TT.KhoDuLieu.TenFile);
             }
             yield return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ThatThoatNuoc", "DuLieu", TT.KhoDuLieu.TenFile);
         }

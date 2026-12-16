@@ -114,6 +114,19 @@ namespace BaoCaoSXKD
             if (dv != DonVi.ToanCongTy && !ct.CoODonVi) return null;
             if (ct.CachCoSo == CachCoSo.ThatThoat)
             {
+                if (ct.NhapThayLienKet)
+                {
+                    // Sản lượng: từng tháng lấy từ phần mềm thất thoát, tháng nào bên đó chưa có thì dùng số nhập tay.
+                    if (tu == den) return TuLienKet(ct, dv, tu) ?? SoNhapTay(ct, dv, tu);
+                    double tong = 0;
+                    bool co = false;
+                    for (int s = tu; s <= den; s++)
+                    {
+                        double? x = Thang(ct, dv, s);
+                        if (x.HasValue) { tong += x.Value; co = true; }
+                    }
+                    return co ? tong : (double?)null;
+                }
                 if (dv != DonVi.ToanCongTy && DonViCua(dv) == null) return null;
                 return tu == den ? lk.Lay(ct.Nguon, tu, DonViCua(dv)) : lk.Gop(ct.Nguon, tu, den, DonViCua(dv));
             }
@@ -149,6 +162,19 @@ namespace BaoCaoSXKD
                 {
                     double tong = 0;
                     bool co = false;
+                    if (KyBaoCao.ThangCua(tu) == 1)
+                    {
+                        // Lũy kế từ đầu năm nhập sẵn ở tháng m: lấy số đó rồi cộng tiếp các tháng sau m.
+                        for (int m = den; m >= tu; m--)
+                        {
+                            double? lkNhap = d.LayLuyKeNhap(ct.Id, dv, m);
+                            if (!lkNhap.HasValue) continue;
+                            tong = lkNhap.Value;
+                            co = true;
+                            tu = m + 1;
+                            break;
+                        }
+                    }
                     for (int s = tu; s <= den; s++)
                     {
                         double? x = Thang(ct, dv, s);
@@ -157,6 +183,21 @@ namespace BaoCaoSXKD
                     return co ? tong : (double?)null;
                 }
             }
+        }
+
+        /// <summary>Số của tháng lấy từ phần mềm thất thoát (null nếu bên đó chưa có).</summary>
+        public double? TuLienKet(ChiTieu ct, int dv, int soThu)
+        {
+            if (ct == null || ct.CachCoSo != CachCoSo.ThatThoat) return null;
+            if (dv != DonVi.ToanCongTy && DonViCua(dv) == null) return null;
+            return lk.Lay(ct.Nguon, soThu, DonViCua(dv));
+        }
+
+        /// <summary>Số nhập tay thay cho phần mềm thất thoát; toàn công ty = cộng các đơn vị.</summary>
+        double? SoNhapTay(ChiTieu ct, int dv, int soThu)
+        {
+            if (dv != DonVi.ToanCongTy) return d.Lay(ct.Id, dv, soThu);
+            return CongDonVi(ct, x => TuLienKet(ct, x, soThu) ?? d.Lay(ct.Id, x, soThu));
         }
 
         double? TinhThang(ChiTieu ct, int dv, int soThu)
@@ -315,7 +356,7 @@ namespace BaoCaoSXKD
                             ChiTieuId = ct.Id, DonViId = 0, MucDo = 1,
                             NoiDung = !lk.CoDuLieu ? (lk.Loi ?? "Chưa nối phần mềm thất thoát nước") + " — xem trang Cài đặt"
                                 : cap1 ? "Phần mềm thất thoát nước chưa có chỉ số đồng hồ cấp 1 " + k.Ten + " (" + ct.Ma + " còn trống)"
-                                       : "Phần mềm thất thoát nước chưa có báo cáo " + k.Ten + " (" + ct.Ma + " còn trống)"
+                                       : "Phần mềm thất thoát nước chưa có báo cáo " + k.Ten + " (" + ct.Ma + " còn trống" + (ct.NhapThayLienKet ? ", nhập tay cho từng đội" : "") + ")"
                         });
                     if (!lk.CoDuLieu) baoTT = baoCap1 = true;
                     else if (cap1) baoCap1 = true; else baoTT = true;

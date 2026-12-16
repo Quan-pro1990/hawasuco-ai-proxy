@@ -139,7 +139,7 @@ namespace BaoCaoSXKD
             {
                 case CachCoSo.Nhap: return "Nhập hằng tháng";
                 case CachCoSo.CongThuc: return "Công thức: " + c.CongThuc;
-                default: return "Phần mềm thất thoát: " + LienKetThatThoat.TenNguon(c.Nguon);
+                default: return "Phần mềm thất thoát: " + LienKetThatThoat.TenNguon(c.Nguon) + (c.NhapThayLienKet ? " (tháng chưa có thì nhập tay)" : "");
             }
         }
 
@@ -149,7 +149,7 @@ namespace BaoCaoSXKD
             {
                 case CachCong.CongDonVi: return c.CachCoSo == CachCoSo.ThatThoat ? "Theo phần mềm thất thoát" : "Cộng các đơn vị";
                 case CachCong.CongThuc: return c.CachCoSo == CachCoSo.ThatThoat ? "Theo phần mềm thất thoát" : "Tính theo công thức";
-                default: return "Chỉ nhập cấp công ty";
+                default: return c.CachCoSo == CachCoSo.CongThuc ? "Chỉ cấp công ty" : "Chỉ nhập cấp công ty";
             }
         }
 

@@ -146,7 +146,7 @@ namespace BaoCaoSXKD
             grid.Columns.Add(Ui.Col("ĐVT", 90, false));
             foreach (CotBang c in bang.Cot)
             {
-                var col = Ui.Col(c.TieuDe, c.SoSanh ? 96 : rongCot, true);
+                var col = Ui.Col(c.TieuDe, c.SoSanh ? 96 : Math.Max(rongCot, 132), true);   // doanh thu (đồng) tới hàng trăm tỷ
                 if (c.Dam) col.HeaderCell.Style.Font = Ui.SmallBold;
                 grid.Columns.Add(col);
             }

@@ -133,6 +133,22 @@ namespace BaoCaoSXKD
             if (b != null) { b.Margin = Ui.Pad(0, 3, 0, 3); t.Controls.Add(b, 2, r); }
         }
 
+        /// <summary>File đúng mẫu "SO LIEU BAO CAO SXKD": nạp tự động mọi trang tháng. Trả về true nếu đã nạp (đóng cửa sổ).</summary>
+        bool NapCaFile(string file)
+        {
+            var thu = NhapFileSXKD.Nhap(trang, phien.Dl, false);   // chỉ đếm, chưa ghi
+            if (!Ui.Confirm(this, "File \"" + System.IO.Path.GetFileName(file) + "\" đúng mẫu báo cáo SXKD của công ty.\n\n"
+                + thu.TomTat() + "\n\nNạp toàn bộ vào phần mềm? Số đã có ở các ô này sẽ được thay bằng số trong file.\n(Chọn No để tự chọn từng cột như file Excel thường.)"))
+                return false;
+            phien.Kho.SaoLuuNgay();
+            NhapFileSXKD.Nhap(trang, phien.Dl, true);
+            phien.Luu(this);
+            Ui.Info(this, "Đã nạp xong. Bản trước khi nạp vẫn còn trong thư mục SaoLuu.");
+            DialogResult = DialogResult.OK;
+            Close();
+            return true;
+        }
+
         void ChonFile()
         {
             using (var dlg = new OpenFileDialog { Filter = "Excel (*.xlsx;*.xlsb;*.xlsm)|*.xlsx;*.xlsb;*.xlsm" })
@@ -149,6 +165,7 @@ namespace BaoCaoSXKD
                     return;
                 }
                 finally { Cursor = Cursors.Default; }
+                if (NhapFileSXKD.LaFileSXKD(trang) && NapCaFile(dlg.FileName)) return;
                 txtFile.Text = dlg.FileName;
                 dangNap = true;
                 cboTrang.Items.Clear();

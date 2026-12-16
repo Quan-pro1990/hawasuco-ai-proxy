@@ -27,17 +27,24 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force out\kiemtra | Out-Null
           $p = Start-Process -FilePath out\BaoCaoSXKD.exe `
-                 -ArgumentList '--tu-kiem-tra', "`"$env:GITHUB_WORKSPACE\2\DuLieu\thatthoat.xml`"", "`"$env:GITHUB_WORKSPACE\out\kiemtra`"" `
+                 -ArgumentList '--tu-kiem-tra', "`"$env:GITHUB_WORKSPACE\2\DuLieu\thatthoat.xml`"", "`"$env:GITHUB_WORKSPACE\out\kiemtra`"", "`"$env:GITHUB_WORKSPACE\3\DuLieu\sxkd.xml`"" `
                  -Wait -PassThru -NoNewWindow `
                  -RedirectStandardOutput out\kiemtra\ketqua.txt -RedirectStandardError out\kiemtra\loi.txt
           Get-Content -Encoding utf8 out\kiemtra\ketqua.txt
           Get-Content -Encoding utf8 out\kiemtra\loi.txt
           if ($p.ExitCode -ne 0) { throw "Tu kiem tra that bai (ma $($p.ExitCode))" }
 
+      - name: Gom file de tai ve
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out\goi\DuLieu | Out-Null
+          Copy-Item out\BaoCaoSXKD.exe out\goi\
+          Copy-Item 3\DuLieu\sxkd.xml out\goi\DuLieu\
+          Copy-Item 3\HUONG_DAN.md out\goi\
+
       - uses: actions/upload-artifact@v4
         with:
           name: BaoCaoSXKD
           path: |
-            out/BaoCaoSXKD.exe
-            3/HUONG_DAN.md
+            out/goi/
             out/kiemtra/

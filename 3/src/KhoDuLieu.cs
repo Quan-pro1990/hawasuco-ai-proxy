@@ -226,6 +226,8 @@ namespace BaoCaoSXKD
                 foreach (NguoiKy x in k.Ky) e.Add(KyXml(x));
                 foreach (var kv in d.SoLieu.Where(p => p.Key.Ky == k.SoThu).OrderBy(p => p.Key.ChiTieu).ThenBy(p => p.Key.DonVi))
                     e.Add(new XElement("S", new XAttribute("c", kv.Key.ChiTieu), new XAttribute("d", kv.Key.DonVi), new XAttribute("v", D(kv.Value))));
+                foreach (var kv in d.LuyKeNhap.Where(p => p.Key.Ky == k.SoThu).OrderBy(p => p.Key.ChiTieu).ThenBy(p => p.Key.DonVi))
+                    e.Add(new XElement("L", new XAttribute("c", kv.Key.ChiTieu), new XAttribute("d", kv.Key.DonVi), new XAttribute("v", D(kv.Value))));
                 foreach (var kv in d.GhiChu.Where(p => p.Key.Ky == k.SoThu).OrderBy(p => p.Key.ChiTieu).ThenBy(p => p.Key.DonVi))
                     e.Add(new XElement("G", new XAttribute("c", kv.Key.ChiTieu), new XAttribute("d", kv.Key.DonVi), new XAttribute("t", kv.Value)));
                 root.Add(e);
@@ -354,6 +356,11 @@ namespace BaoCaoSXKD
                 {
                     double? v = Dbl(s, "v");
                     if (v.HasValue) d.SoLieu[new Khoa(I(s, "c"), I(s, "d"), k.SoThu)] = v.Value;
+                }
+                foreach (XElement s in e.Elements("L"))
+                {
+                    double? v = Dbl(s, "v");
+                    if (v.HasValue) d.LuyKeNhap[new Khoa(I(s, "c"), I(s, "d"), k.SoThu)] = v.Value;
                 }
                 foreach (XElement s in e.Elements("G"))
                     d.GhiChu[new Khoa(I(s, "c"), I(s, "d"), k.SoThu)] = S(s, "t");

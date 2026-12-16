@@ -215,7 +215,7 @@ namespace BaoCaoSXKD
                 cotDonVi.Add(DonVi.ToanCongTy);
                 foreach (int dv in cotDonVi)
                 {
-                    var c = Ui.Col(phien.Dl.TenDonVi(dv), dv == DonVi.ToanCongTy ? 130 : 115, true);
+                    var c = Ui.Col(phien.Dl.TenDonVi(dv), dv == DonVi.ToanCongTy ? 145 : 125, true);
                     if (dv == DonVi.ToanCongTy) c.HeaderCell.Style.Font = Ui.SmallBold;
                     grid.Columns.Add(c);
                 }
@@ -272,7 +272,7 @@ namespace BaoCaoSXKD
                     {
                         int dv = cotDonVi[j];
                         double? v = bt.Thang(ct, dv, so);
-                        bool nhap = ct.NhapDuoc(dv);
+                        bool nhap = NhapDuocO(ct, dv);
                         row.Cells[3 + j].Value = nhap && grid.CurrentCell != null && grid.IsCurrentCellInEditMode && grid.CurrentCell.RowIndex == r && grid.CurrentCell.ColumnIndex == 3 + j
                             ? (object)So.Nhap(v) : BoTinh.HienSo(ct, v);
                         row.Cells[3 + j].Tag = v;
@@ -328,10 +328,18 @@ namespace BaoCaoSXKD
             if (xem == XemTatCa)
             {
                 int j = c - 3;
-                return j >= 0 && j < cotDonVi.Count && ct.NhapDuoc(cotDonVi[j]);
+                return j >= 0 && j < cotDonVi.Count && NhapDuocO(ct, cotDonVi[j]);
             }
             if (c == cGhiChu) return true;
-            return c == cNay && ct.NhapDuoc(xem);
+            return c == cNay && NhapDuocO(ct, xem);
+        }
+
+        /// <summary>Ô nhập được: sản lượng lấy từ phần mềm thất thoát chỉ nhập tay khi bên đó chưa có số tháng này.</summary>
+        bool NhapDuocO(ChiTieu ct, int dv)
+        {
+            if (!ct.NhapDuoc(dv)) return false;
+            KyBaoCao k = phien.KyChon;
+            return !ct.NhapThayLienKet || k == null || !phien.Bt.TuLienKet(ct, dv, k.SoThu).HasValue;
         }
 
         int DonViCuaCot(int c)
@@ -400,7 +408,7 @@ namespace BaoCaoSXKD
                 int dv = DonViCuaCot(c);
                 if (CoTheSua(e.RowIndex, c)) e.CellStyle.BackColor = Ui.Input;
                 else e.CellStyle.BackColor = Ui.Computed;
-                if (ct.CachCoSo == CachCoSo.ThatThoat) e.CellStyle.ForeColor = Ui.Primary;
+                if (ct.CachCoSo == CachCoSo.ThatThoat && (!ct.NhapThayLienKet || (phien.KyChon != null && phien.Bt.TuLienKet(ct, dv, phien.KyChon.SoThu).HasValue))) e.CellStyle.ForeColor = Ui.Primary;
                 if (dv == DonVi.ToanCongTy) e.CellStyle.Font = Ui.BaseBold;
                 if (xem != XemTatCa) e.CellStyle.Font = Ui.BaseBold;
                 return;

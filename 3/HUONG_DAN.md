@@ -13,35 +13,78 @@ Chạy `build.bat` trong thư mục `3`. File `BaoCaoSXKD.exe` được tạo ng
 Phần mềm dùng chung mã của phần mềm Thất thoát nước (`2/src`: đọc file dữ liệu, bộ tính thất thoát,
 đọc/ghi Excel), nên phải giữ nguyên hai thư mục `2` và `3` cạnh nhau khi biên dịch.
 
-Kiểm tra nhanh không cần mở giao diện:
+Kiểm tra nhanh và nạp file không cần mở giao diện:
 
 ```
-BaoCaoSXKD.exe --tu-kiem-tra [đường dẫn thatthoat.xml] [thư mục xuất thử]
+BaoCaoSXKD.exe --tu-kiem-tra [thatthoat.xml] [thư mục xuất thử] [DuLieu\sxkd.xml]
+BaoCaoSXKD.exe --nhap-sxkd <file báo cáo SXKD .xlsb> <thư mục DuLieu>
 ```
 
-## Giả định tạm (sẽ sửa khi có file `SO LIEU BAO CAO SXKD T11.done.xlsb`)
+## Dữ liệu có sẵn
 
-Phần mềm được dựng trước khi đọc được file báo cáo SXKD tháng 11, nên một số điểm là giả định:
+Thư mục `DuLieu` đã nạp sẵn file **SO LIEU BAO CAO SXKD T11.done.xlsb**:
 
-1. **Danh mục chỉ tiêu là bản nháp** (nhóm A Sản xuất, B Kinh doanh, C Kỹ thuật, D Tài chính - Lao động, khoảng 25 chỉ tiêu).
-   Tất cả sửa được trong trang **Danh mục chỉ tiêu** mà không cần sửa mã; khi có file mẫu sẽ thay bằng đúng danh mục thật.
-2. **Đơn vị báo số là 6 đội cấp nước** (Đội 1 … Đội 6), khớp với 6 đội trong phần mềm Thất thoát nước.
-   Thêm / đổi tên / ngừng đơn vị trong tab **Đơn vị**.
-3. **Là phần mềm riêng** (`BaoCaoSXKD.exe`, dữ liệu `DuLieu\sxkd.xml`), không gộp vào phần mềm Thất thoát nước.
-4. **Một người nhập cho tất cả đơn vị** qua bảng "tất cả đơn vị" (dán được từ Excel). Chưa có phân quyền theo đơn vị.
-5. **Chưa có chế độ máy chủ IIS / điện thoại** như phần mềm Thất thoát nước (để giai đoạn sau).
-6. **In ấn qua file Excel xuất ra** (đã đặt khổ A4 ngang, lặp dòng tiêu đề).
-7. Nhập từ Excel đọc được thẳng file `.xlsx` và `.xlsb`; riêng file `.xls` cũ cần **Lưu thành .xlsx** trước.
+- tháng 1 → 11/2026 của 6 đội (trang T1 … T11): sản lượng phát ra, chuẩn thu, doanh thu, lắp đặt, thay và chăm sóc
+  thủy lượng kế, thu hoá đơn, phân loại khách hàng, PAC, clo, điện, dầu, nhân sự;
+- cùng kỳ năm 2025 (các cột "cùng kỳ" của mỗi trang tháng);
+- kế hoạch năm 2026 (theo đội và toàn công ty);
+- doanh thu khác, chi phí, lợi nhuận tháng 11 và lũy kế 1–11 (trang tổng hợp T11.2026).
+
+Đã đối chiếu lại với file: 1.695 ô khớp (sản lượng, tỷ lệ thất thoát, doanh thu, lũy kế, định mức PAC/clo/điện,
+tổng doanh thu, chi phí, lợi nhuận). Các chỗ lệch đều do chính file, cần anh/chị xem lại:
+
+1. Trang tổng hợp T11.2026, dòng "Sản lượng nước sản xuất" ghi 1.695.189 m³ và "nước mua sỉ" 1.012.730 m³:
+   đây là số **tháng 10** (bảng 3 tháng 11 là 1.742.875 và 1.039.508). Phần mềm dùng số của bảng 3.
+2. "Tỷ lệ thu hoá đơn nước" tháng 11 ghi 92,94%, nhưng bảng 6 tính ra 985.076 / 992.237 = 99,28%. Phần mềm dùng 99,28%.
+3. Thay thủy lượng kế lũy kế ghi 2.755 cái, cộng 11 trang tháng ra 2.739.
+4. Clo lũy kế từ tháng 7 lệch với cộng các tháng (đổi cách quy đổi clo bột sang clo hơi từ tháng 7).
+5. Doanh thu tiền nước cùng kỳ 11/2025 dòng tổng ghi 11.687.413.000 đ, cộng 6 đội ra 11.475.717.000 đ
+   (phần chênh 211.696.000 đ có lẽ của vùng Tăng áp - Cái tắc trước khi chuyển đội).
+6. Doanh thu khác, chi phí, lợi nhuận chỉ có ở trang tổng hợp tháng 11, nên các tháng 1–10 của nhóm này để trống;
+   lũy kế 1–11 lấy đúng cột lũy kế của trang đó.
+
+Chưa nạp: phụ lục mua sỉ theo từng nhà đầu tư, các bảng 11–15 (rác, công trình đô thị: số liệu cũ, nhiều ô lỗi #REF!),
+điện năng lượng mặt trời, và số của từng khu vực nhỏ trong đội (2.1, 2.2 …). Cần thì thêm chỉ tiêu ở trang Danh mục.
+
+## Danh mục chỉ tiêu
+
+Theo mẫu báo cáo của công ty, 6 đơn vị là **Đội CN số 1 … 6**:
+
+| Nhóm | Chỉ tiêu |
+|---|---|
+| I. Sản xuất nước | SX1 phát ra, SX2 mua sỉ liên doanh, SX3–SX5 sản lượng tính định mức, SX6 điện, SX7 dầu, SX8 PAC, SX9 clo, SX10–SX12 mức dùng PAC, clo (g/m³), điện (W/m³) |
+| II. Kinh doanh | KD1 chuẩn thu, KD2 tỷ lệ thất thoát, KD3 doanh thu tiền nước, KD4 giá bán bình quân, KD5 lắp đặt TLK, KD6 thay TLK (= hư + định kỳ), KD9–KD15 nâng dời, bồi hoàn, kiểm tra, bấm chì, sửa chữa, cúp, mở nước, KD16 số khách hàng (4 loại giá) |
+| III. Thu hoá đơn | TH1–TH5 hoá đơn tồn, phát hành, thu được, tồn cuối kỳ; TH6 tỷ lệ thu hoá đơn; TH7 tỷ lệ tồn (‰) |
+| IV. Lao động | LD1 nhân sự các đội, LD2 tổng nhân sự công ty |
+| V. Doanh thu - chi phí - lợi nhuận | TC1–TC7 doanh thu (1.000đ), TC8–TC13 chi phí, TC14 lợi nhuận trước thuế (chỉ cấp công ty) |
+
+Tỷ lệ, mức dùng, giá bán đều **tính bằng công thức** từ số gốc, nên toàn công ty và lũy kế tính lại đúng (không cộng tỷ lệ).
+Sửa được hết ở trang **Danh mục chỉ tiêu**.
+
+## Nhập file báo cáo các tháng sau
+
+Khi có file báo cáo tháng mới (cùng mẫu, .xlsb hoặc .xlsx): **Cài đặt → Nhập số liệu từ file Excel…** (hoặc menu ⋯ ở trang
+Nhập số liệu) → chọn file. Phần mềm nhận ra đúng mẫu, cho xem trước số tháng / số ô, rồi nạp tất cả các trang T1, T2 …
+và trang tổng hợp. Số cũ ở các ô đó được thay bằng số trong file; bản trước khi nạp vẫn còn trong thư mục SaoLuu.
+File khác mẫu thì chọn từng cột như bình thường. File .xls (Excel 97-2003) cần "Lưu thành" .xlsx trước.
+
+## Còn để giai đoạn sau
+
+- Một người nhập cho tất cả đơn vị qua bảng "tất cả đơn vị"; chưa phân quyền theo đội.
+- Chưa có chế độ máy chủ IIS / điện thoại như phần mềm Thất thoát nước.
+- In ấn qua file Excel xuất ra (đã đặt khổ A4 ngang, lặp dòng tiêu đề).
 
 ## Liên kết với phần mềm Thất thoát nước
 
-Các chỉ tiêu sản lượng khai thác, phát ra, chuẩn thu, tỷ lệ thất thoát **không nhập tay** mà lấy thẳng từ file
-`thatthoat.xml` của phần mềm Thất thoát nước, tính bằng chính bộ tính của phần mềm đó (số hiện màu xanh).
-Kế hoạch tỷ lệ thất thoát cũng lấy từ đó nếu chưa nhập.
+Sản lượng phát ra (SX1) và chuẩn thu (KD1) lấy thẳng từ file
+`thatthoat.xml` của phần mềm Thất thoát nước, tính bằng chính bộ tính của phần mềm đó (số hiện màu xanh);
+nhờ vậy có luôn số năm 2025 để so cùng kỳ tỷ lệ thất thoát.
 
 Phần mềm tự tìm file theo thứ tự: đường dẫn đã chọn trong Cài đặt → `DuLieu\thatthoat.xml` cạnh `BaoCaoSXKD.exe`
 → thư mục `ThatThoatNuoc\DuLieu` bên cạnh → `%AppData%\ThatThoatNuoc\DuLieu`.
-Cách đơn giản nhất: **đặt `BaoCaoSXKD.exe` cùng thư mục với `ThatThoatNuoc.exe`**.
+Phần mềm cũng tự tìm ở thư mục bên cạnh có `ThatThoatNuoc.exe` (vd giữ nguyên hai thư mục `2` và `3` như trong kho mã).
+Tháng nào phần mềm Thất thoát nước chưa có số (vd tháng 10, 11/2026) thì dùng số nhập tay hoặc số nạp từ file báo cáo
+(ô nền vàng); tháng đã có thì số màu xanh lấy từ phần mềm đó. Số hai bên đã khớp nhau ở các tháng 1–9/2026.
 Khi phần mềm Thất thoát nước lưu số mới, phần mềm SXKD tự đọc lại.
 
 ## Làm báo cáo một tháng

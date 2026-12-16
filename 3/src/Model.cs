@@ -70,15 +70,24 @@ namespace BaoCaoSXKD
 
         public bool NhapDuoc(int donViId)
         {
-            if (LaNhom || CachCoSo != CachCoSo.Nhap) return false;
+            if (LaNhom) return false;
+            // Sản lượng lấy từ phần mềm thất thoát: tháng nào phần mềm đó chưa có số thì nhập tay cho từng đơn vị.
+            if (NhapThayLienKet) return donViId != DonVi.ToanCongTy;
+            if (CachCoSo != CachCoSo.Nhap) return false;
             if (donViId == DonVi.ToanCongTy) return CachCong == CachCong.NhapCongTy;
             return CachCong != CachCong.NhapCongTy;
         }
 
-        /// <summary>Đơn vị có số của chỉ tiêu này không (chỉ tiêu chỉ nhập cấp công ty thì đơn vị bỏ trống).</summary>
+        /// <summary>Chỉ tiêu lấy từ phần mềm thất thoát nhưng cộng được (sản lượng): tháng chưa có số bên đó thì dùng số nhập tay.</summary>
+        public bool NhapThayLienKet
+        {
+            get { return !LaNhom && CachCoSo == CachCoSo.ThatThoat && Nguon != NguonThatThoat.TyLe; }
+        }
+
+        /// <summary>Đơn vị có số của chỉ tiêu này không (chỉ tiêu chỉ có cấp công ty thì đơn vị bỏ trống).</summary>
         public bool CoODonVi
         {
-            get { return !LaNhom && !(CachCoSo == CachCoSo.Nhap && CachCong == CachCong.NhapCongTy); }
+            get { return !LaNhom && CachCong != CachCong.NhapCongTy; }
         }
 
         public ChiTieu Chep()
@@ -160,6 +169,8 @@ namespace BaoCaoSXKD
         public Dictionary<Khoa, string> GhiChu = new Dictionary<Khoa, string>();
         /// <summary>Kế hoạch năm: khoá (chỉ tiêu, đơn vị, năm).</summary>
         public Dictionary<Khoa, double> KeHoach = new Dictionary<Khoa, double>();
+        /// <summary>Lũy kế từ đầu năm nhập sẵn (khi không có số từng tháng trước đó, vd lấy từ trang tổng hợp): khoá (chỉ tiêu, đơn vị, tháng).</summary>
+        public Dictionary<Khoa, double> LuyKeNhap = new Dictionary<Khoa, double>();
         public int NextId = 1;
 
         public int CapId() { return NextId++; }
@@ -202,6 +213,18 @@ namespace BaoCaoSXKD
         {
             var k = new Khoa(ct, dv, soThu);
             if (v.HasValue) SoLieu[k] = v.Value; else SoLieu.Remove(k);
+        }
+
+        public double? LayLuyKeNhap(int ct, int dv, int soThu)
+        {
+            double v;
+            return LuyKeNhap.TryGetValue(new Khoa(ct, dv, soThu), out v) ? v : (double?)null;
+        }
+
+        public void DatLuyKeNhap(int ct, int dv, int soThu, double? v)
+        {
+            var k = new Khoa(ct, dv, soThu);
+            if (v.HasValue) LuyKeNhap[k] = v.Value; else LuyKeNhap.Remove(k);
         }
 
         public double? LayKeHoach(int ct, int dv, int nam)
@@ -252,6 +275,7 @@ namespace BaoCaoSXKD
         {
             Ky.Remove(k);
             foreach (var key in SoLieu.Keys.Where(x => x.Ky == k.SoThu).ToList()) SoLieu.Remove(key);
+            foreach (var key in LuyKeNhap.Keys.Where(x => x.Ky == k.SoThu).ToList()) LuyKeNhap.Remove(key);
             foreach (var key in GhiChu.Keys.Where(x => x.Ky == k.SoThu).ToList()) GhiChu.Remove(key);
         }
     }
@@ -273,58 +297,79 @@ namespace BaoCaoSXKD
         public override int GetHashCode() { return (ChiTieu * 7919 + DonVi) * 104729 + Ky; }
     }
 
-    /// <summary>Danh mục mặc định (bản nháp, sửa ở trang Danh mục khi có mẫu báo cáo thật).</summary>
+    /// <summary>Danh mục mặc định theo mẫu báo cáo SXKD của công ty (sửa được ở trang Danh mục).</summary>
     public static class DanhMucMau
     {
         public static void Tao(DuLieu d)
         {
             for (int i = 1; i <= 6; i++)
-                d.DonVi.Add(new DonVi { Id = d.CapId(), Ten = "Đội Cấp nước số " + i, TenNgan = "Đội " + i, SoDoiThatThoat = i });
+                d.DonVi.Add(new DonVi { Id = d.CapId(), Ten = "Đội CN số " + i, TenNgan = "Đội " + i, SoDoiThatThoat = i });
 
-            Nhom(d, "A", "SẢN XUẤT");
-            Them(d, "A1", "Sản lượng nước khai thác", "m³", CachCoSo.ThatThoat, NguonThatThoat.KhaiThac, "", true, 0, true);
-            Them(d, "A1.1", "Trong đó: nước giếng", "m³", CachCoSo.ThatThoat, NguonThatThoat.KhaiThacGieng, "", true, 1, false);
-            Them(d, "A1.2", "Trong đó: nước mặt", "m³", CachCoSo.ThatThoat, NguonThatThoat.KhaiThacMat, "", true, 1, false);
-            Them(d, "A2", "Sản lượng nước phát ra", "m³", CachCoSo.ThatThoat, NguonThatThoat.PhatRa, "", true, 0, true);
-            Them(d, "A3", "Điện năng tiêu thụ", "kWh", CachCoSo.Nhap, 0, "", false, 0, false);
-            var dm = Them(d, "A4", "Định mức điện năng", "kWh/m³", CachCoSo.CongThuc, 0, "A3 / A1", false, 0, false);
-            dm.SoLe = 3;
-            dm.SoChenhLech = true;
-            Them(d, "A5", "Phèn sử dụng", "kg", CachCoSo.Nhap, 0, "", false, 0, false);
-            Them(d, "A6", "Clo sử dụng", "kg", CachCoSo.Nhap, 0, "", false, 0, false);
+            // Theo file "SO LIEU BAO CAO SXKD" (các trang T1…T12 và trang tổng hợp T11.2026).
+            Nhom(d, "I", "SẢN XUẤT NƯỚC");
+            Them(d, "SX1", "Sản lượng nước phát ra", "m³", CachCoSo.ThatThoat, NguonThatThoat.PhatRa, "", true, 0, true);
+            Them(d, "SX2", "Trong đó: nước mua sỉ của các đơn vị liên doanh", "m³", CachCoSo.Nhap, 0, "", true, 1, false);
+            Them(d, "SX3", "Sản lượng nước xử lý bằng PAC", "m³", CachCoSo.Nhap, 0, "", true, 0, false);
+            Them(d, "SX4", "Sản lượng nước xử lý bằng clo", "m³", CachCoSo.Nhap, 0, "", true, 0, false);
+            Them(d, "SX5", "Sản lượng nước tính định mức điện", "m³", CachCoSo.Nhap, 0, "", true, 0, false);
+            Them(d, "SX6", "Điện tiêu thụ", "kWh", CachCoSo.Nhap, 0, "", false, 0, false);
+            Them(d, "SX7", "Dầu", "lít", CachCoSo.Nhap, 0, "", false, 0, false);
+            Them(d, "SX8", "PAC", "kg", CachCoSo.Nhap, 0, "", false, 0, false);
+            Them(d, "SX9", "Clo (clo hơi, đã quy đổi clo bột)", "kg", CachCoSo.Nhap, 0, "", false, 0, false);
+            Le(ChenhLech(Them(d, "SX10", "Mức dùng PAC", "g/m³", CachCoSo.CongThuc, 0, "SX8 / SX3 * 1000", false, 0, false)), 1);
+            Le(ChenhLech(Them(d, "SX11", "Mức dùng clo", "g/m³", CachCoSo.CongThuc, 0, "SX9 / SX4 * 1000", false, 0, false)), 1);
+            Le(ChenhLech(Them(d, "SX12", "Mức dùng điện", "W/m³", CachCoSo.CongThuc, 0, "SX6 / SX5 * 1000", false, 0, false)), 1);
 
-            Nhom(d, "B", "KINH DOANH");
-            Them(d, "B1", "Sản lượng nước tiêu thụ (chuẩn thu)", "m³", CachCoSo.ThatThoat, NguonThatThoat.ChuanThu, "", true, 0, true);
-            var tl = Them(d, "B2", "Tỷ lệ thất thoát nước", "%", CachCoSo.ThatThoat, NguonThatThoat.TyLe, "", false, 0, true);
-            tl.SoLe = 2;
-            tl.SoChenhLech = true;
-            Them(d, "B3", "Doanh thu tiền nước", "đồng", CachCoSo.Nhap, 0, "", true, 0, true);
-            var gb = Them(d, "B4", "Giá bán bình quân", "đ/m³", CachCoSo.CongThuc, 0, "B3 / B1", true, 0, false);
-            gb.SoChenhLech = true;
-            Them(d, "B5", "Tiền nước thu được", "đồng", CachCoSo.Nhap, 0, "", true, 0, false);
-            var tlt = Them(d, "B6", "Tỷ lệ thu tiền nước", "%", CachCoSo.CongThuc, 0, "B5 / B3 * 100", true, 0, true);
-            tlt.SoLe = 2;
-            tlt.SoChenhLech = true;
-            var ton = Them(d, "B7", "Tồn hoá đơn cuối kỳ", "hoá đơn", CachCoSo.Nhap, 0, "", false, 0, false);
-            ton.CachLuyKe = CachLuyKe.CuoiKy;
-            var kh = Them(d, "B8", "Tổng số khách hàng", "khách hàng", CachCoSo.Nhap, 0, "", true, 0, false);
-            kh.CachLuyKe = CachLuyKe.CuoiKy;
-            Them(d, "B9", "Khách hàng đấu nối mới", "khách hàng", CachCoSo.Nhap, 0, "", true, 0, true);
+            Nhom(d, "II", "KINH DOANH");
+            Them(d, "KD1", "Sản lượng nước tiêu thụ (chuẩn thu)", "m³", CachCoSo.ThatThoat, NguonThatThoat.ChuanThu, "", true, 0, true);
+            Le(ChenhLech(Them(d, "KD2", "Tỷ lệ thất thoát", "%", CachCoSo.CongThuc, 0, "(SX1 - KD1) / SX1 * 100", false, 0, true)), 2);
+            Them(d, "KD3", "Doanh thu tiền nước (in hoá đơn)", "đồng", CachCoSo.Nhap, 0, "", true, 0, true);
+            ChenhLech(Them(d, "KD4", "Giá bán bình quân", "đ/m³", CachCoSo.CongThuc, 0, "KD3 / KD1", true, 0, false));
+            Them(d, "KD5", "Lắp đặt thủy lượng kế mới", "hộ", CachCoSo.Nhap, 0, "", true, 0, true);
+            Them(d, "KD6", "Thay thủy lượng kế", "cái", CachCoSo.CongThuc, 0, "KD7 + KD8", true, 0, true);
+            Them(d, "KD7", "Trong đó: thay do hư", "cái", CachCoSo.Nhap, 0, "", true, 1, false);
+            Them(d, "KD8", "Trong đó: thay định kỳ", "cái", CachCoSo.Nhap, 0, "", true, 1, false);
+            Them(d, "KD9", "Nâng, di dời thủy lượng kế", "cái", CachCoSo.Nhap, 0, "", true, 0, false);
+            Them(d, "KD10", "Bồi hoàn thủy lượng kế", "cái", CachCoSo.Nhap, 0, "", true, 0, false);
+            Them(d, "KD11", "Kiểm tra thủy lượng kế", "lượt", CachCoSo.Nhap, 0, "", true, 0, false);
+            Them(d, "KD12", "Bấm chì", "lượt", CachCoSo.Nhap, 0, "", true, 0, false);
+            Them(d, "KD13", "Sửa chữa", "lần", CachCoSo.Nhap, 0, "", false, 0, false);
+            Them(d, "KD14", "Cúp nước", "hộ", CachCoSo.Nhap, 0, "", false, 0, false);
+            Them(d, "KD15", "Mở nước", "hộ", CachCoSo.Nhap, 0, "", true, 0, false);
+            Them(d, "KD16", "Tổng số khách hàng", "hộ", CachCoSo.CongThuc, 0, "KD17 + KD18 + KD19 + KD20", true, 0, false);
+            CuoiKy(Them(d, "KD17", "Trong đó: giá sinh hoạt", "hộ", CachCoSo.Nhap, 0, "", true, 1, false));
+            CuoiKy(Them(d, "KD18", "Trong đó: giá cơ quan, HCSN", "hộ", CachCoSo.Nhap, 0, "", true, 1, false));
+            CuoiKy(Them(d, "KD19", "Trong đó: giá sản xuất", "hộ", CachCoSo.Nhap, 0, "", true, 1, false));
+            CuoiKy(Them(d, "KD20", "Trong đó: giá kinh doanh", "hộ", CachCoSo.Nhap, 0, "", true, 1, false));
 
-            Nhom(d, "C", "KỸ THUẬT");
-            Them(d, "C1", "Ống cấp nước phát triển mới", "m", CachCoSo.Nhap, 0, "", true, 0, false);
-            Them(d, "C2", "Sự cố bể ống", "vụ", CachCoSo.Nhap, 0, "", false, 0, false);
-            Them(d, "C3", "Đồng hồ khách hàng thay mới", "cái", CachCoSo.Nhap, 0, "", true, 0, false);
+            Nhom(d, "III", "THU HOÁ ĐƠN TIỀN NƯỚC");
+            CuoiKy(Them(d, "TH1", "Hoá đơn tồn các kỳ trước", "hoá đơn", CachCoSo.Nhap, 0, "", false, 0, false));
+            CuoiKy(Them(d, "TH2", "Hoá đơn phát hành trong kỳ", "hoá đơn", CachCoSo.Nhap, 0, "", true, 0, false));
+            CuoiKy(Them(d, "TH3", "Hoá đơn thu được", "hoá đơn", CachCoSo.Nhap, 0, "", true, 0, false));
+            CuoiKy(Them(d, "TH4", "Hoá đơn tồn cuối kỳ", "hoá đơn", CachCoSo.Nhap, 0, "", false, 0, false));
+            CuoiKy(Them(d, "TH5", "Tiền nước tồn cuối kỳ", "đồng", CachCoSo.Nhap, 0, "", false, 0, false));
+            Le(ChenhLech(Them(d, "TH6", "Tỷ lệ thu hoá đơn", "%", CachCoSo.CongThuc, 0, "TH3 / (TH1 + TH2) * 100", true, 0, true)), 2);
+            Le(ChenhLech(Them(d, "TH7", "Tỷ lệ tồn hoá đơn", "‰", CachCoSo.CongThuc, 0, "TH4 / (TH1 + TH2) * 1000", false, 0, false)), 2);
 
-            Nhom(d, "D", "TÀI CHÍNH - LAO ĐỘNG");
-            CongTy(Them(d, "D1", "Tổng doanh thu", "triệu đồng", CachCoSo.Nhap, 0, "", true, 0, false));
-            CongTy(Them(d, "D2", "Tổng chi phí", "triệu đồng", CachCoSo.Nhap, 0, "", false, 0, false));
-            Them(d, "D3", "Lợi nhuận trước thuế", "triệu đồng", CachCoSo.CongThuc, 0, "D1 - D2", true, 0, true);
-            var ld = CongTy(Them(d, "D4", "Số lao động", "người", CachCoSo.Nhap, 0, "", true, 0, false));
-            ld.CachLuyKe = CachLuyKe.CuoiKy;
-            var tn = CongTy(Them(d, "D5", "Thu nhập bình quân", "triệu đồng/người/tháng", CachCoSo.Nhap, 0, "", true, 0, false));
-            tn.CachLuyKe = CachLuyKe.BinhQuan;
-            tn.SoLe = 2;
+            Nhom(d, "IV", "LAO ĐỘNG");
+            CuoiKy(Them(d, "LD1", "Nhân sự các đội cấp nước", "người", CachCoSo.Nhap, 0, "", true, 0, false));
+            CuoiKy(CongTy(Them(d, "LD2", "Tổng nhân sự toàn công ty", "người", CachCoSo.Nhap, 0, "", true, 0, false)));
+
+            Nhom(d, "V", "DOANH THU - CHI PHÍ - LỢI NHUẬN");
+            CongTy(Them(d, "TC1", "Doanh thu tiền nước", "1.000đ", CachCoSo.CongThuc, 0, "KD3 / 1000", true, 0, false));
+            CongTy(Them(d, "TC2", "Doanh thu lắp đặt", "1.000đ", CachCoSo.Nhap, 0, "", true, 0, false));
+            CongTy(Them(d, "TC3", "Doanh thu công trình", "1.000đ", CachCoSo.Nhap, 0, "", true, 0, false));
+            CongTy(Them(d, "TC4", "Doanh thu tài chính", "1.000đ", CachCoSo.Nhap, 0, "", true, 0, false));
+            CongTy(Them(d, "TC5", "Doanh thu khác", "1.000đ", CachCoSo.Nhap, 0, "", true, 0, false));
+            CongTy(Them(d, "TC6", "Thu nhập khác", "1.000đ", CachCoSo.Nhap, 0, "", true, 0, false));
+            CongTy(Them(d, "TC7", "Tổng doanh thu", "1.000đ", CachCoSo.CongThuc, 0, "TC1 + TC2 + TC3 + TC4 + TC5 + TC6", true, 0, true));
+            CongTy(Them(d, "TC8", "Giá vốn", "1.000đ", CachCoSo.Nhap, 0, "", false, 0, false));
+            CongTy(Them(d, "TC9", "Chi phí bán hàng", "1.000đ", CachCoSo.Nhap, 0, "", false, 0, false));
+            CongTy(Them(d, "TC10", "Chi phí quản lý", "1.000đ", CachCoSo.Nhap, 0, "", false, 0, false));
+            CongTy(Them(d, "TC11", "Chi phí tài chính", "1.000đ", CachCoSo.Nhap, 0, "", false, 0, false));
+            CongTy(Them(d, "TC12", "Chi phí khác", "1.000đ", CachCoSo.Nhap, 0, "", false, 0, false));
+            CongTy(Them(d, "TC13", "Tổng chi phí", "1.000đ", CachCoSo.CongThuc, 0, "TC8 + TC9 + TC10 + TC11 + TC12", false, 0, false));
+            ChenhLech(CongTy(Them(d, "TC14", "Lợi nhuận trước thuế", "1.000đ", CachCoSo.CongThuc, 0, "TC7 - TC13", true, 0, true)));
         }
 
         static void Nhom(DuLieu d, string ma, string ten)
@@ -351,6 +396,24 @@ namespace BaoCaoSXKD
                 c.CachLuyKe = CachLuyKe.CongThuc;
             }
             d.ChiTieu.Add(c);
+            return c;
+        }
+
+        static ChiTieu CuoiKy(ChiTieu c)
+        {
+            c.CachLuyKe = CachLuyKe.CuoiKy;
+            return c;
+        }
+
+        static ChiTieu ChenhLech(ChiTieu c)
+        {
+            c.SoChenhLech = true;
+            return c;
+        }
+
+        static ChiTieu Le(ChiTieu c, int soLe)
+        {
+            c.SoLe = soLe;
             return c;
         }
 
