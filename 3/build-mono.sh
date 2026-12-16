@@ -1,0 +1,10 @@
+#!/bin/sh
+# Bien dich thu tren Linux bang Mono (chi de kiem tra ma; ban phat hanh dung build.bat tren Windows).
+cd "$(dirname "$0")"
+C=../2/src
+mcs -langversion:5 -target:winexe -optimize+ -codepage:utf8 -out:${1:-BaoCaoSXKD.exe} \
+  -resource:src/logo.png,BaoCaoSXKD.logo.png -resource:src/app.ico,BaoCaoSXKD.app.ico \
+  -r:System.dll -r:System.Core.dll -r:System.Data.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll \
+  -r:System.Xml.dll -r:System.Xml.Linq.dll \
+  -r:System.IO.Compression.dll -r:System.IO.Compression.FileSystem.dll \
+  src/*.cs $C/Model.cs $C/BoTinh.cs $C/KhoDuLieu.cs $C/Cap1.cs $C/VungDma.cs $C/So.cs $C/CongThucText.cs $C/NhapExcel.cs $C/XlsxReader.cs $C/XlsxBuilder.cs

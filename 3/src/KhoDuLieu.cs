@@ -1,0 +1,376 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Xml.Linq;
+
+namespace BaoCaoSXKD
+{
+    /// <summary>Đọc / ghi DuLieu\sxkd.xml. Mỗi lần sửa đều lưu; giữ bản .bak và 1 bản sao lưu mỗi ngày (90 ngày).</summary>
+    public class KhoDuLieu
+    {
+        public const string TenFile = "sxkd.xml";
+        const int GiuSaoLuu = 90;
+        static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+        public readonly string ThuMuc;
+        public DuLieu DuLieu;
+        public string CanhBaoKhiMo;
+
+        public string DuongDan { get { return Path.Combine(ThuMuc, TenFile); } }
+        public string ThuMucSaoLuu { get { return Path.Combine(ThuMuc, "SaoLuu"); } }
+
+        public KhoDuLieu(string thuMuc)
+        {
+            ThuMuc = thuMuc;
+        }
+
+        public static KhoDuLieu Mo()
+        {
+            var kho = new KhoDuLieu(TimThuMuc());
+            kho.Doc();
+            return kho;
+        }
+
+        static string TimThuMuc()
+        {
+            string dir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "DuLieu");
+            if (GhiDuoc(dir)) return dir;
+            dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "BaoCaoSXKD", "DuLieu");
+            Directory.CreateDirectory(dir);
+            return dir;
+        }
+
+        static bool GhiDuoc(string dir)
+        {
+            try
+            {
+                Directory.CreateDirectory(dir);
+                string probe = Path.Combine(dir, ".ghithu-sxkd");
+                File.WriteAllText(probe, "1");
+                File.Delete(probe);
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        public void Doc()
+        {
+            if (!File.Exists(DuongDan))
+            {
+                DuLieu = new DuLieu();
+                DanhMucMau.Tao(DuLieu);
+                return;
+            }
+            try
+            {
+                DuLieu = DocFile(DuongDan);
+            }
+            catch (Exception ex)
+            {
+                string hong = DuongDan + ".hong-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
+                File.Copy(DuongDan, hong, true);
+                string bak = DuongDan + ".bak";
+                if (!File.Exists(bak)) throw;
+                DuLieu = DocFile(bak);
+                CanhBaoKhiMo = "File dữ liệu bị hỏng (" + ex.Message + "), đã mở bản lưu trước đó.\nBản hỏng được giữ tại:\n" + hong;
+            }
+        }
+
+        public void Luu()
+        {
+            Directory.CreateDirectory(ThuMuc);
+            SaoLuuDauNgay();
+            string tmp = DuongDan + ".tmp";
+            GhiFile(DuLieu, tmp);
+            if (File.Exists(DuongDan))
+            {
+                try
+                {
+                    File.Replace(tmp, DuongDan, DuongDan + ".bak", true);
+                }
+                catch (Exception)
+                {
+                    File.Copy(DuongDan, DuongDan + ".bak", true);
+                    File.Copy(tmp, DuongDan, true);
+                    File.Delete(tmp);
+                }
+            }
+            else File.Move(tmp, DuongDan);
+        }
+
+        void SaoLuuDauNgay()
+        {
+            try
+            {
+                if (!File.Exists(DuongDan)) return;
+                Directory.CreateDirectory(ThuMucSaoLuu);
+                string homNay = Path.Combine(ThuMucSaoLuu, "sxkd_" + DateTime.Now.ToString("yyyy-MM-dd") + ".xml");
+                if (File.Exists(homNay)) return;
+                File.Copy(DuongDan, homNay);
+                foreach (FileInfo f in new DirectoryInfo(ThuMucSaoLuu).GetFiles("sxkd_*.xml")
+                                          .OrderByDescending(f => f.Name).Skip(GiuSaoLuu))
+                    f.Delete();
+            }
+            catch (Exception) { }
+        }
+
+        public string SaoLuuNgay()
+        {
+            Directory.CreateDirectory(ThuMucSaoLuu);
+            string path = Path.Combine(ThuMucSaoLuu, "sxkd_" + DateTime.Now.ToString("yyyy-MM-dd_HHmmss") + ".xml");
+            GhiFile(DuLieu, path);
+            return path;
+        }
+
+        // ------------------------------------------------------------------ ghi
+
+        static string D(double v) { return v.ToString("R", Inv); }
+
+        static void A(XElement e, string name, string v)
+        {
+            if (!string.IsNullOrEmpty(v)) e.SetAttributeValue(name, v);
+        }
+
+        static void A(XElement e, string name, bool v)
+        {
+            if (v) e.SetAttributeValue(name, "1");
+        }
+
+        static void A(XElement e, string name, int v)
+        {
+            if (v != 0) e.SetAttributeValue(name, v.ToString(Inv));
+        }
+
+        static void A(XElement e, string name, DateTime? v)
+        {
+            if (v.HasValue) e.SetAttributeValue(name, v.Value.ToString("yyyy-MM-ddTHH:mm:ss", Inv));
+        }
+
+        static XElement KyXml(NguoiKy k)
+        {
+            var e = new XElement("Ky");
+            A(e, "dong1", k.Dong1);
+            A(e, "dong2", k.Dong2);
+            A(e, "ten", k.Ten);
+            return e;
+        }
+
+        public static void GhiFile(DuLieu d, string path)
+        {
+            var settings = new System.Xml.XmlWriterSettings { Indent = true, Encoding = new UTF8Encoding(true) };
+            using (var w = System.Xml.XmlWriter.Create(path, settings)) GhiXml(d).Save(w);
+        }
+
+        public static XDocument GhiXml(DuLieu d)
+        {
+            var root = new XElement("BaoCaoSXKD", new XAttribute("phienBan", "1"), new XAttribute("nextId", d.NextId));
+            var cd = new XElement("CaiDat");
+            A(cd, "tenCongTy1", d.CaiDat.TenCongTy1);
+            A(cd, "tenCongTy2", d.CaiDat.TenCongTy2);
+            A(cd, "diaDanh", d.CaiDat.DiaDanh);
+            cd.SetAttributeValue("nguongCanhBao", D(d.CaiDat.NguongCanhBao));
+            A(cd, "fileThatThoat", d.CaiDat.FileThatThoat);
+            A(cd, "thuMucXuat", d.CaiDat.ThuMucXuat);
+            foreach (NguoiKy k in d.CaiDat.KyMacDinh) cd.Add(KyXml(k));
+            root.Add(cd);
+
+            var dv = new XElement("DonVi");
+            foreach (DonVi x in d.DonVi)
+            {
+                var e = new XElement("D", new XAttribute("id", x.Id));
+                A(e, "ten", x.Ten);
+                A(e, "tenNgan", x.TenNgan);
+                A(e, "soDoi", x.SoDoiThatThoat);
+                A(e, "ngung", x.Ngung);
+                dv.Add(e);
+            }
+            root.Add(dv);
+
+            var ct = new XElement("ChiTieu");
+            foreach (ChiTieu c in d.ChiTieu)
+            {
+                var e = new XElement("C", new XAttribute("id", c.Id));
+                A(e, "ma", c.Ma);
+                A(e, "ten", c.Ten);
+                A(e, "dvt", c.Dvt);
+                A(e, "nhom", c.LaNhom);
+                A(e, "cap", c.Cap);
+                if (c.CachCoSo != CachCoSo.Nhap) e.SetAttributeValue("coSo", c.CachCoSo.ToString());
+                A(e, "congThuc", c.CongThuc);
+                if (c.CachCoSo == CachCoSo.ThatThoat) e.SetAttributeValue("nguon", c.Nguon.ToString());
+                if (c.CachCong != CachCong.CongDonVi) e.SetAttributeValue("cong", c.CachCong.ToString());
+                if (c.CachLuyKe != CachLuyKe.Cong) e.SetAttributeValue("luyKe", c.CachLuyKe.ToString());
+                if (!c.TangLaTot) e.SetAttributeValue("giamLaTot", "1");
+                A(e, "soLe", c.SoLe);
+                A(e, "chenhLech", c.SoChenhLech);
+                A(e, "the", c.TheTongQuan);
+                A(e, "ghiChu", c.GhiChu);
+                ct.Add(e);
+            }
+            root.Add(ct);
+
+            foreach (KyBaoCao k in d.Ky)
+            {
+                var e = new XElement("Thang", new XAttribute("nam", k.Nam), new XAttribute("thang", k.Thang));
+                A(e, "ngayLap", k.NgayLap);
+                A(e, "ghiChu", k.GhiChu);
+                A(e, "khoa", k.Khoa);
+                A(e, "nguoiKhoa", k.NguoiKhoa);
+                A(e, "lucKhoa", k.LucKhoa);
+                foreach (NguoiKy x in k.Ky) e.Add(KyXml(x));
+                foreach (var kv in d.SoLieu.Where(p => p.Key.Ky == k.SoThu).OrderBy(p => p.Key.ChiTieu).ThenBy(p => p.Key.DonVi))
+                    e.Add(new XElement("S", new XAttribute("c", kv.Key.ChiTieu), new XAttribute("d", kv.Key.DonVi), new XAttribute("v", D(kv.Value))));
+                foreach (var kv in d.GhiChu.Where(p => p.Key.Ky == k.SoThu).OrderBy(p => p.Key.ChiTieu).ThenBy(p => p.Key.DonVi))
+                    e.Add(new XElement("G", new XAttribute("c", kv.Key.ChiTieu), new XAttribute("d", kv.Key.DonVi), new XAttribute("t", kv.Value)));
+                root.Add(e);
+            }
+
+            foreach (int nam in d.KeHoach.Keys.Select(k => k.Ky).Distinct().OrderBy(x => x))
+            {
+                var e = new XElement("KeHoach", new XAttribute("nam", nam));
+                foreach (var kv in d.KeHoach.Where(p => p.Key.Ky == nam).OrderBy(p => p.Key.ChiTieu).ThenBy(p => p.Key.DonVi))
+                    e.Add(new XElement("S", new XAttribute("c", kv.Key.ChiTieu), new XAttribute("d", kv.Key.DonVi), new XAttribute("v", D(kv.Value))));
+                root.Add(e);
+            }
+            return new XDocument(root);
+        }
+
+        // ------------------------------------------------------------------ đọc
+
+        static string S(XElement e, string name)
+        {
+            var a = e.Attribute(name);
+            return a == null ? "" : a.Value;
+        }
+
+        static int I(XElement e, string name)
+        {
+            var a = e.Attribute(name);
+            int v;
+            return a != null && int.TryParse(a.Value, NumberStyles.Integer, Inv, out v) ? v : 0;
+        }
+
+        static bool B(XElement e, string name) { return S(e, name) == "1"; }
+
+        static double? Dbl(XElement e, string name)
+        {
+            var a = e.Attribute(name);
+            double v;
+            return a != null && double.TryParse(a.Value, NumberStyles.Float, Inv, out v) ? v : (double?)null;
+        }
+
+        static DateTime? Ngay(XElement e, string name)
+        {
+            var a = e.Attribute(name);
+            DateTime v;
+            return a != null && DateTime.TryParse(a.Value, Inv, DateTimeStyles.None, out v) ? v : (DateTime?)null;
+        }
+
+        static T En<T>(XElement e, string name, T macDinh) where T : struct
+        {
+            T v;
+            string s = S(e, name);
+            return s.Length > 0 && Enum.TryParse(s, out v) ? v : macDinh;
+        }
+
+        static NguoiKy KyDoc(XElement e)
+        {
+            return new NguoiKy(S(e, "dong1"), S(e, "dong2"), S(e, "ten"));
+        }
+
+        public static DuLieu DocFile(string path)
+        {
+            return DocXml(XDocument.Load(path));
+        }
+
+        public static DuLieu DocXml(XDocument doc)
+        {
+            XElement root = doc.Root;
+            if (root == null || root.Name != "BaoCaoSXKD") throw new InvalidDataException("Không phải file dữ liệu báo cáo SXKD");
+            var d = new DuLieu();
+            d.NextId = Math.Max(1, I(root, "nextId"));
+            XElement cd = root.Element("CaiDat");
+            if (cd != null)
+            {
+                d.CaiDat.TenCongTy1 = S(cd, "tenCongTy1");
+                d.CaiDat.TenCongTy2 = S(cd, "tenCongTy2");
+                d.CaiDat.DiaDanh = S(cd, "diaDanh");
+                d.CaiDat.NguongCanhBao = Dbl(cd, "nguongCanhBao") ?? 30;
+                d.CaiDat.FileThatThoat = S(cd, "fileThatThoat");
+                d.CaiDat.ThuMucXuat = S(cd, "thuMucXuat");
+                var ky = cd.Elements("Ky").ToList();
+                for (int i = 0; i < 3 && i < ky.Count; i++) d.CaiDat.KyMacDinh[i] = KyDoc(ky[i]);
+            }
+            XElement dv = root.Element("DonVi");
+            if (dv != null)
+                foreach (XElement e in dv.Elements("D"))
+                    d.DonVi.Add(new DonVi { Id = I(e, "id"), Ten = S(e, "ten"), TenNgan = S(e, "tenNgan"), SoDoiThatThoat = I(e, "soDoi"), Ngung = B(e, "ngung") });
+            XElement ct = root.Element("ChiTieu");
+            if (ct != null)
+                foreach (XElement e in ct.Elements("C"))
+                {
+                    d.ChiTieu.Add(new ChiTieu
+                    {
+                        Id = I(e, "id"),
+                        Ma = S(e, "ma"),
+                        Ten = S(e, "ten"),
+                        Dvt = S(e, "dvt"),
+                        LaNhom = B(e, "nhom"),
+                        Cap = I(e, "cap"),
+                        CachCoSo = En(e, "coSo", CachCoSo.Nhap),
+                        CongThuc = S(e, "congThuc"),
+                        Nguon = En(e, "nguon", NguonThatThoat.PhatRa),
+                        CachCong = En(e, "cong", CachCong.CongDonVi),
+                        CachLuyKe = En(e, "luyKe", CachLuyKe.Cong),
+                        TangLaTot = !B(e, "giamLaTot"),
+                        SoLe = I(e, "soLe"),
+                        SoChenhLech = B(e, "chenhLech"),
+                        TheTongQuan = B(e, "the"),
+                        GhiChu = S(e, "ghiChu")
+                    });
+                }
+            foreach (XElement e in root.Elements("Thang"))
+            {
+                var k = new KyBaoCao
+                {
+                    Nam = I(e, "nam"),
+                    Thang = I(e, "thang"),
+                    NgayLap = Ngay(e, "ngayLap"),
+                    GhiChu = S(e, "ghiChu"),
+                    Khoa = B(e, "khoa"),
+                    NguoiKhoa = S(e, "nguoiKhoa"),
+                    LucKhoa = Ngay(e, "lucKhoa")
+                };
+                var ky = e.Elements("Ky").ToList();
+                for (int i = 0; i < 3 && i < ky.Count; i++) k.Ky[i] = KyDoc(ky[i]);
+                d.Ky.Add(k);
+                foreach (XElement s in e.Elements("S"))
+                {
+                    double? v = Dbl(s, "v");
+                    if (v.HasValue) d.SoLieu[new Khoa(I(s, "c"), I(s, "d"), k.SoThu)] = v.Value;
+                }
+                foreach (XElement s in e.Elements("G"))
+                    d.GhiChu[new Khoa(I(s, "c"), I(s, "d"), k.SoThu)] = S(s, "t");
+            }
+            foreach (XElement e in root.Elements("KeHoach"))
+            {
+                int nam = I(e, "nam");
+                foreach (XElement s in e.Elements("S"))
+                {
+                    double? v = Dbl(s, "v");
+                    if (v.HasValue) d.KeHoach[new Khoa(I(s, "c"), I(s, "d"), nam)] = v.Value;
+                }
+            }
+            d.SapXep();
+            int max = Math.Max(d.ChiTieu.Count == 0 ? 0 : d.ChiTieu.Max(c => c.Id), d.DonVi.Count == 0 ? 0 : d.DonVi.Max(x => x.Id));
+            if (d.NextId <= max) d.NextId = max + 1;
+            return d;
+        }
+    }
+}

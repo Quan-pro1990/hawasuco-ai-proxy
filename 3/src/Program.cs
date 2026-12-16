@@ -1,0 +1,115 @@
+using System;
+using System.Linq;
+using System.Threading;
+using System.Windows.Forms;
+
+namespace BaoCaoSXKD
+{
+    /// <summary>Trạng thái dùng chung giữa các trang: dữ liệu, bộ tính, tháng đang chọn.</summary>
+    public class PhienLam
+    {
+        public readonly KhoDuLieu Kho;
+        public readonly LienKetThatThoat LienKet;
+        public BoTinh Bt { get; private set; }
+        KyBaoCao kyChon;
+
+        /// <summary>Số liệu / danh mục vừa đổi; sender = trang gây ra thay đổi (null = mọi trang nạp lại).</summary>
+        public event EventHandler DaDoi;
+        public event EventHandler DoiKy;
+
+        public PhienLam(KhoDuLieu kho)
+        {
+            Kho = kho;
+            LienKet = new LienKetThatThoat(() => Kho.DuLieu.CaiDat.FileThatThoat);
+            Bt = new BoTinh(kho.DuLieu, LienKet);
+            kyChon = kho.DuLieu.KyCuoi;
+        }
+
+        public DuLieu Dl { get { return Kho.DuLieu; } }
+
+        public KyBaoCao KyChon
+        {
+            get
+            {
+                if (kyChon != null && !Dl.Ky.Contains(kyChon)) kyChon = Dl.KyCuoi;
+                if (kyChon == null) kyChon = Dl.KyCuoi;
+                return kyChon;
+            }
+        }
+
+        public void ChonKy(KyBaoCao k)
+        {
+            if (k == kyChon) return;
+            kyChon = k;
+            EventHandler h = DoiKy;
+            if (h != null) h(this, EventArgs.Empty);
+        }
+
+        /// <summary>Đọc lại số của phần mềm thất thoát nếu file vừa đổi (gọi khi mở trang).</summary>
+        public void CapNhatLienKet()
+        {
+            if (LienKet.NapNeuCan()) Bt.XoaBoNho();
+        }
+
+        /// <summary>Tính lại, ghi file ngay, báo các trang cập nhật.</summary>
+        public void Luu(object nguon)
+        {
+            Bt.XoaBoNho();
+            try
+            {
+                Kho.Luu();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Không lưu được dữ liệu:\n" + ex.Message, UngDung.Ten, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            EventHandler h = DaDoi;
+            if (h != null) h(nguon, EventArgs.Empty);
+        }
+    }
+
+    static class Program
+    {
+        [STAThread]
+        static void Main(string[] args)
+        {
+            if (args.Length > 0 && args[0] == "--tu-kiem-tra")
+            {
+                Thread.CurrentThread.CurrentCulture = So.VN;
+                Environment.ExitCode = TuKiemTra.Chay(args.Skip(1).ToArray());
+                return;
+            }
+            bool moi;
+            using (var mutex = new Mutex(true, "BaoCaoSXKD-" + AppDomain.CurrentDomain.BaseDirectory.ToLowerInvariant().GetHashCode(), out moi))
+            {
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                Thread.CurrentThread.CurrentCulture = So.VN;
+                if (!moi)
+                {
+                    MessageBox.Show("Phần mềm đang mở rồi.", UngDung.Ten, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+                Application.ThreadException += (s, e) => BaoLoi(e.Exception);
+                AppDomain.CurrentDomain.UnhandledException += (s, e) => BaoLoi(e.ExceptionObject as Exception);
+                KhoDuLieu kho;
+                try
+                {
+                    kho = KhoDuLieu.Mo();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Không mở được dữ liệu:\n" + ex.Message, UngDung.Ten, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+                Application.Run(new MainForm(new PhienLam(kho)));
+            }
+        }
+
+        static void BaoLoi(Exception ex)
+        {
+            if (ex == null) return;
+            MessageBox.Show("Có lỗi:\n" + ex.Message + "\n\n" + ex.StackTrace, UngDung.Ten, MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+}
