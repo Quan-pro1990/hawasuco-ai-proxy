@@ -43,8 +43,37 @@ tổng doanh thu, chi phí, lợi nhuận). Các chỗ lệch đều do chính f
 6. Doanh thu khác, chi phí, lợi nhuận chỉ có ở trang tổng hợp tháng 11, nên các tháng 1–10 của nhóm này để trống;
    lũy kế 1–11 lấy đúng cột lũy kế của trang đó.
 
-Chưa nạp: phụ lục mua sỉ theo từng nhà đầu tư, các bảng 11–15 (rác, công trình đô thị: số liệu cũ, nhiều ô lỗi #REF!),
-điện năng lượng mặt trời, và số của từng khu vực nhỏ trong đội (2.1, 2.2 …). Cần thì thêm chỉ tiêu ở trang Danh mục.
+7. Bảng 3 không có sản lượng phát ra cùng kỳ, chỉ có tỷ lệ thất thoát cùng kỳ (cột M). Phần mềm suy ra phát ra cùng kỳ
+   = chuẩn thu cùng kỳ / (1 − tỷ lệ cùng kỳ), nên tỷ lệ cùng kỳ từng tháng khớp file; lũy kế cùng kỳ là cộng các tháng
+   (vd tổng công ty −0,26 so với −0,46 file ghi). Cột "Cùng kỳ (±%)" của file ở Đội 3 (11,00) và Đội 4 (8,45) không khớp
+   với chính cột tỷ lệ và tỷ lệ cùng kỳ của dòng đó (ra 4,98 và −2,22); phần mềm ra theo phép trừ.
+
+Đã nạp thêm: từng khu vực trong đội (1.1 Vị Thanh, 2.1 TX. Long Mỹ …), nhân sự từng phòng và "các nội dung khác",
+mua sỉ theo 5 nhà đầu tư (phụ lục 9), định mức PAC/clo/điện của bảng 8c (ghi làm kế hoạch năm của SX10–SX12).
+Chưa nạp: các bảng 11–15 (rác, công trình đô thị: số liệu cũ, nhiều ô lỗi #REF!), điện năng lượng mặt trời.
+
+## Bộ phụ lục báo cáo tháng (mỗi phụ lục một file)
+
+**Xuất báo cáo → Bộ phụ lục báo cáo tháng** → chọn tháng → **Xuất Excel…** → chọn thư mục. Phần mềm tạo thư mục con
+`Bao cao SXKD T11-2026` gồm 14 file theo đúng mẫu báo cáo của Công ty:
+
+| File | Nội dung |
+|---|---|
+| 00 Ket qua SXKD | Kết quả SXKD tháng: chỉ tiêu sản xuất, doanh thu, chi phí, lợi nhuận; kế hoạch năm, đạt KHTB tháng, so cùng kỳ, lũy kế |
+| PL01 Nhan su | Nhân sự đầu năm, trong kỳ, so tháng trước, so đầu năm; các nội dung khác (HĐLĐ, điều động …) |
+| PL02a San luong chuan thu | Phát ra (công ty sản xuất, mua đối tác), chuẩn thu, so KH, tháng trước, cùng kỳ, lũy kế |
+| PL02b Doanh thu tien nuoc | Doanh thu trên hoá đơn kỳ sau, so sánh, lũy kế |
+| PL03 Ty le that thoat | Phát ra, thất thoát, tỷ lệ, so KH / tháng trước / cùng kỳ (±), lũy kế |
+| PL04 Lap dat TLK | Lắp đặt thủy lượng kế |
+| PL05a, PL05b Cham soc khach hang | Kiểm tra, bấm chì, thay TLK (hư, nâng dời, bồi hoàn, định kỳ), sửa chữa, cúp, mở nước: tháng và lũy kế |
+| PL07 Khach hang theo loai gia | Số hộ, tỷ lệ theo 4 loại giá, so tháng trước, cùng kỳ |
+| PL08a, PL08b, PL08c | PAC, clo; điện, dầu; mức dùng thực tế / định mức Bộ Xây dựng |
+| PL09 Mua nuoc si | Sản lượng, thành tiền từng nhà đầu tư, % sản lượng bao tiêu, lũy kế |
+| PL10 Hieu qua SXKD | Tổng doanh thu, chi phí, lợi nhuận (đồng) so KH, tháng trước, lũy kế, cùng kỳ |
+
+Mỗi đội có dòng in đậm, các khu vực của đội in nghiêng ngay dưới; cột so kế hoạch của khu vực để "-" (kế hoạch giao
+theo đội). Cách tính: đạt KHTB tháng = thực hiện / (kế hoạch năm / 12); tỷ lệ (thất thoát, thu hoá đơn) so bằng chênh lệch;
+tỷ lệ thất thoát "đạt KH" = (2 × KH − TH) / KH như mẫu. Dòng lệnh: `BaoCaoSXKD.exe --xuat-phu-luc DuLieu 2026 11 <thư mục ra>`.
 
 ## Danh mục chỉ tiêu
 
@@ -55,7 +84,8 @@ Theo mẫu báo cáo của công ty, 6 đơn vị là **Đội CN số 1 … 6**
 | I. Sản xuất nước | SX1 phát ra, SX2 mua sỉ liên doanh, SX3–SX5 sản lượng tính định mức, SX6 điện, SX7 dầu, SX8 PAC, SX9 clo, SX10–SX12 mức dùng PAC, clo (g/m³), điện (W/m³) |
 | II. Kinh doanh | KD1 chuẩn thu, KD2 tỷ lệ thất thoát, KD3 doanh thu tiền nước, KD4 giá bán bình quân, KD5 lắp đặt TLK, KD6 thay TLK (= hư + định kỳ), KD9–KD15 nâng dời, bồi hoàn, kiểm tra, bấm chì, sửa chữa, cúp, mở nước, KD16 số khách hàng (4 loại giá) |
 | III. Thu hoá đơn | TH1–TH5 hoá đơn tồn, phát hành, thu được, tồn cuối kỳ; TH6 tỷ lệ thu hoá đơn; TH7 tỷ lệ tồn (‰) |
-| IV. Lao động | LD1 nhân sự các đội, LD2 tổng nhân sự công ty |
+| IV. Lao động | LD1 nhân sự các đội, LD2 tổng nhân sự (= đội + phòng ban), LD3–LD6 Ban Giám đốc và 3 phòng, LD7–LD14 các nội dung khác |
+| VI. Mua nước sỉ | MS1–MS10 sản lượng và thành tiền của 5 nhà đầu tư |
 | V. Doanh thu - chi phí - lợi nhuận | TC1–TC7 doanh thu (1.000đ), TC8–TC13 chi phí, TC14 lợi nhuận trước thuế (chỉ cấp công ty) |
 
 Tỷ lệ, mức dùng, giá bán đều **tính bằng công thức** từ số gốc, nên toàn công ty và lũy kế tính lại đúng (không cộng tỷ lệ).
@@ -113,7 +143,7 @@ Khi phần mềm Thất thoát nước lưu số mới, phần mềm SXKD tự �
   - Lũy kế: cộng các tháng, lấy số tháng cuối kỳ (vd số khách hàng), bình quân, hoặc tính lại theo công thức;
   - Chiều tốt (tăng là tốt / giảm là tốt), so sánh bằng chênh lệch (±) hay %, số chữ số lẻ.
   Đổi mã chỉ tiêu thì các công thức dùng mã đó tự đổi theo. Không xoá được chỉ tiêu đang dùng trong công thức.
-- **Xuất báo cáo**: báo cáo tháng, tổng hợp theo đơn vị, số liệu 12 tháng, kế hoạch năm, sổ cả năm (một file nhiều trang).
+- **Xuất báo cáo**: bộ phụ lục tháng (mỗi phụ lục 1 file), báo cáo tháng, tổng hợp theo đơn vị, số liệu 12 tháng, kế hoạch năm, sổ cả năm (một file nhiều trang).
 - **Cài đặt**: tên công ty, người ký mặc định, ngưỡng cảnh báo, file `thatthoat.xml`, sao lưu, nhập số liệu từ Excel.
 
 ## Dữ liệu và sao lưu

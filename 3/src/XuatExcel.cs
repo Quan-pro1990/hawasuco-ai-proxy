@@ -156,6 +156,32 @@ namespace BaoCaoSXKD
             Luu(owner, p, SoBaoCaoThang(p, k), "BC SXKD thang " + k.Thang + "-" + k.Nam);
         }
 
+        /// <summary>Bộ phụ lục tháng theo mẫu Công ty: chọn thư mục, ghi mỗi phụ lục một file vào thư mục con.</summary>
+        public static void XuatBoPhuLuc(IWin32Window owner, PhienLam p, KyBaoCao k)
+        {
+            using (var dlg = new FolderBrowserDialog())
+            {
+                dlg.Description = "Chọn thư mục để lưu bộ phụ lục tháng " + k.Thang + "/" + k.Nam + " (phần mềm tạo thư mục con).";
+                string dir = p.Dl.CaiDat.ThuMucXuat;
+                dlg.SelectedPath = !string.IsNullOrEmpty(dir) && Directory.Exists(dir) ? dir : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                if (dlg.ShowDialog(owner) != DialogResult.OK) return;
+                string ra = Path.Combine(dlg.SelectedPath, "Bao cao SXKD T" + k.Thang + "-" + k.Nam);
+                List<string> files;
+                try
+                {
+                    files = new MauPhuLuc(p.Bt, k.Nam, k.Thang).GhiThuMuc(ra);
+                }
+                catch (IOException ex)
+                {
+                    Ui.Error(owner, "Không ghi được file (có thể file đang mở trong Excel):\n" + ex.Message);
+                    return;
+                }
+                p.Dl.CaiDat.ThuMucXuat = dlg.SelectedPath;
+                try { p.Kho.Luu(); } catch (Exception) { }
+                if (Ui.Confirm(owner, "Đã xuất " + files.Count + " file vào:\n" + ra + "\n\nMở thư mục ngay?")) Ui.OpenFile(owner, ra);
+            }
+        }
+
         public static void XuatBang(IWin32Window owner, PhienLam p, Bang b, string tenFile)
         {
             var so = new XSo();

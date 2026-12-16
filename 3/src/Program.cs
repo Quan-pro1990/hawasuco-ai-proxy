@@ -85,14 +85,27 @@ namespace BaoCaoSXKD
             return kq.Thang.Count > 0 ? 0 : 1;
         }
 
+        /// <summary>BaoCaoSXKD.exe --xuat-phu-luc &lt;thư mục DuLieu&gt; &lt;năm&gt; &lt;tháng&gt; &lt;thư mục ra&gt;: xuất bộ phụ lục tháng, mỗi phụ lục một file.</summary>
+        static int XuatPhuLucDongLenh(string[] a)
+        {
+            if (a.Length < 4) { Console.WriteLine("Cách dùng: BaoCaoSXKD.exe --xuat-phu-luc <thư mục DuLieu> <năm> <tháng> <thư mục ra>"); return 2; }
+            var kho = new KhoDuLieu(a[0]);
+            kho.Doc();
+            var lk = new LienKetThatThoat(() => kho.DuLieu.CaiDat.FileThatThoat);
+            var bt = new BoTinh(kho.DuLieu, lk);
+            foreach (string f in new MauPhuLuc(bt, int.Parse(a[1]), int.Parse(a[2])).GhiThuMuc(a[3])) Console.WriteLine(f);
+            return 0;
+        }
+
         [STAThread]
         static void Main(string[] args)
         {
-            if (args.Length > 0 && (args[0] == "--tu-kiem-tra" || args[0] == "--nhap-sxkd"))
+            if (args.Length > 0 && (args[0] == "--tu-kiem-tra" || args[0] == "--nhap-sxkd" || args[0] == "--xuat-phu-luc"))
             {
                 Thread.CurrentThread.CurrentCulture = So.VN;
                 try { Console.OutputEncoding = new System.Text.UTF8Encoding(false); } catch { }
-                Environment.ExitCode = args[0] == "--tu-kiem-tra" ? TuKiemTra.Chay(args.Skip(1).ToArray()) : NhapDongLenh(args.Skip(1).ToArray());
+                string[] con = args.Skip(1).ToArray();
+                Environment.ExitCode = args[0] == "--tu-kiem-tra" ? TuKiemTra.Chay(con) : args[0] == "--nhap-sxkd" ? NhapDongLenh(con) : XuatPhuLucDongLenh(con);
                 return;
             }
             bool moi;

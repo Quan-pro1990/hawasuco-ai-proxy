@@ -68,6 +68,22 @@ namespace BaoCaoSXKD
             Gan("TC14 lợi nhuận lũy kế 1-11", bt.LuyKe(ma("TC14"), 0, t11), 2219658, 1);
             Gan("TC13 tổng chi phí cùng kỳ lũy kế 2025", bt.LuyKe(ma("TC13"), 0, t11 - 12), 145141669, 1);
             Gan("TC7 kế hoạch năm", bt.KeHoach(ma("TC7"), 0, 2026), 160529270.95, 1);
+            Gan("KD2 cùng kỳ T11/2025 Đội 1 (suy từ tỷ lệ cùng kỳ)", bt.Thang(ma("KD2"), kho.DuLieu.DonVi[0].Id, t11 - 12), 19.1152, 0.01);
+            Gan("KD6 kế hoạch năm (trang tổng hợp)", bt.KeHoach(ma("KD6"), 0, 2026), 10000, 0.5);
+            Gan("MS2 thành tiền mua sỉ lũy kế (cột lũy kế PL9)", bt.LuyKe(ma("MS2"), 0, t11), 23657712, 1);
+
+            Console.WriteLine("Bộ phụ lục tháng 11/2026 (mỗi phụ lục 1 file):");
+            List<string> files = new MauPhuLuc(bt, 2026, 11).GhiThuMuc(Path.Combine(dir, "phuluc"));
+            Dung("đủ 14 file", files.Count == 14 && files.All(f => new FileInfo(f).Length > 2000));
+            var pl3 = TT.XlsxReader.Doc(files.First(f => Path.GetFileName(f).StartsWith("PL03")))[0];
+            int dongTong = Enumerable.Range(1, pl3.SoDong).FirstOrDefault(r => pl3.Lay(r, 1) != null && pl3.Lay(r, 1).Text == "Tổng cộng:");
+            Dung("PL3 có dòng tổng cộng", dongTong > 0);
+            if (dongTong > 0)
+            {
+                Gan("PL3 tổng phát ra", pl3.So(dongTong, 3), 1742875, 0.5);
+                Gan("PL3 tổng thất thoát", pl3.So(dongTong, 4), 316312, 0.5);
+                Gan("PL3 tỷ lệ cùng kỳ (±)", pl3.So(dongTong, 8), -2.18, 0.01);
+            }
             try { Directory.Delete(dir, true); } catch (Exception) { }
         }
 
@@ -118,11 +134,15 @@ namespace BaoCaoSXKD
                 {
                     d.Dat(ma("KD17").Id, x, so0, (x == d1 ? 10000 : 5000) + t);
                     foreach (string m in new[] { "KD18", "KD19", "KD20" }) d.Dat(ma(m).Id, x, so0, 1);
+                    d.Dat(ma("KD16").Id, x, so0, (x == d1 ? 10000 : 5000) + t + 3);
                 }
                 d.Dat(ma("TC2").Id, 0, so0, 100 * t);
                 d.Dat(ma("TC8").Id, 0, so0, 80 * t);
                 foreach (string m in new[] { "TC3", "TC4", "TC5", "TC6", "TC9", "TC10", "TC11", "TC12" }) d.Dat(ma(m).Id, 0, so0, 0);
-                d.Dat(ma("LD2").Id, 0, so0, 150 + t);
+                d.Dat(ma("LD1").Id, d1, so0, 100 + t);
+                d.Dat(ma("LD1").Id, d2, so0, 20);
+                foreach (string m in new[] { "LD3", "LD4", "LD5" }) d.Dat(ma(m).Id, 0, so0, 10);
+                d.Dat(ma("LD6").Id, 0, so0, 0);
             }
             KyBaoCao ck = d.TaoKy(2025, 3);
             d.Dat(ma("KD3").Id, d1, ck.SoThu, 20000000);
@@ -145,7 +165,7 @@ namespace BaoCaoSXKD
             Bang("TC1 = doanh thu tiền nước / 1000", bt.Thang(ma("TC1"), 0, t3), 31000);
             Bang("TC14 lợi nhuận T3 = (31000 + 300) − 240", bt.Thang(ma("TC14"), 0, t3), 31060);
             Bang("TC14 chỉ cấp công ty: đơn vị trống", bt.Thang(ma("TC14"), d1, t3), null);
-            Bang("LD2 nhân sự: lũy kế = cuối kỳ", bt.LuyKe(ma("LD2"), 0, t3), 153);
+            Bang("LD2 nhân sự = đội + phòng ban, lũy kế = cuối kỳ", bt.LuyKe(ma("LD2"), 0, t3), 153);
             Bang("KD3 cùng kỳ T3/2025 Đội 1", bt.Thang(ma("KD3"), d1, t3 - 12), 20000000);
             Bang("so cùng kỳ KD3 (%)", BoTinh.SoSanh(ma("KD3"), bt.Thang(ma("KD3"), d1, t3), bt.Thang(ma("KD3"), d1, t3 - 12)), 135);
             Bang("KH KD3 toàn công ty = cộng đơn vị", bt.KeHoach(ma("KD3"), 0, 2026), 180000000);

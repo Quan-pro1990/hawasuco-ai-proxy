@@ -42,9 +42,10 @@ namespace BaoCaoSXKD
             public override double? Tinh(Func<string, double?> lay)
             {
                 double? a = A.Tinh(lay);
-                if (!a.HasValue) return null;
                 double? b = B.Tinh(lay);
-                if (!b.HasValue) return null;
+                // Cộng: khoản nào chưa có số thì coi như 0 (vd tổng doanh thu khi doanh thu công trình bỏ trống).
+                if (Op == '+' && (a.HasValue || b.HasValue)) return (a ?? 0) + (b ?? 0);
+                if (!a.HasValue || !b.HasValue) return null;
                 switch (Op)
                 {
                     case '+': return a + b;

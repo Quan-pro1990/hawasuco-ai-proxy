@@ -190,6 +190,13 @@ namespace BaoCaoSXKD
                 A(e, "ngung", x.Ngung);
                 dv.Add(e);
             }
+            foreach (DonVi x in d.KhuVuc)
+            {
+                var e = new XElement("K", new XAttribute("id", x.Id), new XAttribute("cha", x.ChaId));
+                A(e, "ten", x.Ten);
+                A(e, "ngung", x.Ngung);
+                dv.Add(e);
+            }
             root.Add(dv);
 
             var ct = new XElement("ChiTieu");
@@ -313,6 +320,9 @@ namespace BaoCaoSXKD
             if (dv != null)
                 foreach (XElement e in dv.Elements("D"))
                     d.DonVi.Add(new DonVi { Id = I(e, "id"), Ten = S(e, "ten"), TenNgan = S(e, "tenNgan"), SoDoiThatThoat = I(e, "soDoi"), Ngung = B(e, "ngung") });
+            if (dv != null)
+                foreach (XElement e in dv.Elements("K"))
+                    d.KhuVuc.Add(new DonVi { Id = I(e, "id"), ChaId = I(e, "cha"), Ten = S(e, "ten"), TenNgan = S(e, "ten"), Ngung = B(e, "ngung") });
             XElement ct = root.Element("ChiTieu");
             if (ct != null)
                 foreach (XElement e in ct.Elements("C"))
@@ -375,7 +385,7 @@ namespace BaoCaoSXKD
                 }
             }
             d.SapXep();
-            int max = Math.Max(d.ChiTieu.Count == 0 ? 0 : d.ChiTieu.Max(c => c.Id), d.DonVi.Count == 0 ? 0 : d.DonVi.Max(x => x.Id));
+            int max = Math.Max(d.ChiTieu.Count == 0 ? 0 : d.ChiTieu.Max(c => c.Id), d.DonVi.Concat(d.KhuVuc).Select(x => x.Id).DefaultIfEmpty(0).Max());
             if (d.NextId <= max) d.NextId = max + 1;
             return d;
         }

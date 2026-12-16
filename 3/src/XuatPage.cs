@@ -10,7 +10,7 @@ namespace BaoCaoSXKD
     public class XuatPage : UserControl, ITrang
     {
         readonly PhienLam phien;
-        readonly ComboBox cboThang, cboNamKy, cboKy, cboNam12, cboDv12, cboNamKh, cboNamSo;
+        readonly ComboBox cboPhuLuc, cboThang, cboNamKy, cboKy, cboNam12, cboDv12, cboNamKh, cboNamSo;
 
         public XuatPage(PhienLam phien)
         {
@@ -20,6 +20,15 @@ namespace BaoCaoSXKD
             Label sub;
             var header = Ui.PageHeader("Xuất báo cáo", "Mỗi mẫu xuất ra file Excel (.xlsx), khổ A4 ngang, lặp dòng tiêu đề cột khi in. In trực tiếp từ Excel (Ctrl+P).", out sub);
             var list = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
+
+            cboPhuLuc = Ui.MakeCombo(180);
+            list.Controls.Add(The("Bộ phụ lục báo cáo tháng (mỗi phụ lục 1 file)",
+                "Theo mẫu của Công ty: Kết quả SXKD tháng; PL1 nhân sự; PL2a chuẩn thu; PL2b doanh thu; PL3 thất thoát; PL4 lắp đặt; PL5a, PL5b chăm sóc khách hàng; PL7 khách hàng theo loại giá; PL8a, PL8b, PL8c hoá chất, nhiên liệu, định mức; PL9 mua nước sỉ; PL10 hiệu quả SXKD. Chọn thư mục, phần mềm tạo một thư mục con chứa 14 file Excel.",
+                new Control[] { cboPhuLuc }, () =>
+                {
+                    var m = cboPhuLuc.SelectedItem as MucKy;
+                    if (m != null) XuatExcel.XuatBoPhuLuc(FindForm(), phien, m.Ky);
+                }));
 
             cboThang = Ui.MakeCombo(180);
             list.Controls.Add(The("Báo cáo tháng", "Toàn công ty: tháng này, tháng trước, cùng kỳ, lũy kế, kế hoạch năm, % hoàn thành; kèm 2 trang theo đơn vị (tháng và lũy kế), người ký, giải trình.",
@@ -94,9 +103,12 @@ namespace BaoCaoSXKD
         public void KhiHien()
         {
             phien.CapNhatLienKet();
-            cboThang.Items.Clear();
-            foreach (KyBaoCao k in phien.Dl.Ky.AsEnumerable().Reverse()) cboThang.Items.Add(new MucKy(k));
-            for (int i = 0; i < cboThang.Items.Count; i++) if (((MucKy)cboThang.Items[i]).Ky == phien.KyChon) cboThang.SelectedIndex = i;
+            foreach (ComboBox c in new[] { cboPhuLuc, cboThang })
+            {
+                c.Items.Clear();
+                foreach (KyBaoCao k in phien.Dl.Ky.AsEnumerable().Reverse()) c.Items.Add(new MucKy(k));
+                for (int i = 0; i < c.Items.Count; i++) if (((MucKy)c.Items[i]).Ky == phien.KyChon) c.SelectedIndex = i;
+            }
             var cacNam = phien.Dl.CacNam();
             if (cacNam.Count == 0) cacNam.Add(DateTime.Today.Year);
             int namChon = phien.KyChon != null ? phien.KyChon.Nam : cacNam.Max();

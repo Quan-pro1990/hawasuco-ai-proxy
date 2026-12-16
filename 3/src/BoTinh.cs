@@ -70,7 +70,7 @@ namespace BaoCaoSXKD
             return theoMa.TryGetValue(ma, out ct) ? ct : null;
         }
 
-        DonVi DonViCua(int dv) { return dv == DonVi.ToanCongTy ? null : d.TimDonVi(dv); }
+        DonVi DonViCua(int dv) { return dv == DonVi.ToanCongTy ? null : d.DonVi.FirstOrDefault(x => x.Id == dv); }
 
         // ------------------------------------------------------------------ một tháng
 
@@ -248,7 +248,12 @@ namespace BaoCaoSXKD
             double? v = d.LayKeHoach(ct.Id, dv, nam);
             if (v.HasValue) return v;
             if (ct.CachCoSo == CachCoSo.CongThuc && ct.CachLuyKe == CachLuyKe.CongThuc)
-                return TinhCongThuc(ct, ma => KeHoach(TimMa(ma), dv, nam, sau + 1));
+            {
+                double? f = TinhCongThuc(ct, ma => KeHoach(TimMa(ma), dv, nam, sau + 1));
+                // Chỉ tiêu cộng được (vd thay TLK = hư + định kỳ) mà kế hoạch chỉ giao tổng: cộng kế hoạch các đơn vị.
+                if (!f.HasValue && dv == DonVi.ToanCongTy && ct.CachCong == CachCong.CongDonVi) f = CongDonVi(ct, x => d.LayKeHoach(ct.Id, x, nam));
+                return f;
+            }
             if (dv == DonVi.ToanCongTy && ct.CachCong == CachCong.CongDonVi && ct.CachLuyKe == CachLuyKe.Cong)
                 return CongDonVi(ct, x => d.LayKeHoach(ct.Id, x, nam));
             if (ct.CachCoSo == CachCoSo.ThatThoat && (ct.Nguon == NguonThatThoat.PhatRa || ct.Nguon == NguonThatThoat.ChuanThu || ct.Nguon == NguonThatThoat.TyLe))

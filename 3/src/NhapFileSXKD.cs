@@ -36,7 +36,7 @@ namespace BaoCaoSXKD
             }
         }
 
-        enum Loai { Thang, CungKy, KeHoach }
+        enum Loai { Thang, CungKy, KeHoach, PhatRaCungKy }
 
         class Cot
         {
@@ -59,6 +59,8 @@ namespace BaoCaoSXKD
             new Cot("2a", "C", "KD1", Loai.Thang), new Cot("2a", "M", "KD1", Loai.CungKy), new Cot("2a", "N", "KD1", Loai.KeHoach),
             new Cot("2b", "C", "KD3", Loai.Thang), new Cot("2b", "L", "KD3", Loai.CungKy), new Cot("2b", "O", "KD3", Loai.KeHoach),
             new Cot("3", "C", "SX1", Loai.Thang), new Cot("3", "D", "SX2", Loai.Thang), new Cot("3", "R", "KD2", Loai.KeHoach),
+            // File không có sản lượng phát ra cùng kỳ, chỉ có tỷ lệ thất thoát cùng kỳ (cột M): suy ra phát ra = chuẩn thu cùng kỳ / (1 − tỷ lệ).
+            new Cot("3", "M", "SX1", Loai.PhatRaCungKy),
             new Cot("4", "C", "KD5", Loai.Thang), new Cot("4", "L", "KD5", Loai.CungKy), new Cot("4", "N", "KD5", Loai.KeHoach),
             new Cot("5", "C", "KD11", Loai.Thang), new Cot("5", "D", "KD12", Loai.Thang),
             new Cot("5", "E", "KD7", Loai.Thang), new Cot("5", "H", "KD8", Loai.Thang), new Cot("5", "F", "KD9", Loai.Thang), new Cot("5", "G", "KD10", Loai.Thang),
@@ -66,6 +68,7 @@ namespace BaoCaoSXKD
             new Cot("5", "P", "KD6", Loai.KeHoach),
             new Cot("6", "C", "TH1", Loai.Thang), new Cot("6", "E", "TH2", Loai.Thang), new Cot("6", "G+I", "TH3", Loai.Thang),
             new Cot("6", "K", "TH4", Loai.Thang), new Cot("6", "L", "TH5", Loai.Thang),
+            new Cot("7", "K", "KD16", Loai.Thang), new Cot("7", "O", "KD16", Loai.CungKy),
             new Cot("7", "C", "KD17", Loai.Thang), new Cot("7", "E", "KD18", Loai.Thang), new Cot("7", "G", "KD19", Loai.Thang), new Cot("7", "I", "KD20", Loai.Thang),
             new Cot("9a", "C", "SX8", Loai.Thang), new Cot("9a", "D", "SX9", Loai.Thang), new Cot("9a", "P", "SX8", Loai.CungKy), new Cot("9a", "Q", "SX9", Loai.CungKy),
             new Cot("9b", "C", "SX6", Loai.Thang), new Cot("9b", "D", "SX7", Loai.Thang), new Cot("9b", "P", "SX6", Loai.CungKy), new Cot("9b", "Q", "SX7", Loai.CungKy),
@@ -76,6 +79,7 @@ namespace BaoCaoSXKD
         static readonly string[,] DongTongHop =
         {
             { "san luong nuoc san xuat", "SX1" }, { "ty le thu hoa don nuoc", "TH6" },
+            { "trong do: nuoc mua si cua cac don vi lien doanh", "SX2" }, { "thay thuy luong ke", "KD6" },
             { "doanh thu tien nuoc", "TC1" }, { "doanh thu lap dat", "TC2" }, { "doanh thu cong trinh", "TC3" },
             { "doanh thu tai chinh", "TC4" }, { "doanh thu khac", "TC5" }, { "thu nhap khac", "TC6" },
             { "gia von", "TC8" }, { "chi phi ban hang", "TC9" }, { "chi phi quan ly", "TC10" },
@@ -125,30 +129,44 @@ namespace BaoCaoSXKD
                     {
                         int r = TimDong(t, vung[0], vung[1], "doi cn so " + dv.SoDoiThatThoat);
                         if (r < 0) continue;
-                        double? v = Cong(t, r, cot.CotExcel);
-                        if (!v.HasValue) continue;
-                        if (cot.Loai == Loai.KeHoach)
+                        // đội và các khu vực của đội (dòng n.1, n.2 … ngay dưới, khớp theo thứ tự)
+                        var o = new List<KeyValuePair<int, int>> { new KeyValuePair<int, int>(dv.Id, r) };
+                        if (cot.Loai != Loai.KeHoach)
                         {
-                            if (thang != thangCuoi) continue;   // kế hoạch lấy ở tháng mới nhất
-                            if (ghi) d.DatKeHoach(ct.Id, dv.Id, nam, v);
-                            kq.SoKeHoach++;
+                            List<DonVi> kv = d.KhuVucCua(dv.Id);
+                            List<int> dongKv = DongKhuVuc(t, r, vung[1]);
+                            for (int i = 0; i < kv.Count && i < dongKv.Count; i++) o.Add(new KeyValuePair<int, int>(kv[i].Id, dongKv[i]));
                         }
-                        else
+                        foreach (var x in o)
                         {
-                            if (ghi) d.Dat(ct.Id, dv.Id, cot.Loai == Loai.CungKy ? soCk : so, v);
-                            if (cot.Loai == Loai.CungKy) kq.SoOCungKy++; else kq.SoO++;
+                            double? v = Cong(t, x.Value, cot.CotExcel);
+                            if (!v.HasValue) continue;
+                            if (cot.Loai == Loai.KeHoach)
+                            {
+                                if (thang != thangCuoi) continue;   // kế hoạch lấy ở tháng mới nhất
+                                if (ghi) d.DatKeHoach(ct.Id, x.Key, nam, v);
+                                kq.SoKeHoach++;
+                            }
+                            else if (cot.Loai == Loai.PhatRaCungKy)
+                            {
+                                ChiTieu kd1 = ma("KD1");
+                                double? ctCk = kd1 == null ? null : d.Lay(kd1.Id, x.Key, soCk);
+                                if (!ctCk.HasValue || v.Value >= 100 || v.Value <= 0) continue;
+                                if (ghi) d.Dat(ct.Id, x.Key, soCk, Math.Round(ctCk.Value / (1 - v.Value / 100)));
+                                kq.SoOCungKy++;
+                            }
+                            else
+                            {
+                                if (ghi) d.Dat(ct.Id, x.Key, cot.Loai == Loai.CungKy ? soCk : so, v);
+                                if (cot.Loai == Loai.CungKy) kq.SoOCungKy++; else kq.SoO++;
+                            }
                         }
                     }
                 }
-                // Toàn công ty: tổng nhân sự (bảng 1) và kế hoạch tỷ lệ thất thoát (bảng 3).
-                int[] v1;
-                if (bang.TryGetValue("1", out v1))
-                {
-                    int r = TimDong(t, v1[0], v1[1], "tong cong", 1);
-                    double? v = r < 0 ? null : t.So(r, SoCot("E"));
-                    ChiTieu ct = ma("LD2");
-                    if (v.HasValue && ct != null) { if (ghi) d.Dat(ct.Id, 0, so, v); kq.SoO++; }
-                }
+                NhapNhanSu(t, bang, d, nam, so, ghi, kq, ma);
+                if (thang == thangCuoi) NhapDinhMuc(t, bang, d, nam, ghi, kq, ma);
+                NhapMuaSi(t, bang, d, nam, so, ghi, kq, ma, thang == thangCuoi);
+                // Kế hoạch tỷ lệ thất thoát toàn công ty (bảng 3).
                 int[] v3;
                 if (bang.TryGetValue("3", out v3) && thang == thangCuoi)
                 {
@@ -191,6 +209,138 @@ namespace BaoCaoSXKD
             return kq;
         }
 
+        // ------------------------------------------------------------------ bảng riêng
+
+        static void Ghi(DuLieu d, ChiTieu ct, int dv, int so, double? v, bool ghi, KetQua kq)
+        {
+            if (ct == null || !v.HasValue) return;
+            if (ghi) d.Dat(ct.Id, dv, so, v);
+            kq.SoO++;
+        }
+
+        /// <summary>Bảng 1: nhân sự phòng ban, đầu năm (ghi vào tháng 12 năm trước) và các nội dung khác.</summary>
+        static void NhapNhanSu(TT.TrangXls t, Dictionary<string, int[]> bang, DuLieu d, int nam, int so, bool ghi, KetQua kq, Func<string, ChiTieu> ma)
+        {
+            int[] v;
+            if (!bang.TryGetValue("1", out v)) return;
+            int dauNam = KyBaoCao.TinhSoThu(nam - 1, 12);
+            if (ghi) d.TaoKy(nam - 1, 12);
+            string[][] phong = { new[] { "LD3", "ban " }, new[] { "LD4", "hanh chinh" }, new[] { "LD5", "tai chinh" }, new[] { "LD6", "kinh doanh" } };
+            string[][] khac = { new[] { "LD7", "cham dut" }, new[] { "LD8", "hop dong moi" }, new[] { "LD9", "nghi huu" }, new[] { "LD10", "dieu dong" },
+                                new[] { "LD11", "bo nhiem" }, new[] { "LD12", "tai ky" }, new[] { "LD13", "luong" }, new[] { "LD14", "ky luat" } };
+            bool daKhac = false;
+            for (int r = v[0]; r <= v[1]; r++)
+            {
+                string b = Chu(t, r, 2);
+                if (b.Length == 0) continue;
+                if (b.Contains("noi dung khac")) { daKhac = true; continue; }
+                if (!daKhac)
+                {
+                    Match m = Regex.Match(b, @"^doi (cn|cap nuoc) so (\d)$");
+                    if (m.Success)
+                    {
+                        DonVi dv = d.DonVi.FirstOrDefault(x => x.SoDoiThatThoat == int.Parse(m.Groups[2].Value));
+                        if (dv != null) { Ghi(d, ma("LD1"), dv.Id, so, DocSo(t.Lay(r, 5)), ghi, kq); Ghi(d, ma("LD1"), dv.Id, dauNam, DocSo(t.Lay(r, 4)), ghi, kq); }
+                        continue;
+                    }
+                    foreach (string[] p in phong)
+                        if (b.StartsWith("phong") || b.StartsWith("ban "))
+                            if (b.Contains(p[1]) || (p[1] == "ban " && b.StartsWith("ban ")))
+                            {
+                                Ghi(d, ma(p[0]), 0, so, DocSo(t.Lay(r, 5)), ghi, kq);
+                                Ghi(d, ma(p[0]), 0, dauNam, DocSo(t.Lay(r, 4)), ghi, kq);
+                                break;
+                            }
+                }
+                else
+                    foreach (string[] p in khac)
+                        if (b.Contains(p[1]))
+                        {
+                            Ghi(d, ma(p[0]), 0, so, DocSo(t.Lay(r, 4)), ghi, kq);
+                            // Cột F = lũy kế từ đầu năm của file (các tháng đầu năm có thể thiếu dòng).
+                            double? lk = DocSo(t.Lay(r, 6));
+                            if (lk.HasValue && ghi && ma(p[0]) != null) d.DatLuyKeNhap(ma(p[0]).Id, 0, so, lk);
+                            break;
+                        }
+            }
+        }
+
+        /// <summary>Bảng 8c: ô "28,9/9" = thực dùng / định mức Bộ Xây dựng; định mức ghi làm kế hoạch năm của SX10–SX12.</summary>
+        static void NhapDinhMuc(TT.TrangXls t, Dictionary<string, int[]> bang, DuLieu d, int nam, bool ghi, KetQua kq, Func<string, ChiTieu> ma)
+        {
+            int[] v;
+            if (!bang.TryGetValue("8c", out v)) return;
+            string[] maCt = { "SX10", "SX11", "SX12" };
+            var o = new List<KeyValuePair<int, int>>();
+            foreach (DonVi dv in d.DonVi)
+            {
+                int r = TimDong(t, v[0], v[1], "doi cn so " + dv.SoDoiThatThoat);
+                if (r < 0) continue;
+                o.Add(new KeyValuePair<int, int>(dv.Id, r));
+                List<DonVi> kv = d.KhuVucCua(dv.Id);
+                List<int> dongKv = DongKhuVuc(t, r, v[1]);
+                for (int i = 0; i < kv.Count && i < dongKv.Count; i++) o.Add(new KeyValuePair<int, int>(kv[i].Id, dongKv[i]));
+            }
+            int tong = TimDong(t, v[0], v[1], "tong cong", 1);
+            if (tong > 0) o.Add(new KeyValuePair<int, int>(0, tong));
+            foreach (var x in o)
+                for (int i = 0; i < 3; i++)
+                {
+                    string s = (t.Chu(x.Value, 3 + i) ?? "").Trim();
+                    int g = s.IndexOf('/');
+                    if (g < 0) continue;
+                    double? dm = DocSo(new TT.OXls { Text = s.Substring(g + 1) });
+                    ChiTieu ct = ma(maCt[i]);
+                    if (!dm.HasValue || ct == null) continue;
+                    if (ghi) d.DatKeHoach(ct.Id, x.Key, nam, dm);
+                    kq.SoKeHoach++;
+                }
+        }
+
+        /// <summary>Phụ lục 9: nước mua sỉ theo nhà đầu tư (E sản lượng, G thành tiền, R sản lượng bao tiêu cả năm).</summary>
+        static void NhapMuaSi(TT.TrangXls t, Dictionary<string, int[]> bang, DuLieu d, int nam, int so, bool ghi, KetQua kq, Func<string, ChiTieu> ma, bool keHoach)
+        {
+            int[] v;
+            if (!bang.TryGetValue("pl9", out v)) return;
+            string[] khoa = { "tam ngan", "long my", "nga bay", "aquaone", "mien nam" };
+            for (int r = v[0]; r <= v[1]; r++)
+            {
+                string b = Chu(t, r, 2);
+                if (b.Length == 0 || b.StartsWith("-")) continue;
+                for (int i = 0; i < khoa.Length; i++)
+                {
+                    if (!b.Contains(khoa[i])) continue;
+                    Ghi(d, ma("MS" + (2 * i + 1)), 0, so, DocSo(t.Lay(r, SoCot("E"))), ghi, kq);
+                    Ghi(d, ma("MS" + (2 * i + 2)), 0, so, DocSo(t.Lay(r, SoCot("G"))), ghi, kq);
+                    // Cột I, J = lũy kế sản lượng, thành tiền từ đầu năm của file.
+                    for (int k = 0; k < 2; k++)
+                    {
+                        ChiTieu c = ma("MS" + (2 * i + 1 + k));
+                        double? lk = DocSo(t.Lay(r, SoCot(k == 0 ? "I" : "J")));
+                        if (c != null && lk.HasValue && ghi) d.DatLuyKeNhap(c.Id, 0, so, lk);
+                    }
+                    double? kh = DocSo(t.Lay(r, SoCot("R")));
+                    ChiTieu ct = ma("MS" + (2 * i + 1));
+                    if (keHoach && kh.HasValue && ct != null) { if (ghi) d.DatKeHoach(ct.Id, 0, nam, kh); kq.SoKeHoach++; }
+                    break;
+                }
+            }
+        }
+
+        /// <summary>Các dòng khu vực ngay dưới dòng đội: tới dòng đội kế tiếp hoặc dòng tổng; bỏ dòng trống tên.</summary>
+        static List<int> DongKhuVuc(TT.TrangXls t, int dongDoi, int den)
+        {
+            var ra = new List<int>();
+            for (int r = dongDoi + 1; r <= den; r++)
+            {
+                string b = Chu(t, r, 2), a = Chu(t, r, 1);
+                if (b.StartsWith("doi cn so") || b.StartsWith("doi cn so") || a.StartsWith("tong cong") || b.StartsWith("tong cong")) break;
+                if (b.Length == 0) continue;
+                ra.Add(r);
+            }
+            return ra;
+        }
+
         // ------------------------------------------------------------------ tìm bảng, dòng
 
         /// <summary>Tìm vùng dòng [đầu, cuối] của từng bảng trong trang tháng theo tiêu đề ở cột A.</summary>
@@ -215,6 +365,7 @@ namespace BaoCaoSXKD
                 else if (a.StartsWith("a.") && a.Contains("hoa chat")) ten = "9a";
                 else if (a.StartsWith("b.") && a.Contains("nhien lieu")) ten = "9b";
                 else if (a.StartsWith("8c.")) ten = "8c";
+                else if (a.StartsWith("phu luc 9")) ten = "pl9";
                 else if (a.StartsWith("phu luc") || a.StartsWith("bang 1") && !a.StartsWith("bang 1.")) ten = "-";
                 if (ten != null) dau.Add(new KeyValuePair<string, int>(ten, r));
             }

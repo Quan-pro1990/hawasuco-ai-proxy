@@ -106,6 +106,7 @@ namespace BaoCaoSXKD
         public string TenNgan = "";
         public int SoDoiThatThoat;      // nối với "Đội Cấp nước số N" của phần mềm thất thoát; 0 = không nối
         public bool Ngung;              // không còn báo số (giữ số cũ)
+        public int ChaId;               // khu vực thuộc đội nào (chỉ dùng trong DuLieu.KhuVuc)
 
         public string TenHien { get { return string.IsNullOrWhiteSpace(TenNgan) ? Ten : TenNgan; } }
     }
@@ -162,6 +163,8 @@ namespace BaoCaoSXKD
         public CaiDat CaiDat = new CaiDat();
         public List<ChiTieu> ChiTieu = new List<ChiTieu>();
         public List<DonVi> DonVi = new List<DonVi>();
+        /// <summary>Khu vực trong từng đội (dòng 1.1, 2.1 … của báo cáo): chỉ để báo cáo chi tiết, không cộng vào toàn công ty.</summary>
+        public List<DonVi> KhuVuc = new List<DonVi>();
         public List<KyBaoCao> Ky = new List<KyBaoCao>();
         /// <summary>Số nhập: khoá (chỉ tiêu, đơn vị, tháng).</summary>
         public Dictionary<Khoa, double> SoLieu = new Dictionary<Khoa, double>();
@@ -180,7 +183,8 @@ namespace BaoCaoSXKD
         {
             return ChiTieu.FirstOrDefault(c => !c.LaNhom && string.Equals(c.Ma, ma, StringComparison.OrdinalIgnoreCase));
         }
-        public DonVi TimDonVi(int id) { return DonVi.FirstOrDefault(d => d.Id == id); }
+        public DonVi TimDonVi(int id) { return DonVi.FirstOrDefault(d => d.Id == id) ?? KhuVuc.FirstOrDefault(d => d.Id == id); }
+        public List<DonVi> KhuVucCua(int doiId) { return KhuVuc.Where(k => k.ChaId == doiId).ToList(); }
 
         public IEnumerable<DonVi> DonViDangDung { get { return DonVi.Where(d => !d.Ngung); } }
 
@@ -302,8 +306,17 @@ namespace BaoCaoSXKD
     {
         public static void Tao(DuLieu d)
         {
+            string[][] khuVuc =
+            {
+                new[] { "Vị Thanh" }, new[] { "TX. Long Mỹ", "Huyện Long Mỹ" }, new[] { "Cây Dương", "Tân Phước Hưng" },
+                new[] { "Ngã Bảy", "Tăng áp - Cái Tắc" }, new[] { "Ngã Sáu", "Đông Phú" }, new[] { "Tân Bình", "Một Ngàn" }
+            };
             for (int i = 1; i <= 6; i++)
-                d.DonVi.Add(new DonVi { Id = d.CapId(), Ten = "Đội CN số " + i, TenNgan = "Đội " + i, SoDoiThatThoat = i });
+            {
+                var doi = new DonVi { Id = d.CapId(), Ten = "Đội CN số " + i, TenNgan = "Đội " + i, SoDoiThatThoat = i };
+                d.DonVi.Add(doi);
+                foreach (string kv in khuVuc[i - 1]) d.KhuVuc.Add(new DonVi { Id = d.CapId(), Ten = kv, TenNgan = kv, ChaId = doi.Id });
+            }
 
             // Theo file "SO LIEU BAO CAO SXKD" (các trang T1…T12 và trang tổng hợp T11.2026).
             Nhom(d, "I", "SẢN XUẤT NƯỚC");
@@ -336,7 +349,7 @@ namespace BaoCaoSXKD
             Them(d, "KD13", "Sửa chữa", "lần", CachCoSo.Nhap, 0, "", false, 0, false);
             Them(d, "KD14", "Cúp nước", "hộ", CachCoSo.Nhap, 0, "", false, 0, false);
             Them(d, "KD15", "Mở nước", "hộ", CachCoSo.Nhap, 0, "", true, 0, false);
-            Them(d, "KD16", "Tổng số khách hàng", "hộ", CachCoSo.CongThuc, 0, "KD17 + KD18 + KD19 + KD20", true, 0, false);
+            CuoiKy(Them(d, "KD16", "Tổng số khách hàng", "hộ", CachCoSo.Nhap, 0, "", true, 0, false));
             CuoiKy(Them(d, "KD17", "Trong đó: giá sinh hoạt", "hộ", CachCoSo.Nhap, 0, "", true, 1, false));
             CuoiKy(Them(d, "KD18", "Trong đó: giá cơ quan, HCSN", "hộ", CachCoSo.Nhap, 0, "", true, 1, false));
             CuoiKy(Them(d, "KD19", "Trong đó: giá sản xuất", "hộ", CachCoSo.Nhap, 0, "", true, 1, false));
@@ -353,7 +366,14 @@ namespace BaoCaoSXKD
 
             Nhom(d, "IV", "LAO ĐỘNG");
             CuoiKy(Them(d, "LD1", "Nhân sự các đội cấp nước", "người", CachCoSo.Nhap, 0, "", true, 0, false));
-            CuoiKy(CongTy(Them(d, "LD2", "Tổng nhân sự toàn công ty", "người", CachCoSo.Nhap, 0, "", true, 0, false)));
+            CongTy(Them(d, "LD2", "Tổng nhân sự toàn công ty", "người", CachCoSo.CongThuc, 0, "LD1 + LD3 + LD4 + LD5 + LD6", true, 0, false));
+            CuoiKy(CongTy(Them(d, "LD3", "Nhân sự Ban Giám đốc", "người", CachCoSo.Nhap, 0, "", true, 1, false)));
+            CuoiKy(CongTy(Them(d, "LD4", "Nhân sự Phòng Hành chính - Quản trị", "người", CachCoSo.Nhap, 0, "", true, 1, false)));
+            CuoiKy(CongTy(Them(d, "LD5", "Nhân sự Phòng Tài chính - Kế hoạch", "người", CachCoSo.Nhap, 0, "", true, 1, false)));
+            CuoiKy(CongTy(Them(d, "LD6", "Nhân sự Phòng Kinh doanh - Vật tư", "người", CachCoSo.Nhap, 0, "", true, 1, false)));
+            string[] noiDung = { "Chấm dứt HĐLĐ", "Hợp đồng mới", "Nghỉ hưu", "Điều động", "Bổ nhiệm, bổ nhiệm lại", "Tái ký HĐLĐ", "Nâng, điều chỉnh lương", "Kỷ luật lao động" };
+            for (int i = 0; i < noiDung.Length; i++)
+                CongTy(Them(d, "LD" + (7 + i), noiDung[i], "người", CachCoSo.Nhap, 0, "", true, 0, false));
 
             Nhom(d, "V", "DOANH THU - CHI PHÍ - LỢI NHUẬN");
             CongTy(Them(d, "TC1", "Doanh thu tiền nước", "1.000đ", CachCoSo.CongThuc, 0, "KD3 / 1000", true, 0, false));
@@ -370,6 +390,14 @@ namespace BaoCaoSXKD
             CongTy(Them(d, "TC12", "Chi phí khác", "1.000đ", CachCoSo.Nhap, 0, "", false, 0, false));
             CongTy(Them(d, "TC13", "Tổng chi phí", "1.000đ", CachCoSo.CongThuc, 0, "TC8 + TC9 + TC10 + TC11 + TC12", false, 0, false));
             ChenhLech(CongTy(Them(d, "TC14", "Lợi nhuận trước thuế", "1.000đ", CachCoSo.CongThuc, 0, "TC7 - TC13", true, 0, true)));
+
+            Nhom(d, "VI", "MUA NƯỚC SỈ CỦA CÁC NHÀ ĐẦU TƯ");
+            string[] nhaDauTu = { "Cty TNHH MTV Cấp nước Tám Ngàn", "Cty TNHH TM CTN Long Mỹ", "Cty TNHH MTV Cấp nước Ngã Bảy", "Cty CP Nước AquaOne HG", "Cty CP Đầu tư xây lắp Miền Nam" };
+            for (int i = 0; i < nhaDauTu.Length; i++)
+            {
+                CongTy(Them(d, "MS" + (2 * i + 1), nhaDauTu[i] + ": sản lượng", "m³", CachCoSo.Nhap, 0, "", true, 0, false));
+                CongTy(Them(d, "MS" + (2 * i + 2), nhaDauTu[i] + ": thành tiền gồm VAT", "1.000đ", CachCoSo.Nhap, 0, "", false, 1, false));
+            }
         }
 
         static void Nhom(DuLieu d, string ma, string ten)
