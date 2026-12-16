@@ -16,6 +16,8 @@ $logo = Join-Path $src 'logo.png'
 foreach ($f in $icon, $logo) { if (-not (Test-Path $f)) { throw "Thieu $f" } }
 
 $out = if ($Out) { $Out } else { Join-Path $root 'BaoCaoSXKD.exe' }
+$outDir = Split-Path -Parent $out
+if ($outDir -and -not (Test-Path $outDir)) { New-Item -ItemType Directory -Force $outDir | Out-Null }
 $files = @(Get-ChildItem $src -Filter *.cs | ForEach-Object { $_.FullName })
 # Ma dung chung voi phan mem That thoat nuoc
 $files += @('Model.cs', 'BoTinh.cs', 'KhoDuLieu.cs', 'Cap1.cs', 'VungDma.cs', 'So.cs', 'CongThucText.cs', 'NhapExcel.cs', 'XlsxReader.cs', 'XlsxBuilder.cs') | ForEach-Object { Join-Path $chung $_ }

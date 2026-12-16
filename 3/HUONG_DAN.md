@@ -31,7 +31,7 @@ Phần mềm được dựng trước khi đọc được file báo cáo SXKD th
 4. **Một người nhập cho tất cả đơn vị** qua bảng "tất cả đơn vị" (dán được từ Excel). Chưa có phân quyền theo đơn vị.
 5. **Chưa có chế độ máy chủ IIS / điện thoại** như phần mềm Thất thoát nước (để giai đoạn sau).
 6. **In ấn qua file Excel xuất ra** (đã đặt khổ A4 ngang, lặp dòng tiêu đề).
-7. File `.xlsb` cần **Lưu thành .xlsx** trong Excel trước khi dùng chức năng Nhập từ Excel.
+7. Nhập từ Excel đọc được thẳng file `.xlsx` và `.xlsb`; riêng file `.xls` cũ cần **Lưu thành .xlsx** trước.
 
 ## Liên kết với phần mềm Thất thoát nước
 

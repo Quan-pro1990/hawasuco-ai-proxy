@@ -69,7 +69,7 @@ namespace BaoCaoSXKD
             cboCotSo = Ui.MakeCombo(120);
             for (int c = 1; c <= 40; c++) { cboCotTen.Items.Add(TT.XlsxReader.TenCot(c)); cboCotSo.Items.Add(TT.XlsxReader.TenCot(c)); }
 
-            Dong(bang, "File Excel (.xlsx)", txtFile, btnFile);
+            Dong(bang, "File Excel", txtFile, btnFile);
             Dong(bang, "Trang", cboTrang, null);
             var kyBox = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
             kyBox.Controls.Add(Ui.MakeLabel("Năm", Ui.Base, Ui.Text));
@@ -84,7 +84,7 @@ namespace BaoCaoSXKD
             cotBox.Controls.Add(cboCotSo);
             Dong(bang, "Cột tên chỉ tiêu", cotBox, null);
 
-            lblTomTat = Ui.MakeLabel("Chọn file Excel. File .xlsb / .xls: mở bằng Excel rồi \"Lưu thành\" .xlsx trước.", Ui.Small, Ui.Muted);
+            lblTomTat = Ui.MakeLabel("Chọn file Excel (.xlsx hoặc .xlsb). File .xls cũ: mở bằng Excel rồi \"Lưu thành\" .xlsx trước.", Ui.Small, Ui.Muted);
             lblTomTat.Dock = DockStyle.Top;
             lblTomTat.Padding = Ui.Pad(2, 8, 0, 6);
 
@@ -135,13 +135,13 @@ namespace BaoCaoSXKD
 
         void ChonFile()
         {
-            using (var dlg = new OpenFileDialog { Filter = "Excel (*.xlsx;*.xlsm)|*.xlsx;*.xlsm" })
+            using (var dlg = new OpenFileDialog { Filter = "Excel (*.xlsx;*.xlsb;*.xlsm)|*.xlsx;*.xlsb;*.xlsm" })
             {
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
                 try
                 {
                     Cursor = Cursors.WaitCursor;
-                    trang = TT.XlsxReader.Doc(dlg.FileName);
+                    trang = XlsbReader.DocExcel(dlg.FileName);
                 }
                 catch (Exception ex)
                 {
