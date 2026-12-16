@@ -23,7 +23,7 @@ namespace BaoCaoSXKD
 
             cboPhuLuc = Ui.MakeCombo(180);
             list.Controls.Add(The("Bộ phụ lục báo cáo tháng (mỗi phụ lục 1 file)",
-                "Theo mẫu của Công ty: Kết quả SXKD tháng; PL1 nhân sự; PL2a chuẩn thu; PL2b doanh thu; PL3 thất thoát; PL4 lắp đặt; PL5a, PL5b chăm sóc khách hàng; PL7 khách hàng theo loại giá; PL8a, PL8b, PL8c hoá chất, nhiên liệu, định mức; PL9 mua nước sỉ; PL10 hiệu quả SXKD. Chọn thư mục, phần mềm tạo một thư mục con chứa 14 file Excel.",
+                "Theo mẫu của Công ty: Kết quả SXKD tháng; Bảng đánh giá thực hiện chỉ tiêu (toàn Công ty và 6 đội, Đạt/Chưa đạt); PL1 nhân sự; PL2a chuẩn thu; PL2b doanh thu; PL3 thất thoát; PL4 lắp đặt; PL5a, PL5b chăm sóc khách hàng; PL7 khách hàng theo loại giá; PL8a, PL8b, PL8c hoá chất, nhiên liệu, định mức; PL9 mua nước sỉ; PL10 hiệu quả SXKD. Chọn thư mục, phần mềm tạo một thư mục con chứa 15 file Excel.",
                 new Control[] { cboPhuLuc }, () =>
                 {
                     var m = cboPhuLuc.SelectedItem as MucKy;

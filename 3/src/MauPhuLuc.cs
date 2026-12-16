@@ -210,7 +210,7 @@ namespace BaoCaoSXKD
         {
             return new List<PhuLuc>
             {
-                KetQua(), PL1(), PL2a(), PL2b(), PL3(), PL4(), PL5(false), PL5(true), PL7(), PL8a(), PL8b(), PL8c(), PL9(), PL10()
+                KetQua(), DanhGia(), PL1(), PL2a(), PL2b(), PL3(), PL4(), PL5(false), PL5(true), PL7(), PL8a(), PL8b(), PL8c(), PL9(), PL10()
             };
         }
 
@@ -656,6 +656,189 @@ namespace BaoCaoSXKD
         }
 
         static string Gon(double v) { return Math.Round(v, 1).ToString("#,##0.#", So.VN); }
+
+        // ------------------------------------------------------------------ bảng đánh giá thi đua
+
+        /// <summary>
+        /// Bảng đánh giá kết quả thực hiện chỉ tiêu SXKD (toàn công ty và 6 đội), theo mẫu "DanhGia_ChiTieu_ToanCty_Va_CacDoi".
+        /// Ô thực hiện, cùng kỳ (chữ xanh) lấy từ phần mềm; các cột %, so sánh, Đạt/Chưa đạt là công thức Excel như mẫu.
+        /// </summary>
+        public PhuLuc DanhGia()
+        {
+            TT.XSo so;
+            var pl = Moi("01 Danh gia thuc hien chi tieu", "Bảng đánh giá kết quả thực hiện chỉ tiêu SXKD", out so);
+            Array.Clear(soDat, 0, soDat.Length);
+            Array.Clear(datTT, 0, datTT.Length);
+            TT.XTrang tr = so.Them("DanhGia_ChiTieu_" + nam);
+            var k = new TT.XKieu { Co = 11 };
+            var kKhung = k.Voi(x => x.Khung = true);
+            var kTieu = kKhung.Voi(x => { x.Dam = true; x.Ngang = "center"; x.XuongDong = true; x.Nen = "FFD9E1F2"; });
+            var kXam = kKhung.Voi(x => { x.Dam = true; x.Ngang = "center"; x.Nen = "FFF2F2F2"; });
+            double[] rong = { 6, 28, 9, 17, 15, 14, 14, 16, 14, 14, 15, 3, 14, 14 };
+            for (int i = 0; i < rong.Length; i++) tr.RongCot[i + 1] = rong[i];
+            tr.GopO(1, 1, 1, 11, "BẢNG ĐÁNH GIÁ KẾT QUẢ THỰC HIỆN CHỈ TIÊU SẢN XUẤT KINH DOANH NĂM " + nam, k.Voi(x => { x.Co = 14; x.Dam = true; x.Ngang = "center"; }));
+            tr.GopO(2, 1, 2, 11, "(Toàn Công ty và các Đội trực thuộc - Theo Quyết định số 02/QĐ-CNHG ngày 16/01/2026)", k.Voi(x => { x.Nghieng = true; x.Ngang = "center"; x.Mau = "FF333333"; }));
+            tr.CaoDong[1] = 26; tr.CaoDong[2] = 18; tr.CaoDong[3] = 22;
+            tr.Dat(3, 2, "Tháng báo cáo:", k.Voi(x => { x.Dam = true; x.Ngang = "right"; }));
+            tr.Dat(3, 3, (double)thang, kKhung.Voi(x => { x.Ngang = "center"; x.Mau = "FF0000FF"; x.Nen = "FFEFF6FF"; }));
+            tr.GopO(3, 4, 3, 11, "Ghi chú: Số liệu Thực hiện & Cùng kỳ (chữ màu xanh) lấy từ phần mềm Báo cáo SXKD, sửa được. Các cột % Đạt KH, So với cùng kỳ và Đánh giá Đạt/Chưa đạt tự động tính. Riêng Tỷ lệ thất thoát là chỉ tiêu ngược (<= KH mới Đạt).",
+                k.Voi(x => { x.Nghieng = true; x.Ngang = "left"; x.Mau = "FF333333"; x.XuongDong = true; }));
+            tr.CaoDong[3] = 32;
+            tr.Dat(4, 13, "Cùng kỳ Tháng", kXam);
+            tr.Dat(4, 14, "Cùng kỳ Lũy kế", kXam);
+            tr.Ngang = true;
+            tr.Dat(4, 1, "Cùng kỳ chưa có số thì để 0 và cột so cùng kỳ ghi \"-\".", k.Voi(x => { x.Nghieng = true; x.Co = 10; x.Mau = "FF666666"; }));
+
+            // số liệu: [đơn vị][chỉ tiêu] — 0 tiêu thụ, 1 thất thoát, 2 lắp đặt, 3 thay TLK, 4 thu hoá đơn, 5 doanh thu (1.000đ)
+            string[] ma = { "KD1", "KD2", "KD5", "KD6", "TH6", "KD3" };
+            string[] ten = { "Sản lượng nước tiêu thụ", "Tỷ lệ thất thoát", "Lắp đặt thủy lượng kế", "Thay thủy lượng kế", "Tỷ lệ thu hóa đơn nước", "Doanh thu tiền nước" };
+            string[] dvt = { "m3", "%", "Cái", "Cái", "%", "1.000đ" };
+            double[] chia = { 1, 1, 1, 1, 1, 1000 };
+            List<DonVi> doi = d.DonViDangDung.Take(6).ToList();
+            int nDoi = doi.Count;
+            var D = new double[nDoi + 1, 6]; var Ev = new double[nDoi + 1, 6]; var Hv = new double[nDoi + 1, 6]; var Mv = new double[nDoi + 1, 6]; var Nv = new double[nDoi + 1, 6];
+            for (int i = 0; i < nDoi; i++)
+                for (int j = 0; j < 6; j++)
+                {
+                    int dv = doi[i].Id;
+                    double? kh = Kh(ma[j], dv);
+                    if (!kh.HasValue && j == 4) kh = Kh(ma[j], 0);
+                    D[i + 1, j] = (kh ?? 0) / chia[j];
+                    Ev[i + 1, j] = (V(ma[j], dv) ?? 0) / chia[j];
+                    Hv[i + 1, j] = (Lk(ma[j], dv) ?? 0) / chia[j];
+                    Mv[i + 1, j] = (V(ma[j], dv, s - 12) ?? 0) / chia[j];
+                    Nv[i + 1, j] = (Lk(ma[j], dv, s - 12) ?? 0) / chia[j];
+                }
+            // khối toàn công ty: cộng các đội; tỷ lệ bình quân theo sản lượng / doanh thu như mẫu
+            foreach (var A in new[] { D, Ev, Hv, Mv, Nv })
+            {
+                foreach (int j in new[] { 0, 2, 3, 5 }) { double t = 0; for (int i = 1; i <= nDoi; i++) t += A[i, j]; A[0, j] = t; }
+                if (A == D) continue;
+                double tu = 0, tu2 = 0, tb = 0;
+                for (int i = 1; i <= nDoi; i++) { tu += A[i, 0] * A[i, 1]; tu2 += A[i, 5] * A[i, 4]; tb += A[i, 4]; }
+                A[0, 1] = A[0, 0] != 0 ? tu / A[0, 0] : 0;
+                A[0, 4] = A[0, 5] != 0 ? tu2 / A[0, 5] : (nDoi > 0 ? tb / nDoi : 0);
+            }
+            D[0, 1] = Kh("KD2", 0) ?? 0;
+            D[0, 4] = Kh("TH6", 0) ?? 0;
+
+            int[] dongDau = new int[nDoi + 1];
+            for (int b = 0; b <= nDoi; b++) dongDau[b] = b == 0 ? 5 : 16 + 11 * (b - 1);
+            string chuCai = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            for (int b = 0; b <= nDoi; b++)
+            {
+                int r0 = dongDau[b];
+                string tenKhoi = b == 0 ? "A. TOÀN CÔNG TY" : chuCai[b] + ". ĐỘI CẤP NƯỚC SỐ " + (doi[b - 1].SoDoiThatThoat > 0 ? doi[b - 1].SoDoiThatThoat.ToString() : b.ToString());
+                tr.GopO(r0, 1, r0, 11, tenKhoi, k.Voi(x => { x.Co = 12; x.Dam = true; x.Ngang = "left"; x.Mau = "FF1B365D"; }));
+                tr.CaoDong[r0] = 24;
+                int h1 = r0 + 1, h2 = r0 + 2;
+                tr.GopO(h1, 1, h2, 1, "STT", kTieu);
+                tr.GopO(h1, 2, h2, 2, "Chỉ tiêu", kTieu);
+                tr.GopO(h1, 3, h2, 3, "ĐVT", kTieu);
+                tr.GopO(h1, 4, h2, 4, "Kế hoạch năm\n" + nam + " (ĐK\nHawasuco)", kTieu);
+                tr.GopO(h1, 5, h1, 7, null, kTieu);
+                tr.CongThuc(h1, 5, "\"Tháng \"&$C$3&\"/" + nam + "\"", "Tháng " + thang + "/" + nam, kTieu);
+                tr.GopO(h1, 8, h1, 10, "Lũy kế từ đầu năm", kTieu);
+                tr.GopO(h1, 11, h2, 11, "Đánh giá\n(Lũy kế)", kTieu);
+                string[] tieu2 = { "Thực hiện", "Đạt KHTB\ntháng (%)", "So với cùng\nkỳ (+-)%", "Thực hiện", "Đạt KH năm\n(%)", "So với cùng\nkỳ (+-)%" };
+                for (int c = 0; c < 6; c++) tr.Dat(h2, 5 + c, tieu2[c], kTieu);
+                tr.Dat(h2, 13, "CK Tháng", kXam);
+                tr.Dat(h2, 14, "CK Lũy kế", kXam);
+                tr.CaoDong[h1] = 22; tr.CaoDong[h2] = 28;
+                int rg = r0 + 3;
+                tr.Dat(rg, 1, "I", kXam);
+                tr.Dat(rg, 2, "Chỉ tiêu sản xuất & Doanh thu", kXam.Voi(x => x.Ngang = "left"));
+                for (int c = 3; c <= 11; c++) tr.Dat(rg, c, null, kXam);
+                tr.CaoDong[rg] = 20;
+                bool cty = b == 0;
+                var kSo = kKhung.Voi(x => { x.Dam = cty; x.Ngang = "right"; });
+                var kNhap = kSo.Voi(x => { if (!cty) x.Mau = "FF0000FF"; });
+                for (int j = 0; j < 6; j++)
+                {
+                    int r = r0 + 4 + j;
+                    tr.CaoDong[r] = 21;
+                    bool tl = j == 1 || j == 4;
+                    string ddSo = tl ? "0.00" : "#,##0";
+                    tr.Dat(r, 1, (double)(j + 1), kKhung.Voi(x => { x.Dam = cty; x.Ngang = "center"; }));
+                    tr.Dat(r, 2, ten[j], kKhung.Voi(x => { x.Dam = cty; x.Ngang = "left"; }));
+                    tr.Dat(r, 3, dvt[j], kKhung.Voi(x => { x.Dam = cty; x.Ngang = "center"; }));
+                    double dD = D[b, j], e = Ev[b, j], h = Hv[b, j], m = Mv[b, j], n = Nv[b, j];
+                    string R = r.ToString();
+                    if (cty)
+                    {
+                        // dòng toàn công ty: công thức cộng / bình quân các khối đội như mẫu
+                        Func<string, int, string> cong = (cot, jj) => string.Join("+", dongDau.Skip(1).Select(x => cot + (x + 4 + jj)));
+                        Func<string, string> tyLe = cot =>
+                        {
+                            if (j == 1) return "IFERROR((" + string.Join("+", dongDau.Skip(1).Select(x => "(" + cot + (x + 4) + "*" + cot + (x + 5) + ")")) + ")/" + cot + "9,0)";
+                            return "IFERROR((" + string.Join("+", dongDau.Skip(1).Select(x => "(" + cot + (x + 9) + "*" + cot + (x + 8) + ")")) + ")/" + cot + "14,AVERAGE(" + string.Join(",", dongDau.Skip(1).Select(x => cot + (x + 8))) + "))";
+                        };
+                        if (tl) tr.Dat(r, 4, dD, kSo.Voi(x => x.DinhDang = "0.0"));
+                        else tr.CongThuc(r, 4, cong("D", j), dD, kSo.Voi(x => x.DinhDang = ddSo));
+                        tr.CongThuc(r, 5, tl ? tyLe("E") : cong("E", j), e, kSo.Voi(x => x.DinhDang = ddSo));
+                        tr.CongThuc(r, 8, tl ? tyLe("H") : cong("H", j), h, kSo.Voi(x => x.DinhDang = ddSo));
+                        tr.CongThuc(r, 13, tl ? tyLe("M") : cong("M", j), m, kSo.Voi(x => x.DinhDang = ddSo));
+                        tr.CongThuc(r, 14, tl ? tyLe("N") : cong("N", j), n, kSo.Voi(x => x.DinhDang = ddSo));
+                    }
+                    else
+                    {
+                        tr.Dat(r, 4, dD, kSo.Voi(x => x.DinhDang = tl ? "0.0" : "#,##0"));
+                        tr.Dat(r, 5, e, kNhap.Voi(x => x.DinhDang = ddSo));
+                        tr.Dat(r, 8, h, kNhap.Voi(x => x.DinhDang = ddSo));
+                        tr.Dat(r, 13, m, kNhap.Voi(x => x.DinhDang = ddSo));
+                        tr.Dat(r, 14, n, kNhap.Voi(x => x.DinhDang = ddSo));
+                    }
+                    double f, g, i2, jv;
+                    string ff, fg, fi, fj, fk;
+                    bool dat;
+                    if (j == 1)
+                    {
+                        f = e != 0 ? dD / e * 100 : 0; ff = "IFERROR((D" + R + "/E" + R + ")*100, 0)";
+                        g = e == 0 || m == 0 ? 0 : e - m; fg = "IF(OR(E" + R + "=0,M" + R + "=0), 0, E" + R + "-M" + R + ")";
+                        i2 = h == 0 || dD == 0 ? 0 : (h <= dD ? dD / h * 100 : (2 - h / dD) * 100); fi = "IFERROR(IF(H" + R + "<=D" + R + ",(D" + R + "/H" + R + ")*100,(2-H" + R + "/D" + R + ")*100),0)";
+                        jv = n == 0 ? 0 : h - n; fj = "IF(N" + R + "=0, 0, H" + R + "-N" + R + ")";
+                        dat = h <= dD; fk = "IF(H" + R + "<=D" + R + ",\"Đạt\",\"Chưa đạt\")";
+                    }
+                    else if (j == 4)
+                    {
+                        f = dD != 0 ? e / dD * 100 : 0; ff = "IFERROR((E" + R + "/D" + R + ")*100, 0)";
+                        g = e == 0 || m == 0 ? 0 : e - m; fg = "IF(OR(E" + R + "=0,M" + R + "=0), 0, E" + R + "-M" + R + ")";
+                        i2 = dD != 0 ? h / dD * 100 : 0; fi = "IFERROR((H" + R + "/D" + R + ")*100, 0)";
+                        jv = n == 0 ? 0 : h - n; fj = "IF(N" + R + "=0, 0, H" + R + "-N" + R + ")";
+                        dat = h >= dD; fk = "IF(H" + R + ">=D" + R + ",\"Đạt\",\"Chưa đạt\")";
+                    }
+                    else
+                    {
+                        f = dD != 0 ? e / (dD / 12) * 100 : 0; ff = "IFERROR((E" + R + "/(D" + R + "/12))*100, 0)";
+                        g = m != 0 ? (e - m) / m * 100 : 0; fg = "IFERROR(((E" + R + "-M" + R + ")/M" + R + ")*100, 0)";
+                        i2 = dD != 0 ? h / dD * 100 : 0; fi = "IFERROR((H" + R + "/D" + R + ")*100, 0)";
+                        jv = n != 0 ? (h - n) / n * 100 : 0; fj = "IFERROR(((H" + R + "-N" + R + ")/N" + R + ")*100, 0)";
+                        dat = h >= dD; fk = "IF(H" + R + ">=D" + R + ",\"Đạt\",\"Chưa đạt\")";
+                    }
+                    var kPt = kSo.Voi(x => x.DinhDang = "0.00");
+                    var kSs = kSo.Voi(x => x.DinhDang = "0.00;(0.00);\"-\"");
+                    tr.CongThuc(r, 6, ff, f, kPt);
+                    tr.CongThuc(r, 7, fg, g, kSs);
+                    tr.CongThuc(r, 9, fi, i2, kPt);
+                    tr.CongThuc(r, 10, fj, jv, kSs);
+                    tr.CongThuc(r, 11, fk, dat ? "Đạt" : "Chưa đạt", kKhung.Voi(x => { x.Dam = true; x.Ngang = "center"; x.Mau = dat ? "FF375623" : "FFC00000"; }));
+                    if (dat) soDat[b]++;
+                    if (j == 1) datTT[b] = dat;
+                }
+                int rt = r0 + 10;
+                tr.CaoDong[rt] = 22;
+                tr.GopO(rt, 1, rt, 3, "Tổng hợp xét thi đua:", kXam);
+                string kTu = "K" + (r0 + 4), kDen = "K" + (r0 + 9), kTT = "K" + (r0 + 5);
+                tr.GopO(rt, 4, rt, 10, null, kXam.Voi(x => x.Ngang = "left"));
+                tr.CongThuc(rt, 4, "\"Số chỉ tiêu đạt: \"&COUNTIF(" + kTu + ":" + kDen + ",\"Đạt\")&\"/6 chỉ tiêu (Thất thoát: \"&IF(" + kTT + "=\"Đạt\",\"Đạt <= KH\",\"Vượt KH\")&\")\"",
+                    "Số chỉ tiêu đạt: " + soDat[b] + "/6 chỉ tiêu (Thất thoát: " + (datTT[b] ? "Đạt <= KH" : "Vượt KH") + ")", kXam.Voi(x => x.Ngang = "left"));
+                tr.CongThuc(rt, 11, "COUNTIF(" + kTu + ":" + kDen + ",\"Đạt\")&\"/6 đạt\"", soDat[b] + "/6 đạt", kXam);
+            }
+            return pl;
+        }
+
+        readonly int[] soDat = new int[16];
+        readonly bool[] datTT = new bool[16];
 
         /// <summary>Tăng giảm % so với kỳ trước, kể cả khi số kỳ trước âm (lấy theo trị tuyệt đối).</summary>
         static double? TangCoAm(double? a, double? b)

@@ -72,11 +72,12 @@ Dòng lệnh lưu ảnh: `BaoCaoSXKD.exe --anh-dashboard DuLieu <thư mục ra> 
 ## Bộ phụ lục báo cáo tháng (mỗi phụ lục một file)
 
 **Xuất báo cáo → Bộ phụ lục báo cáo tháng** → chọn tháng → **Xuất Excel…** → chọn thư mục. Phần mềm tạo thư mục con
-`Bao cao SXKD T11-2026` gồm 14 file theo đúng mẫu báo cáo của Công ty:
+`Bao cao SXKD T11-2026` gồm 15 file theo đúng mẫu báo cáo của Công ty:
 
 | File | Nội dung |
 |---|---|
 | 00 Ket qua SXKD | Kết quả SXKD tháng: chỉ tiêu sản xuất, doanh thu, chi phí, lợi nhuận; kế hoạch năm, đạt KHTB tháng, so cùng kỳ, lũy kế |
+| 01 Danh gia thuc hien chi tieu | Bảng đánh giá kết quả thực hiện chỉ tiêu năm (toàn Công ty và 6 đội): 6 chỉ tiêu, đạt KHTB tháng, so cùng kỳ, lũy kế, Đạt/Chưa đạt, tổng hợp xét thi đua. Giữ công thức Excel như mẫu: sửa số chữ xanh thì tự tính lại |
 | PL01 Nhan su | Nhân sự đầu năm, trong kỳ, so tháng trước, so đầu năm; các nội dung khác (HĐLĐ, điều động …) |
 | PL02a San luong chuan thu | Phát ra (công ty sản xuất, mua đối tác), chuẩn thu, so KH, tháng trước, cùng kỳ, lũy kế |
 | PL02b Doanh thu tien nuoc | Doanh thu trên hoá đơn kỳ sau, so sánh, lũy kế |
