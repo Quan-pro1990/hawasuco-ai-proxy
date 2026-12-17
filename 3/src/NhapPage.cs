@@ -13,12 +13,13 @@ namespace BaoCaoSXKD
     /// </summary>
     public class NhapPage : UserControl, ITrang
     {
-        const int XemTatCa = -1;
+        const int XemTatCa = -1, XemTatCaKv = -2;   // bảng nhiều đơn vị (xem < 0)
         // cột của cách xem 1 đơn vị
         const int cMa = 0, cTen = 1, cDvt = 2, cTruoc = 3, cNay = 4, cSoTruoc = 5, cCungKy = 6, cSoCungKy = 7, cLuyKe = 8, cKh = 9, cHt = 10, cGhiChu = 11;
 
         readonly PhienLam phien;
         readonly ComboBox cboKy, cboXem;
+        readonly CheckBox chkThieu;
         readonly Button btnTao, btnThongTin, btnKhoa, btnXuat, btnThem;
         readonly Label lblTrangThai;
         readonly LuoiNhap grid;
@@ -57,6 +58,10 @@ namespace BaoCaoSXKD
             cboXem.SelectedIndexChanged += (s, e) => { if (!dangNap) NapLuoi(); };
             tip.SetToolTip(cboXem, "Xem / nhập một đơn vị, toàn công ty, hoặc bảng tất cả đơn vị");
             top.Controls.Add(cboXem);
+            chkThieu = new CheckBox { Text = "Chỉ hiện ô còn thiếu", AutoSize = true, Font = Ui.Base, Margin = Ui.Pad(0, 10, 12, 0) };
+            chkThieu.CheckedChanged += (s, e) => { if (!dangNap) NapLuoi(); };
+            tip.SetToolTip(chkThieu, "Chỉ hiện các chỉ tiêu còn ô nhập để trống (nền cam) của tháng và đơn vị đang xem");
+            top.Controls.Add(chkThieu);
             btnTao = Ui.MakeButton("+ Tạo tháng mới", true);
             btnTao.Margin = Ui.Pad(0, 4, 8, 0);
             btnTao.Click += (s, e) => TaoThang();
@@ -162,8 +167,13 @@ namespace BaoCaoSXKD
                 int xem = cboXem.Items.Count == 0 ? XemTatCa : DonViXem;
                 cboXem.Items.Clear();
                 cboXem.Items.Add(new MucChon<int>(XemTatCa, "Bảng tất cả đơn vị"));
+                if (phien.Dl.KhuVuc.Any(x => !x.Ngung)) cboXem.Items.Add(new MucChon<int>(XemTatCaKv, "Bảng đội và khu vực"));
                 cboXem.Items.Add(new MucChon<int>(DonVi.ToanCongTy, "Toàn công ty"));
-                foreach (DonVi d in phien.Dl.DonViDangDung) cboXem.Items.Add(new MucChon<int>(d.Id, d.Ten));
+                foreach (DonVi d in phien.Dl.DonViDangDung)
+                {
+                    cboXem.Items.Add(new MucChon<int>(d.Id, d.Ten));
+                    foreach (DonVi kv in phien.Dl.KhuVucCua(d.Id).Where(x => !x.Ngung)) cboXem.Items.Add(new MucChon<int>(kv.Id, "      ↳ " + kv.Ten));
+                }
                 cboXem.SelectedIndex = 0;
                 for (int i = 0; i < cboXem.Items.Count; i++) if (((MucChon<int>)cboXem.Items[i]).GiaTri == xem) cboXem.SelectedIndex = i;
 
@@ -200,8 +210,9 @@ namespace BaoCaoSXKD
             grid.SuspendLayout();
             grid.Rows.Clear();
             grid.Columns.Clear();
-            dong = phien.Dl.ChiTieu.ToList();
             int xem = DonViXem;
+            dong = phien.Dl.ChiTieu.ToList();
+            if (chkThieu.Checked) dong = LocConThieu(dong, xem, k);
             var cMaCol = Ui.Col("Mã", 52, false);
             cMaCol.Frozen = true;
             grid.Columns.Add(cMaCol);
@@ -209,9 +220,14 @@ namespace BaoCaoSXKD
             cTenCol.Frozen = true;
             grid.Columns.Add(cTenCol);
             grid.Columns.Add(Ui.Col("ĐVT", 90, false));
-            if (xem == XemTatCa)
+            if (xem < 0)
             {
-                cotDonVi = phien.Dl.DonViDangDung.Select(d => d.Id).ToList();
+                cotDonVi = new List<int>();
+                foreach (DonVi d in phien.Dl.DonViDangDung)
+                {
+                    cotDonVi.Add(d.Id);
+                    if (xem == XemTatCaKv) cotDonVi.AddRange(phien.Dl.KhuVucCua(d.Id).Where(x => !x.Ngung).Select(x => x.Id));
+                }
                 cotDonVi.Add(DonVi.ToanCongTy);
                 foreach (int dv in cotDonVi)
                 {
@@ -252,7 +268,7 @@ namespace BaoCaoSXKD
             }
             grid.ResumeLayout();
             NapGiaTri();
-            grid.DenONhap(0, xem == XemTatCa ? 3 : cNay);
+            grid.DenONhap(0, xem < 0 ? 3 : cNay);
         }
 
         void NapGiaTri()
@@ -266,7 +282,7 @@ namespace BaoCaoSXKD
                 ChiTieu ct = dong[r];
                 if (ct.LaNhom) continue;
                 DataGridViewRow row = grid.Rows[r];
-                if (xem == XemTatCa)
+                if (xem < 0)
                 {
                     for (int j = 0; j < cotDonVi.Count; j++)
                     {
@@ -309,7 +325,7 @@ namespace BaoCaoSXKD
         {
             KyBaoCao k = phien.KyChon;
             string s = k.Khoa ? "Đã khoá số" + (k.NguoiKhoa.Length > 0 ? " bởi " + k.NguoiKhoa : "") + (k.LucKhoa.HasValue ? " lúc " + k.LucKhoa.Value.ToString("HH:mm dd/MM/yyyy") : "") + " — bấm \"Mở khoá số\" để sửa."
-                                : "Ô nền vàng là ô nhập; Enter xuống ô kế tiếp, Delete xoá, Ctrl+V dán từ Excel. Chữ xanh: lấy từ phần mềm thất thoát nước.";
+                                : "Ô nền vàng là ô nhập, nền cam là ô nhập còn trống; Enter xuống ô kế tiếp, Delete xoá, Ctrl+V dán từ Excel. Chữ xanh: lấy từ phần mềm thất thoát nước.";
             if (!phien.LienKet.CoDuLieu && phien.Dl.ChiTieu.Any(c => c.CachCoSo == CachCoSo.ThatThoat))
                 s += "   ⚠ " + (phien.LienKet.Loi ?? "Chưa nối phần mềm thất thoát");
             lblTrangThai.Text = s;
@@ -318,6 +334,32 @@ namespace BaoCaoSXKD
 
         // ------------------------------------------------------------------ nhập
 
+        /// <summary>Chỉ giữ chỉ tiêu có ô nhập còn trống (trong các đơn vị đang xem) và tiêu đề nhóm của chúng.</summary>
+        List<ChiTieu> LocConThieu(List<ChiTieu> ds, int xem, KyBaoCao k)
+        {
+            var dvs = new List<int>();
+            if (xem >= 0) dvs.Add(xem);
+            else
+            {
+                foreach (DonVi d in phien.Dl.DonViDangDung)
+                {
+                    dvs.Add(d.Id);
+                    if (xem == XemTatCaKv) dvs.AddRange(phien.Dl.KhuVucCua(d.Id).Where(x => !x.Ngung).Select(x => x.Id));
+                }
+                dvs.Add(DonVi.ToanCongTy);
+            }
+            var ra = new List<ChiTieu>();
+            ChiTieu nhom = null;
+            foreach (ChiTieu ct in ds)
+            {
+                if (ct.LaNhom) { nhom = ct; continue; }
+                if (!dvs.Any(dv => NhapDuocO(ct, dv) && !phien.Bt.Thang(ct, dv, k.SoThu).HasValue)) continue;
+                if (nhom != null) { ra.Add(nhom); nhom = null; }
+                ra.Add(ct);
+            }
+            return ra;
+        }
+
         bool CoTheSua(int r, int c)
         {
             KyBaoCao k = phien.KyChon;
@@ -325,7 +367,7 @@ namespace BaoCaoSXKD
             ChiTieu ct = dong[r];
             if (ct.LaNhom) return false;
             int xem = DonViXem;
-            if (xem == XemTatCa)
+            if (xem < 0)
             {
                 int j = c - 3;
                 return j >= 0 && j < cotDonVi.Count && NhapDuocO(ct, cotDonVi[j]);
@@ -345,7 +387,7 @@ namespace BaoCaoSXKD
         int DonViCuaCot(int c)
         {
             int xem = DonViXem;
-            if (xem != XemTatCa) return xem;
+            if (xem >= 0) return xem;
             int j = c - 3;
             return j >= 0 && j < cotDonVi.Count ? cotDonVi[j] : -99;
         }
@@ -356,7 +398,7 @@ namespace BaoCaoSXKD
             KyBaoCao k = phien.KyChon;
             ChiTieu ct = dong[r];
             int dv = DonViCuaCot(c);
-            if (DonViXem != XemTatCa && c == cGhiChu)
+            if (DonViXem >= 0 && c == cGhiChu)
             {
                 phien.Dl.DatGhiChu(ct.Id, dv, k.SoThu, null);
                 return true;
@@ -372,7 +414,7 @@ namespace BaoCaoSXKD
             ChiTieu ct = dong[e.RowIndex];
             int dv = DonViCuaCot(e.ColumnIndex);
             string text = e.Value == null ? "" : e.Value.ToString();
-            if (DonViXem != XemTatCa && e.ColumnIndex == cGhiChu)
+            if (DonViXem >= 0 && e.ColumnIndex == cGhiChu)
             {
                 phien.Dl.DatGhiChu(ct.Id, dv, k.SoThu, text);
                 phien.Luu(this);
@@ -402,23 +444,24 @@ namespace BaoCaoSXKD
             int c = e.ColumnIndex;
             if (c < 3) return;
             int xem = DonViXem;
-            bool soCot = xem == XemTatCa || c == cNay;
+            bool soCot = xem < 0 || c == cNay;
             if (soCot)
             {
                 int dv = DonViCuaCot(c);
-                if (CoTheSua(e.RowIndex, c)) e.CellStyle.BackColor = Ui.Input;
+                if (CoTheSua(e.RowIndex, c))
+                    e.CellStyle.BackColor = grid.Rows[e.RowIndex].Cells[c].Tag == null ? Ui.Missing : Ui.Input;
                 else e.CellStyle.BackColor = Ui.Computed;
                 if (ct.CachCoSo == CachCoSo.ThatThoat && (!ct.NhapThayLienKet || (phien.KyChon != null && phien.Bt.TuLienKet(ct, dv, phien.KyChon.SoThu).HasValue))) e.CellStyle.ForeColor = Ui.Primary;
                 if (dv == DonVi.ToanCongTy) e.CellStyle.Font = Ui.BaseBold;
-                if (xem != XemTatCa) e.CellStyle.Font = Ui.BaseBold;
+                if (xem >= 0) e.CellStyle.Font = Ui.BaseBold;
                 return;
             }
-            if (xem != XemTatCa && (c == cSoTruoc || c == cSoCungKy || c == cHt))
+            if (xem >= 0 && (c == cSoTruoc || c == cSoCungKy || c == cHt))
             {
                 object tag = grid.Rows[e.RowIndex].Cells[c].Tag;
                 if (tag is int) e.CellStyle.ForeColor = Ui.MauDanhGia((int)tag);
             }
-            if (xem != XemTatCa && c == cGhiChu && CoTheSua(e.RowIndex, c)) e.CellStyle.BackColor = Ui.Input;
+            if (xem >= 0 && c == cGhiChu && CoTheSua(e.RowIndex, c)) e.CellStyle.BackColor = Ui.Input;
         }
 
         // ------------------------------------------------------------------ kiểm tra
@@ -455,7 +498,7 @@ namespace BaoCaoSXKD
             if (r < 0) return;
             int xem = DonViXem;
             int col;
-            if (xem == XemTatCa)
+            if (xem < 0)
             {
                 int j = cotDonVi.IndexOf(c.DonViId);
                 col = j < 0 ? 1 : 3 + j;

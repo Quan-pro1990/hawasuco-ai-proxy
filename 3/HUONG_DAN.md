@@ -187,6 +187,9 @@ Khi phần mềm Thất thoát nước lưu số mới, phần mềm SXKD tự �
 2. Chọn cách xem:
    - **Bảng tất cả đơn vị**: mỗi dòng một chỉ tiêu, mỗi cột một đơn vị, cột cuối là toàn công ty. Nhanh nhất khi một người nhập hết.
    - **Một đơn vị** hoặc **Toàn công ty**: thêm các cột tháng trước, cùng kỳ, lũy kế, kế hoạch năm, % hoàn thành, ghi chú.
+   - **Bảng đội và khu vực**: như bảng tất cả đơn vị, thêm cột từng khu vực ngay sau đội của nó. Chọn riêng một khu vực
+     (dòng "↳ …" trong danh sách) để xem tháng trước, cùng kỳ, lũy kế của khu vực đó. Số khu vực dùng cho các phụ lục theo khu vực.
+   - Ô nhập **nền cam** là ô còn trống. Đánh dấu **Chỉ hiện ô còn thiếu** để chỉ còn các chỉ tiêu cần nhập thêm của tháng đang chọn.
 3. Gõ số vào ô nền vàng, Enter xuống ô kế tiếp. Ctrl+V dán cả khối từ Excel. Delete xoá ô. Mỗi lần sửa đều tự lưu.
 4. Xem khung **Kiểm tra số liệu** phía dưới: chỉ tiêu chưa nhập, số âm, tỷ lệ trên 100%, tăng/giảm bất thường so với
    tháng trước (ngưỡng mặc định 30%, đổi trong Cài đặt). Bấm đúp một dòng để tới ô cần sửa.

@@ -39,6 +39,7 @@ namespace BaoCaoSXKD
         public static readonly Color Warning = Color.FromArgb(0xB4, 0x5A, 0x00);
         public static readonly Color Success = Color.FromArgb(0x1E, 0x7B, 0x34);
         public static readonly Color Input = Color.FromArgb(0xFF, 0xFC, 0xEB);      // ô cần nhập
+        public static readonly Color Missing = Color.FromArgb(0xFF, 0xE2, 0xC6);    // ô nhập còn trống
         public static readonly Color Computed = Color.FromArgb(0xF6, 0xF7, 0xF9);   // ô tự tính
         public static readonly Color GroupRow = Color.FromArgb(0xE4, 0xEC, 0xF5);   // dòng nhóm lớn
         public static readonly Color AreaRow = Color.FromArgb(0xF0, 0xF5, 0xFA);    // dòng khu vực
