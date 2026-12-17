@@ -220,23 +220,29 @@ namespace BaoCaoSXKD
             TT.XSo so;
             var pl = Moi("00 Ket qua SXKD", "Kết quả sản xuất kinh doanh tháng " + thang, out so);
             TT.XTrang tr = so.Them("KQ SXKD T" + thang);
-            tr.GopO(1, 1, 1, 11, "KẾT QUẢ SẢN XUẤT KINH DOANH THÁNG " + thang + " NĂM " + nam, TenTrang.Voi(x => { x.Ngang = "center"; x.Co = 13; }));
+            const int cuoi = 15;
+            string tTruoc = thang == 1 ? "12/" + (nam - 1) : (thang - 1) + "/" + nam;
+            string tCk = thang + "/" + (nam - 1);
+            tr.GopO(1, 1, 1, cuoi, "KẾT QUẢ SẢN XUẤT KINH DOANH THÁNG " + thang + " NĂM " + nam, TenTrang.Voi(x => { x.Ngang = "center"; x.Co = 13; }));
             int r = GhiTieuDe(tr, 3, 1, new List<string[]>
             {
                 T("STT"), T("Chỉ tiêu"), T("ĐVT"), T("Kế hoạch năm " + nam),
-                T("Tháng " + KyTen, "Thực hiện"), T("Tháng " + KyTen, "Đạt KHTB tháng (%)"), T("Tháng " + KyTen, "So với cùng kỳ (±%)"),
-                T("Lũy kế từ đầu năm", "Thực hiện"), T("Lũy kế từ đầu năm", "Đạt KH năm (%)"), T("Lũy kế từ đầu năm", "So với cùng kỳ (±%)"),
+                T("Tháng " + KyTen, "Tháng trước " + tTruoc), T("Tháng " + KyTen, "Thực hiện"), T("Tháng " + KyTen, "So tháng trước (±%)"),
+                T("Tháng " + KyTen, "Đạt KHTB tháng (%)"), T("Tháng " + KyTen, "Cùng kỳ " + tCk), T("Tháng " + KyTen, "So với cùng kỳ (±%)"),
+                T("Lũy kế từ đầu năm", "Thực hiện"), T("Lũy kế từ đầu năm", "Cùng kỳ năm " + (nam - 1)), T("Lũy kế từ đầu năm", "So với cùng kỳ (±%)"),
+                T("Lũy kế từ đầu năm", "Đạt KH năm (%)"),
                 T("Ghi chú")
             });
             tr.LapTu = 3; tr.LapDen = r - 1; tr.CoDinhDong = r - 1;
-            double[] rong = { 6, 34, 9, 15, 14, 11, 11, 15, 11, 11, 14 };
+            double[] rong = { 5, 30, 7.5, 13, 12, 12, 10, 10, 12, 10, 13, 13, 10, 10, 10 };
+            tr.CaoDong[r - 1] = 48;
             for (int i = 0; i < rong.Length; i++) tr.RongCot[i + 1] = rong[i];
 
             Action<string, string> nhom = (stt, ten) =>
             {
                 tr.Dat(r, 1, stt, Goc.Voi(x => { x.Dam = true; x.Ngang = "center"; }));
                 tr.Dat(r, 2, ten, Goc.Voi(x => { x.Dam = true; x.Ngang = "center"; }));
-                for (int c = 3; c <= 11; c++) tr.Dat(r, c, null, Goc);
+                for (int c = 3; c <= cuoi; c++) tr.Dat(r, c, null, Goc);
                 r++;
             };
             Action<string, string, string, bool> dong = (stt, ma, ten, dam) =>
@@ -244,30 +250,34 @@ namespace BaoCaoSXKD
                 ChiTieu c = Ct(ma);
                 if (c == null) return;
                 TT.XKieu k = dam ? Goc.Voi(x => x.Dam = true) : Goc;
-                double? kh = Kh(ma, 0), th = V(ma, 0), ck = V(ma, 0, s - 12), lk = Lk(ma, 0), lkCk = Lk(ma, 0, s - 12);
-                double? dat, datNam, ss, ssNam;
+                double? kh = Kh(ma, 0), th = V(ma, 0), truoc = V(ma, 0, s - 1), ck = V(ma, 0, s - 12), lk = Lk(ma, 0), lkCk = Lk(ma, 0, s - 12);
+                double? dat, datNam, ss, ssNam, ssTruoc;
                 if (c.SoChenhLech && c.Dvt == "%")
                 {
                     dat = DatTyLe(c, th, kh); datNam = DatTyLe(c, lk, kh);
-                    ss = Tru(th, ck); ssNam = Tru(lk, lkCk);
+                    ss = Tru(th, ck); ssNam = Tru(lk, lkCk); ssTruoc = Tru(th, truoc);
                 }
                 else
                 {
                     dat = kh > 0 ? DatThang(th, kh) : null; datNam = Ti(lk, kh);
-                    ss = Tang(th, ck); ssNam = Tang(lk, lkCk);
+                    ss = Tang(th, ck); ssNam = Tang(lk, lkCk); ssTruoc = Tang(th, truoc);
                 }
                 string ddSo = c.SoLe > 0 ? F2 : F0;
                 tr.Dat(r, 1, stt, k.Voi(x => x.Ngang = "center"));
                 tr.Dat(r, 2, ten ?? c.Ten, k.Voi(x => x.XuongDong = true));
                 tr.Dat(r, 3, c.Dvt.Replace("m³", "m3"), k.Voi(x => x.Ngang = "center"));
                 Ghi(tr, r, 4, kh, k, ddSo);
-                Ghi(tr, r, 5, th, k, ddSo);
-                Ghi(tr, r, 6, dat, k, F2);
-                Ghi(tr, r, 7, ss, k, F2);
-                Ghi(tr, r, 8, lk, k, ddSo);
-                Ghi(tr, r, 9, datNam, k, F2);
-                Ghi(tr, r, 10, ssNam, k, F2);
-                tr.Dat(r, 11, null, k);
+                Ghi(tr, r, 5, truoc, k, ddSo);
+                Ghi(tr, r, 6, th, k.Voi(x => x.Dam = true), ddSo);
+                Ghi(tr, r, 7, ssTruoc, k, F2);
+                Ghi(tr, r, 8, dat, k, F2);
+                Ghi(tr, r, 9, ck, k, ddSo);
+                Ghi(tr, r, 10, ss, k, F2);
+                Ghi(tr, r, 11, lk, k.Voi(x => x.Dam = true), ddSo);
+                Ghi(tr, r, 12, lkCk, k, ddSo);
+                Ghi(tr, r, 13, ssNam, k, F2);
+                Ghi(tr, r, 14, datNam, k, F2);
+                tr.Dat(r, cuoi, null, k);
                 r++;
             };
 
