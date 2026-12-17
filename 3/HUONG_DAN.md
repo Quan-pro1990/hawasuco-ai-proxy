@@ -27,9 +27,9 @@ Nếu lỡ chép đè cả `DuLieu` bằng bản trong gói đầy đủ: lấy 
 Trang **Xuất báo cáo**: mỗi mẫu có nút **👁 Xem trước** và **Xuất Excel…**.
 Xem trước mở báo cáo trên màn hình đúng như file Excel sẽ xuất (ô gộp, khung, màu, định dạng số):
 
-- **Báo cáo** (với bộ phụ lục: chọn 1 trong 15 file), **Trang** (với file nhiều trang, vd sổ cả năm), **Thu phóng** (Vừa khung, 50–150%).
+- **Báo cáo** (với bộ phụ lục: chọn 1 trong 16 file), **Trang** (với file nhiều trang, vd sổ cả năm), **Thu phóng** (Vừa khung, 50–150%).
 - **Xem trang in…**: xem từng tờ A4 ngang như khi in (vừa chiều rộng giấy, lặp dòng tiêu đề cột ở mỗi tờ).
-- **In…** (Ctrl+P): chọn máy in và in cả báo cáo (với bộ phụ lục: in cả 15 file).
+- **In…** (Ctrl+P): chọn máy in và in cả báo cáo (với bộ phụ lục: in cả 16 file).
 - **Xuất Excel…** / **Xuất cả bộ Excel…**: lưu file như nút ở trang Xuất báo cáo. Esc đóng cửa sổ.
 
 ## Báo cáo thực hiện kế hoạch tháng
@@ -113,7 +113,7 @@ Dòng lệnh lưu ảnh: `BaoCaoSXKD.exe --anh-dashboard DuLieu <thư mục ra> 
 ## Bộ phụ lục báo cáo tháng (mỗi phụ lục một file)
 
 **Xuất báo cáo → Bộ phụ lục báo cáo tháng** → chọn tháng → **Xuất Excel…** → chọn thư mục. Phần mềm tạo thư mục con
-`Bao cao SXKD T11-2026` gồm 15 file theo đúng mẫu báo cáo của Công ty:
+`Bao cao SXKD T11-2026` gồm 16 file theo đúng mẫu báo cáo của Công ty:
 
 | File | Nội dung |
 |---|---|
@@ -128,6 +128,7 @@ Dòng lệnh lưu ảnh: `BaoCaoSXKD.exe --anh-dashboard DuLieu <thư mục ra> 
 | PL07 Khach hang theo loai gia | Số hộ, tỷ lệ theo 4 loại giá, so tháng trước, cùng kỳ |
 | PL08a, PL08b, PL08c | PAC, clo; điện, dầu; mức dùng thực tế / định mức Bộ Xây dựng |
 | PL09 Mua nuoc si | Sản lượng, thành tiền từng nhà đầu tư, % sản lượng bao tiêu, lũy kế |
+| PL09b Khoi luong mua si nam | Khối lượng mua sỉ cả năm: từng tháng (kỳ HĐ) × nhà đầu tư, tổng, SL bình quân/ngày; giá trước thuế, tiền nước, VAT, phí BVMT (AquaOne), tổng thanh toán, TB/tháng, đơn giá; tiền nước kỳ báo cáo so cùng kỳ |
 | PL10 Hieu qua SXKD | Tổng doanh thu, chi phí, lợi nhuận (đồng) so KH, tháng trước, lũy kế, cùng kỳ |
 
 Mỗi đội có dòng in đậm, các khu vực của đội in nghiêng ngay dưới; cột so kế hoạch của khu vực để "-" (kế hoạch giao

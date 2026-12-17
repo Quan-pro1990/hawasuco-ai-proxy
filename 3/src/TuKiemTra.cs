@@ -74,7 +74,7 @@ namespace BaoCaoSXKD
 
             Console.WriteLine("Bộ phụ lục tháng 11/2026 (mỗi phụ lục 1 file):");
             List<string> files = new MauPhuLuc(bt, 2026, 11).GhiThuMuc(Path.Combine(dir, "phuluc"));
-            Dung("đủ 15 file", files.Count == 15 && files.All(f => new FileInfo(f).Length > 2000));
+            Dung("đủ 16 file", files.Count == 16 && files.All(f => new FileInfo(f).Length > 2000));
             var pl3 = TT.XlsxReader.Doc(files.First(f => Path.GetFileName(f).StartsWith("PL03")))[0];
             int dongTong = Enumerable.Range(1, pl3.SoDong).FirstOrDefault(r => pl3.Lay(r, 1) != null && pl3.Lay(r, 1).Text == "Tổng cộng:");
             Dung("PL3 có dòng tổng cộng", dongTong > 0);

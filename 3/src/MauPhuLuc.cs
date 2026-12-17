@@ -210,7 +210,7 @@ namespace BaoCaoSXKD
         {
             return new List<PhuLuc>
             {
-                KetQua(), DanhGia(), PL1(), PL2a(), PL2b(), PL3(), PL4(), PL5(false), PL5(true), PL7(), PL8a(), PL8b(), PL8c(), PL9(), PL10()
+                KetQua(), DanhGia(), PL1(), PL2a(), PL2b(), PL3(), PL4(), PL5(false), PL5(true), PL7(), PL8a(), PL8b(), PL8c(), PL9(), PL9b(), PL10()
             };
         }
 
@@ -625,6 +625,122 @@ namespace BaoCaoSXKD
             tr.Dat(r, 9, null, k);
             r++;
             tr.Dat(r, 1, "Sản lượng nước mua trong tháng " + KyTen + " được tính bằng 70% sản lượng nước giao nhận thực tế (sau khi giảm 30% theo chính sách hỗ trợ).", DongPhu);
+            return pl;
+        }
+
+        /// <summary>Phụ lục 9b: khối lượng mua sỉ nước sạch cả năm theo tháng và nhà đầu tư, tiền nước, thuế, phí BVMT,
+        /// đơn giá; bảng tiền nước kỳ báo cáo so cùng kỳ. Giá trước thuế suy ra từ thành tiền gồm VAT
+        /// (VAT 5%; AquaOne thêm phí BVMT 10%).</summary>
+        public PhuLuc PL9b()
+        {
+            TT.XSo so;
+            var pl = Moi("PL09b Khoi luong mua si nam", "Phụ lục 9b. Khối lượng mua sỉ nước sạch cả năm", out so);
+            TT.XTrang tr = so.Them("Mua si " + nam);
+            // thứ tự cột như mẫu: Long Mỹ, Ngã Bảy, Tám Ngàn, Miền Nam, AquaOne (chỉ số nhà đầu tư trong danh mục MS)
+            int[] thuTu = { 1, 2, 0, 4, 3 };
+            string[] tenNgan = { "Tám Ngàn", "Long Mỹ", "Ngã Bảy", "AquaOne", "Miền Nam" };
+            var ncc = thuTu.Where(i => Ct("MS" + (2 * i + 1)) != null).ToList();
+            int n = ncc.Count, cTong = 3 + n, cTb = cTong + 1;
+            Func<int, string> msSl = i => "MS" + (2 * i + 1);
+            Func<int, string> msTien = i => "MS" + (2 * i + 2);
+            Func<int, bool> coBvmt = i => i == 3;
+            Func<int, double> heSo = i => coBvmt(i) ? 1.15 : 1.05;
+
+            tr.GopO(1, 1, 1, cTb, "KHỐI LƯỢNG MUA SỈ NƯỚC SẠCH NĂM " + nam, TenTrang.Voi(x => { x.Ngang = "center"; x.Co = 13; }));
+            tr.Dat(2, cTb, "Đơn vị: m3", DongPhu.Voi(x => x.Ngang = "right"));
+            var tieu = new List<string[]> { T("Tháng"), T("Kỳ HĐ") };
+            foreach (int i in ncc) tieu.Add(T(tenNgan[i]));
+            tieu.Add(T("Tổng mua sỉ"));
+            tieu.Add(T("SL TB m3/ngày"));
+            int r = GhiTieuDe(tr, 3, 1, tieu);
+            tr.LapTu = 3; tr.LapDen = r - 1; tr.CoDinhDong = r - 1;
+            tr.RongCot[1] = 9; tr.RongCot[2] = 25;
+            for (int c = 3; c < cTong; c++) tr.RongCot[c] = 16;
+            tr.RongCot[cTong] = 18; tr.RongCot[cTb] = 13;
+            TT.XKieu giua = Goc.Voi(x => x.Ngang = "center");
+            TT.XKieu dam = Goc.Voi(x => { x.Dam = true; x.Nen = "FFF2F2F2"; });
+
+            // dòng sản lượng bao tiêu (kế hoạch năm)
+            tr.GopO(r, 1, r, 2, "SL bao tiêu năm (m3)", Goc.Voi(x => x.Nghieng = true));
+            for (int j = 0; j < n; j++) Ghi(tr, r, 3 + j, Kh(msSl(ncc[j]), 0), Goc, F0);
+            Ghi(tr, r, cTong, Cong(ncc.Select(i => Kh(msSl(i), 0)).ToArray()), Goc, F0);
+            tr.Dat(r, cTb, null, Goc);
+            r++;
+
+            for (int t = 1; t <= 12; t++)
+            {
+                int so2 = KyBaoCao.TinhSoThu(nam, t);
+                bool co = t <= thang;
+                tr.Dat(r, 1, t.ToString(), giua);
+                tr.Dat(r, 2, t == 12 ? "1/" + (nam + 1) : (t + 1).ToString(), giua);
+                double? tong = co ? Cong(ncc.Select(i => V(msSl(i), 0, so2)).ToArray()) : null;
+                for (int j = 0; j < n; j++)
+                {
+                    double? v = co ? V(msSl(ncc[j]), 0, so2) : null;
+                    if (v.HasValue) Ghi(tr, r, 3 + j, v, Goc, F0); else tr.Dat(r, 3 + j, null, Goc);
+                }
+                if (tong.HasValue) Ghi(tr, r, cTong, tong, Goc, F0); else tr.Dat(r, cTong, null, Goc);
+                if (tong.HasValue) Ghi(tr, r, cTb, tong / (t == 1 ? 31 : DateTime.DaysInMonth(nam, t - 1)), Goc, F0); else tr.Dat(r, cTb, null, Goc);
+                r++;
+            }
+
+            // các dòng tổng hợp lũy kế
+            Func<int, double?> lkSl = i => Lk(msSl(i), 0);
+            Func<int, double?> lkTien = i => { double? v = Lk(msTien(i), 0); return v.HasValue ? v * 1000 : null; };   // đồng, gồm VAT
+            Func<int, double?> tienNuoc = i => lkTien(i) / heSo(i);
+            Func<int, int> soThang = i => Enumerable.Range(1, thang).Count(t => V(msTien(i), 0, KyBaoCao.TinhSoThu(nam, t)).HasValue);
+            Action<string, Func<int, double?>, string, Func<double?>, bool> tongHop = (ten, f, dd, tongCot, nen) =>
+            {
+                TT.XKieu k = nen ? Goc.Voi(x => { x.Dam = true; x.Nen = "FFFFFF00"; }) : Goc.Voi(x => x.Dam = true);
+                tr.GopO(r, 1, r, 2, ten, k.Voi(x => x.Ngang = "center"));
+                for (int j = 0; j < n; j++) Ghi(tr, r, 3 + j, f(ncc[j]), k, dd);
+                double? tc = tongCot == null ? null : tongCot();
+                if (tc.HasValue) Ghi(tr, r, cTong, tc, k, dd); else tr.Dat(r, cTong, null, k);
+                tr.Dat(r, cTb, null, k);
+                r++;
+            };
+            tongHop("Tổng cộng", lkSl, F0, () => Cong(ncc.Select(lkSl).ToArray()), false);
+            tongHop("Giá mua trước thuế (đ/m3)", i => lkSl(i) > 0 ? tienNuoc(i) / lkSl(i) : null, "#,##0.0;(#,##0.0);\"-\"", null, true);
+            tongHop("LK tiền nước (đ)", tienNuoc, F0, null, false);
+            tongHop("Tiền thuế VAT (5%)", i => tienNuoc(i) * 0.05, F0, null, false);
+            tongHop("Tiền phí BVMT (10%)", i => coBvmt(i) ? tienNuoc(i) * 0.10 : null, F0, null, false);
+            tongHop("LK tổng tiền thanh toán (đ)", lkTien, F0, () => Cong(ncc.Select(lkTien).ToArray()), false);
+            tongHop("Thanh toán TB/tháng (đ)", i => soThang(i) > 0 ? lkTien(i) / soThang(i) : null, F0,
+                () => thang > 0 ? Cong(ncc.Select(lkTien).ToArray()) / thang : null, false);
+            tongHop("Đơn giá gồm thuế, phí (đ/m3)", i => lkSl(i) > 0 ? lkTien(i) / lkSl(i) : null, F0, null, false);
+
+            // bảng tiền nước kỳ báo cáo so cùng kỳ
+            r += 1;
+            tr.GopO(r, 1, r, 2, "Nội dung", TieuDeBang);
+            for (int j = 0; j < n; j++) tr.Dat(r, 3 + j, tenNgan[ncc[j]], TieuDeBang);
+            tr.GopO(r, cTong, r, cTb, "Tổng cộng", TieuDeBang);
+            tr.CaoDong[r] = 30;
+            r++;
+            Func<int, int, double?> tien = (i, so2) => { double? v = V(msTien(i), 0, so2); return v.HasValue ? v * 1000 : null; };
+            Action<string, Func<int, double?>, string> dong2 = (ten, f, dd) =>
+            {
+                tr.GopO(r, 1, r, 2, ten, Goc.Voi(x => x.Dam = true));
+                for (int j = 0; j < n; j++) Ghi(tr, r, 3 + j, f(ncc[j]), Goc, dd);
+                r++;
+            };
+            Func<int, double?> nay = i => tien(i, s), ck = i => tien(i, s - 12);
+            Func<Func<int, double?>, double?> tongF = f => Cong(ncc.Select(f).ToArray());
+            int rDau = r;
+            dong2("Tiền nước kỳ BC " + KyTen + " (đ)", nay, F0);
+            dong2("Cùng kỳ " + thang + "/" + (nam - 1) + " (đ)", ck, F0);
+            dong2("So với cùng kỳ (đ)", i => Tru(nay(i), ck(i)), F0);
+            dong2("So với cùng kỳ (%)", i => Tang(nay(i), ck(i)), F2);
+            double?[] tongBang2 = { tongF(nay), tongF(ck), Tru(tongF(nay), tongF(ck)), Tang(tongF(nay), tongF(ck)) };
+            for (int k = 0; k < 4; k++)
+            {
+                tr.GopO(rDau + k, cTong, rDau + k, cTb, null, Goc);
+                Ghi(tr, rDau + k, cTong, tongBang2[k], Goc.Voi(x => x.Dam = true), k == 3 ? F2 : F0);
+            }
+            r += 1;
+            tr.Dat(r++, 1, "Ghi chú:", DongPhu);
+            tr.Dat(r++, 1, "Giá mua trước thuế suy ra từ thành tiền gồm VAT 5% của Phụ lục 9; đơn giá mua nước của Cty AquaOne đã gồm VAT 5% và phí BVMT 10%.", DongPhu);
+            tr.Dat(r++, 1, "Kỳ HĐ: kỳ hoá đơn (tháng sau tháng sản lượng). SL TB m3/ngày = tổng mua sỉ chia số ngày của tháng trước tháng sản lượng.", DongPhu);
+            tr.Dat(r++, 1, "Thanh toán TB/tháng = LK tổng tiền thanh toán chia số tháng có mua.", DongPhu);
             return pl;
         }
 
