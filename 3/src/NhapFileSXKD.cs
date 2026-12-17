@@ -36,7 +36,7 @@ namespace BaoCaoSXKD
             }
         }
 
-        enum Loai { Thang, CungKy, KeHoach, PhatRaCungKy }
+        enum Loai { Thang, CungKy, KeHoach, PhatRaCungKy, LuyKe }
 
         class Cot
         {
@@ -66,8 +66,10 @@ namespace BaoCaoSXKD
             new Cot("5", "E", "KD7", Loai.Thang), new Cot("5", "H", "KD8", Loai.Thang), new Cot("5", "F", "KD9", Loai.Thang), new Cot("5", "G", "KD10", Loai.Thang),
             new Cot("5", "K", "KD13", Loai.Thang), new Cot("5", "L", "KD14", Loai.Thang), new Cot("5", "M", "KD15", Loai.Thang),
             new Cot("5", "P", "KD6", Loai.KeHoach),
-            new Cot("6", "C", "TH1", Loai.Thang), new Cot("6", "E", "TH2", Loai.Thang), new Cot("6", "G+I", "TH3", Loai.Thang),
-            new Cot("6", "K", "TH4", Loai.Thang), new Cot("6", "L", "TH5", Loai.Thang),
+            // Bảng 6 của trang tháng là số từ đầu năm (tồn từ kỳ 12 năm trước, phát hành, thu được tới kỳ báo cáo):
+            // ghi vào lũy kế; số riêng của tháng lấy ở trang "Thu HĐ" (mục 6.1).
+            new Cot("6", "C", "TH1", Loai.LuyKe), new Cot("6", "E", "TH2", Loai.LuyKe), new Cot("6", "G+I", "TH3", Loai.LuyKe),
+            new Cot("6", "K", "TH4", Loai.LuyKe), new Cot("6", "L", "TH5", Loai.LuyKe),
             new Cot("7", "K", "KD16", Loai.Thang), new Cot("7", "O", "KD16", Loai.CungKy),
             new Cot("7", "C", "KD17", Loai.Thang), new Cot("7", "E", "KD18", Loai.Thang), new Cot("7", "G", "KD19", Loai.Thang), new Cot("7", "I", "KD20", Loai.Thang),
             new Cot("9a", "C", "SX8", Loai.Thang), new Cot("9a", "D", "SX9", Loai.Thang), new Cot("9a", "P", "SX8", Loai.CungKy), new Cot("9a", "Q", "SX9", Loai.CungKy),
@@ -155,6 +157,16 @@ namespace BaoCaoSXKD
                                 if (ghi) d.Dat(ct.Id, x.Key, soCk, Math.Round(ctCk.Value / (1 - v.Value / 100)));
                                 kq.SoOCungKy++;
                             }
+                            else if (cot.Loai == Loai.LuyKe)
+                            {
+                                if (ghi)
+                                {
+                                    d.DatLuyKeNhap(ct.Id, x.Key, so, v);
+                                    // tháng 1: lũy kế cũng là số tháng; các tháng sau bỏ số tháng cũ (trước đây ghi nhầm số lũy kế vào tháng)
+                                    d.Dat(ct.Id, x.Key, so, thang == 1 ? v : null);
+                                }
+                                kq.SoO++;
+                            }
                             else
                             {
                                 if (ghi) d.Dat(ct.Id, x.Key, cot.Loai == Loai.CungKy ? soCk : so, v);
@@ -175,6 +187,12 @@ namespace BaoCaoSXKD
                     ChiTieu ct = ma("KD2");
                     if (v.HasValue && ct != null) { if (ghi) d.DatKeHoach(ct.Id, 0, nam, v); kq.SoKeHoach++; }
                 }
+            }
+
+            foreach (TT.TrangXls t in trang)
+            {
+                NhapThuHoaDonThang(t, d, nam, ghi, kq, ma);
+                NhapLuyKeCskh(t, d, nam, ghi, kq, ma);
             }
 
             foreach (TT.TrangXls t in trang)
@@ -327,6 +345,106 @@ namespace BaoCaoSXKD
             }
         }
 
+        /// <summary>Tháng ghi trong tiêu đề dạng "… tháng 11/2026" (0 nếu không có hoặc khác năm).</summary>
+        static int ThangTrongTieuDe(string chu, int nam)
+        {
+            Match m = Regex.Match(chu, @"thang\s*(\d{1,2})\s*/\s*(\d{4})");
+            if (!m.Success || int.Parse(m.Groups[2].Value) != nam) return 0;
+            int th = int.Parse(m.Groups[1].Value);
+            return th >= 1 && th <= 12 ? th : 0;
+        }
+
+        /// <summary>Trang "Thu HĐ", mục 6.1 "Tình hình thu hoá đơn tháng m/yyyy": số riêng của tháng m
+        /// (C tồn từ kỳ trước, E phát hành kỳ này, G+I thu được, L tồn cuối kỳ, N tiền tồn cuối kỳ) cho đội, khu vực, toàn công ty.</summary>
+        static void NhapThuHoaDonThang(TT.TrangXls t, DuLieu d, int nam, bool ghi, KetQua kq, Func<string, ChiTieu> ma)
+        {
+            int dau = -1, thang = 0;
+            for (int r = 1; r <= Math.Min(t.SoDong, 30) && dau < 0; r++)
+            {
+                string a = Chu(t, r, 1);
+                if (a.Contains("tinh hinh thu hoa don thang")) { dau = r; thang = ThangTrongTieuDe(a, nam); }
+            }
+            if (dau < 0 || thang == 0) return;
+            int cuoi = dau;
+            while (cuoi < t.SoDong && !Chu(t, cuoi, 1).StartsWith("cong")) cuoi++;
+            int so = KyBaoCao.TinhSoThu(nam, thang);
+            if (ghi) d.TaoKy(nam, thang);
+            string[] maCt = { "TH1", "TH2", "TH3", "TH4", "TH5" };
+            int[][] cot = { new[] { SoCot("C") }, new[] { SoCot("E") }, new[] { SoCot("G"), SoCot("I") }, new[] { SoCot("L") }, new[] { SoCot("N") } };
+            Action<int, Func<int[], double?>> ghiDv = (dv, lay) =>
+            {
+                for (int i = 0; i < maCt.Length; i++)
+                {
+                    ChiTieu ct = ma(maCt[i]);
+                    double? v = lay(cot[i]);
+                    if (ct == null || !v.HasValue) continue;
+                    if (ghi) d.Dat(ct.Id, dv, so, v);
+                    kq.SoO++;
+                }
+            };
+            foreach (DonVi dv in d.DonVi)
+            {
+                int r = TimDong(t, dau, cuoi, "doi cn so " + dv.SoDoiThatThoat);
+                if (r < 0) continue;
+                int rDoi = r;
+                ghiDv(dv.Id, c => Cong(t, rDoi, c));
+                // khu vực: các dòng ngay dưới dòng đội tới dòng đội kế tiếp
+                var dong = new List<int>();
+                for (int k = r + 1; k < cuoi && !Chu(t, k, 2).StartsWith("doi cn so"); k++) if (Chu(t, k, 2).Length > 0) dong.Add(k);
+                List<DonVi> kv = d.KhuVucCua(dv.Id);
+                if (kv.Count == 1) { ghiDv(kv[0].Id, c => Cong(t, rDoi, c)); continue; }
+                var phan = new Dictionary<int, List<int>>();
+                var conLai = new List<int>(dong);
+                foreach (DonVi k in kv)
+                {
+                    string[] ten = Regex.Split(TT.NhapExcel.BoDau(k.Ten), @"\s*[-+]\s*").Select(x => Regex.Replace(x, @"\s+", " ").Trim()).Where(x => x.Length > 0).ToArray();
+                    phan[k.Id] = conLai.Where(rr => ten.Any(x => Chu(t, rr, 2).Contains(x) || x.Contains(Chu(t, rr, 2)))).ToList();
+                    conLai.RemoveAll(rr => phan[k.Id].Contains(rr));
+                }
+                foreach (DonVi k in kv) if (phan[k.Id].Count == 0 && conLai.Count > 0) { phan[k.Id].Add(conLai[0]); conLai.RemoveAt(0); }
+                foreach (DonVi k in kv)
+                {
+                    List<int> rs = phan[k.Id];
+                    if (rs.Count > 0) ghiDv(k.Id, c => Cong(rs.Select(rr => Cong(t, rr, c)).ToArray()));
+                }
+            }
+        }
+
+        /// <summary>Trang chăm sóc khách hàng, mục "b. Lũy kế công tác chăm sóc khách hàng": lũy kế từ đầu năm của đội và toàn công ty
+        /// (kiểm tra, bấm chì, thay TLK hư / nâng dời / bồi hoàn / định kỳ, sửa chữa, cúp, mở nước) cho tháng ghi ở mục a.</summary>
+        static void NhapLuyKeCskh(TT.TrangXls t, DuLieu d, int nam, bool ghi, KetQua kq, Func<string, ChiTieu> ma)
+        {
+            int thang = 0, dau = -1;
+            for (int r = 1; r <= t.SoDong && dau < 0; r++)
+            {
+                string a = Chu(t, r, 1);
+                if (thang == 0 && a.Contains("cham soc khach hang thang")) thang = ThangTrongTieuDe(a, nam);
+                if (a.Contains("luy ke cong tac cham soc khach hang")) dau = r;
+            }
+            if (dau < 0 || thang == 0) return;
+            int cuoi = dau;
+            while (cuoi < t.SoDong && !Chu(t, cuoi, 1).StartsWith("tong cong")) cuoi++;
+            int so = KyBaoCao.TinhSoThu(nam, thang);
+            string[][] cot = { new[] { "C", "KD11" }, new[] { "D", "KD12" }, new[] { "E", "KD7" }, new[] { "F", "KD9" }, new[] { "G", "KD10" },
+                               new[] { "H", "KD8" }, new[] { "K", "KD13" }, new[] { "L", "KD14" }, new[] { "M", "KD15" } };
+            Action<int, int> ghiDong = (dv, r) =>
+            {
+                foreach (string[] c in cot)
+                {
+                    ChiTieu ct = ma(c[1]);
+                    double? v = DocSo(t.Lay(r, SoCot(c[0])));
+                    if (ct == null || !v.HasValue) continue;
+                    if (ghi) d.DatLuyKeNhap(ct.Id, dv, so, v);
+                }
+            };
+            foreach (DonVi dv in d.DonVi)
+            {
+                int r = TimDong(t, dau, cuoi, "doi cn so " + dv.SoDoiThatThoat);
+                if (r > 0) ghiDong(dv.Id, r);
+            }
+            if (Chu(t, cuoi, 1).StartsWith("tong cong")) ghiDong(DonVi.ToanCongTy, cuoi);
+        }
+
         /// <summary>Các dòng khu vực ngay dưới dòng đội: tới dòng đội kế tiếp hoặc dòng tổng; bỏ dòng trống tên.</summary>
         static List<int> DongKhuVuc(TT.TrangXls t, int dongDoi, int den)
         {
@@ -388,6 +506,11 @@ namespace BaoCaoSXKD
                 if (s == ten || s.TrimEnd(':') == ten) return r;
             }
             return -1;
+        }
+
+        static double? Cong(params double?[] x)
+        {
+            return x.Any(v => v.HasValue) ? x.Sum(v => v ?? 0) : (double?)null;
         }
 
         static double? Cong(TT.TrangXls t, int r, int[] cot)

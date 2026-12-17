@@ -134,6 +134,14 @@ namespace BaoCaoSXKD
             switch (ct.CachLuyKe)
             {
                 case CachLuyKe.CuoiKy:
+                    if (KyBaoCao.ThangCua(tu) == 1)
+                    {
+                        // số từ đầu năm nhập sẵn (vd hoá đơn tồn, phát hành, thu được từ kỳ 1) ở tháng cuối kỳ
+                        double? lkNhap = d.LayLuyKeNhap(ct.Id, dv, den);
+                        if (lkNhap.HasValue) return lkNhap;
+                        // toàn công ty = cộng lũy kế các đơn vị (mỗi đơn vị có thể có số từ đầu năm nhập sẵn)
+                        if (dv == DonVi.ToanCongTy && ct.CachCong == CachCong.CongDonVi) return CongDonVi(ct, x => Gop(ct, x, tu, den));
+                    }
                     for (int s = den; s >= tu; s--)
                     {
                         double? x = Thang(ct, dv, s);

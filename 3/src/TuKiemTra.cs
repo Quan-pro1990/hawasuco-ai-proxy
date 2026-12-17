@@ -59,7 +59,10 @@ namespace BaoCaoSXKD
             Gan("KD6 thay TLK T11", bt.Thang(ma("KD6"), 0, t11), 1216, 0.5);
             Gan("KD16 tổng khách hàng T11", bt.Thang(ma("KD16"), 0, t11), 95652, 0.5);
             Gan("SX12 mức dùng điện T11 (W/m³)", bt.Thang(ma("SX12"), 0, t11), 252.8, 0.05);
-            Gan("TH6 tỷ lệ thu hoá đơn T11", bt.Thang(ma("TH6"), 0, t11), 99.2783, 1e-4);
+            Gan("TH6 tỷ lệ thu hoá đơn tháng 11 (trang Thu HĐ)", bt.Thang(ma("TH6"), 0, t11), 92.9408, 1e-4);
+            Gan("TH6 tỷ lệ thu hoá đơn lũy kế (bảng 6 trang tháng)", bt.LuyKe(ma("TH6"), 0, t11), 99.2783, 1e-4);
+            Gan("TH6 Đội 3 tháng 11", bt.Thang(ma("TH6"), kho.DuLieu.DonVi[2].Id, t11), 85.3758, 1e-4);
+            Gan("KD6 thay TLK lũy kế (mục b trang CSKH)", bt.LuyKe(ma("KD6"), 0, t11), 2755, 0.5);
             Gan("LD2 tổng nhân sự T11", bt.Thang(ma("LD2"), 0, t11), 160, 0.5);
             Gan("TC7 tổng doanh thu T11 (1.000đ)", bt.Thang(ma("TC7"), 0, t11), 13556859, 1);
             Gan("TC13 tổng chi phí T11", bt.Thang(ma("TC13"), 0, t11), 12896939, 1);

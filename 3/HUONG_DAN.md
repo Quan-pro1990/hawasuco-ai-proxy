@@ -20,6 +20,10 @@ Số liệu nằm riêng trong thư mục `DuLieu` cạnh file exe, nên cập n
    Các chỉ tiêu mới thêm để trống số liệu các tháng cũ; muốn có số thì nhập lại file báo cáo .xlsb các tháng đó
    (Cài đặt → Nhập số liệu từ Excel). Nhập lại chỉ ghi đè các ô có trong file, không xoá ô khác.
 
+Từ bản ngày 17/12/2026: tỷ lệ thu hoá đơn tháng lấy ở trang **Thu HĐ** (mục 6.1, số riêng của tháng); bảng 6 của các trang tháng là số
+từ đầu năm nên được ghi vào lũy kế. Lũy kế chăm sóc khách hàng (kiểm tra, bấm chì, thay TLK…) lấy ở mục **b. Lũy kế** của trang CSKH.
+Dữ liệu cũ cần **nhập lại file báo cáo .xlsb** một lần (Cài đặt → Nhập số liệu từ Excel) để cập nhật các số này.
+
 Nếu lỡ chép đè cả `DuLieu` bằng bản trong gói đầy đủ: lấy lại file trong `DuLieu\SaoLuu` (bản mỗi ngày) hoặc `sxkd.xml.bak`.
 
 ## Xem trước, in và xuất báo cáo
