@@ -18,6 +18,8 @@ namespace BaoCaoSXKD
         public readonly string ThuMuc;
         public DuLieu DuLieu;
         public string CanhBaoKhiMo;
+        /// <summary>Thông báo khi phiên bản mới đã bổ sung danh mục cho dữ liệu cũ (null = không có gì).</summary>
+        public string ThongBaoKhiMo;
 
         public string DuongDan { get { return Path.Combine(ThuMuc, TenFile); } }
         public string ThuMucSaoLuu { get { return Path.Combine(ThuMuc, "SaoLuu"); } }
@@ -70,6 +72,7 @@ namespace BaoCaoSXKD
             try
             {
                 DuLieu = DocFile(DuongDan);
+                CapNhatDanhMuc();
             }
             catch (Exception ex)
             {
@@ -80,6 +83,26 @@ namespace BaoCaoSXKD
                 DuLieu = DocFile(bak);
                 CanhBaoKhiMo = "File dữ liệu bị hỏng (" + ex.Message + "), đã mở bản lưu trước đó.\nBản hỏng được giữ tại:\n" + hong;
             }
+        }
+
+        /// <summary>Dữ liệu của phiên bản cũ: thêm chỉ tiêu / khu vực mới, sao lưu bản cũ trước khi ghi. Số liệu đã nhập giữ nguyên.</summary>
+        void CapNhatDanhMuc()
+        {
+            List<string> them = DanhMucMau.BoSung(DuLieu);
+            if (them.Count == 0) return;
+            string saoLuu = null;
+            try
+            {
+                Directory.CreateDirectory(ThuMucSaoLuu);
+                saoLuu = Path.Combine(ThuMucSaoLuu, "sxkd_truoc-cap-nhat_" + DateTime.Now.ToString("yyyy-MM-dd_HHmmss") + ".xml");
+                File.Copy(DuongDan, saoLuu, true);
+                Luu();
+            }
+            catch (Exception) { }
+            ThongBaoKhiMo = "Phiên bản mới đã bổ sung " + them.Count + " mục vào danh mục (số liệu đã nhập giữ nguyên):\n- "
+                + string.Join("\n- ", them.Take(12)) + (them.Count > 12 ? "\n- … và " + (them.Count - 12) + " mục khác" : "")
+                + (saoLuu != null ? "\n\nBản dữ liệu trước khi cập nhật: " + saoLuu : "")
+                + "\n\nMuốn có số khu vực, nhân sự phòng ban, mua sỉ… của các tháng cũ thì nạp lại file báo cáo SXKD (Cài đặt → Nhập số liệu từ file Excel).";
         }
 
         public void Luu()

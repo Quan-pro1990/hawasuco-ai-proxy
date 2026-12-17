@@ -400,6 +400,43 @@ namespace BaoCaoSXKD
             }
         }
 
+        /// <summary>
+        /// Cập nhật dữ liệu cũ lên danh mục mới của phiên bản này: thêm các chỉ tiêu, nhóm, khu vực trong đội còn thiếu
+        /// (theo mã), đặt đúng chỗ trong danh mục. Không sửa, không xoá chỉ tiêu và số liệu đã có. Trả về mô tả những gì đã thêm.
+        /// </summary>
+        public static List<string> BoSung(DuLieu d)
+        {
+            var them = new List<string>();
+            var mau = new DuLieu();
+            Tao(mau);
+            ChiTieu truoc = null;
+            foreach (ChiTieu m in mau.ChiTieu)
+            {
+                ChiTieu co = d.ChiTieu.FirstOrDefault(c => c.LaNhom == m.LaNhom && string.Equals(c.Ma, m.Ma, StringComparison.OrdinalIgnoreCase));
+                if (co == null && !m.LaNhom && d.ChiTieu.Any(c => !c.LaNhom && string.Equals(c.Ma, m.Ma, StringComparison.OrdinalIgnoreCase))) co = d.ChiTieu.First(c => string.Equals(c.Ma, m.Ma, StringComparison.OrdinalIgnoreCase));
+                if (co == null)
+                {
+                    var moi = (ChiTieu)typeof(object).GetMethod("MemberwiseClone", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(m, null);
+                    moi.Id = d.CapId();
+                    int i = truoc == null ? d.ChiTieu.Count : d.ChiTieu.IndexOf(truoc) + 1;
+                    d.ChiTieu.Insert(i, moi);
+                    them.Add(m.LaNhom ? "nhóm " + m.Ma + " " + m.Ten : m.Ma + " " + m.Ten);
+                    co = moi;
+                }
+                truoc = co;
+            }
+            if (d.KhuVuc.Count == 0)
+                foreach (DonVi kvMau in mau.KhuVuc)
+                {
+                    DonVi doiMau = mau.DonVi.First(x => x.Id == kvMau.ChaId);
+                    DonVi doi = d.DonVi.FirstOrDefault(x => doiMau.SoDoiThatThoat > 0 && x.SoDoiThatThoat == doiMau.SoDoiThatThoat);
+                    if (doi == null) continue;
+                    d.KhuVuc.Add(new DonVi { Id = d.CapId(), Ten = kvMau.Ten, TenNgan = kvMau.TenNgan, ChaId = doi.Id });
+                    them.Add("khu vực " + kvMau.Ten + " (" + doi.TenHien + ")");
+                }
+            return them;
+        }
+
         static void Nhom(DuLieu d, string ma, string ten)
         {
             d.ChiTieu.Add(new ChiTieu { Id = d.CapId(), Ma = ma, Ten = ten, LaNhom = true });

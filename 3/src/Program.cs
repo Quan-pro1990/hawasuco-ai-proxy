@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Windows.Forms;
@@ -116,15 +117,41 @@ namespace BaoCaoSXKD
             return 0;
         }
 
+        /// <summary>BaoCaoSXKD.exe --anh-xem-truoc &lt;thư mục DuLieu&gt; &lt;thư mục ra&gt; năm tháng:
+        /// lưu ảnh xem trước (như cửa sổ Xem trước) của báo cáo kế hoạch tháng, báo cáo tháng và bộ phụ lục, kèm file Excel kế hoạch tháng.</summary>
+        static int AnhXemTruoc(string[] a)
+        {
+            if (a.Length < 4) { Console.WriteLine("Cách dùng: BaoCaoSXKD.exe --anh-xem-truoc <thư mục DuLieu> <thư mục ra> <năm> <tháng>"); return 2; }
+            var kho = new KhoDuLieu(a[0]);
+            kho.Doc();
+            var p = new PhienLam(kho);
+            KyBaoCao k = kho.DuLieu.TimKy(KyBaoCao.TinhSoThu(int.Parse(a[2]), int.Parse(a[3])));
+            if (k == null) { Console.WriteLine("Không có kỳ này."); return 1; }
+            System.IO.Directory.CreateDirectory(a[1]);
+            var ds = new List<FileXemTruoc>();
+            ds.Add(new FileXemTruoc(XuatExcel.TenFileKeHoachThang(p, k, 0), XuatExcel.SoKeHoachThang(p, k, 0)));
+            if (kho.DuLieu.DonVi.Count > 0) ds.Add(new FileXemTruoc(XuatExcel.TenFileKeHoachThang(p, k, kho.DuLieu.DonVi[0].Id), XuatExcel.SoKeHoachThang(p, k, kho.DuLieu.DonVi[0].Id)));
+            ds.Add(new FileXemTruoc("BC SXKD thang", XuatExcel.SoBaoCaoThang(p, k)));
+            foreach (MauPhuLuc.PhuLuc pl in new MauPhuLuc(p.Bt, k.Nam, k.Thang).TaoCaBo()) ds.Add(new FileXemTruoc(pl.TenFile, pl.So));
+            ds[0].So.Luu(System.IO.Path.Combine(a[1], ds[0].Ten + ".xlsx"));
+            foreach (FileXemTruoc f in ds)
+            {
+                string ra = System.IO.Path.Combine(a[1], f.Ten + ".png");
+                XemTruocForm.LuuAnh(f.So.Trang[0], ra, 1.5f);
+                Console.WriteLine(ra);
+            }
+            return 0;
+        }
+
         [STAThread]
         static void Main(string[] args)
         {
-            if (args.Length > 0 && (args[0] == "--tu-kiem-tra" || args[0] == "--nhap-sxkd" || args[0] == "--xuat-phu-luc" || args[0] == "--anh-dashboard"))
+            if (args.Length > 0 && (args[0] == "--tu-kiem-tra" || args[0] == "--nhap-sxkd" || args[0] == "--xuat-phu-luc" || args[0] == "--anh-dashboard" || args[0] == "--anh-xem-truoc"))
             {
                 Thread.CurrentThread.CurrentCulture = So.VN;
                 try { Console.OutputEncoding = new System.Text.UTF8Encoding(false); } catch { }
                 string[] con = args.Skip(1).ToArray();
-                Environment.ExitCode = args[0] == "--tu-kiem-tra" ? TuKiemTra.Chay(con) : args[0] == "--nhap-sxkd" ? NhapDongLenh(con) : args[0] == "--xuat-phu-luc" ? XuatPhuLucDongLenh(con) : AnhDashboard(con);
+                Environment.ExitCode = args[0] == "--tu-kiem-tra" ? TuKiemTra.Chay(con) : args[0] == "--nhap-sxkd" ? NhapDongLenh(con) : args[0] == "--xuat-phu-luc" ? XuatPhuLucDongLenh(con) : args[0] == "--anh-xem-truoc" ? AnhXemTruoc(con) : AnhDashboard(con);
                 return;
             }
             bool moi;

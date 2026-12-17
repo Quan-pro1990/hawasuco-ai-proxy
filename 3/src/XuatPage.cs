@@ -10,7 +10,7 @@ namespace BaoCaoSXKD
     public class XuatPage : UserControl, ITrang
     {
         readonly PhienLam phien;
-        readonly ComboBox cboPhuLuc, cboThang, cboNamKy, cboKy, cboNam12, cboDv12, cboNamKh, cboNamSo;
+        readonly ComboBox cboPhuLuc, cboKhThang, cboKhDv, cboThang, cboNamKy, cboKy, cboNam12, cboDv12, cboNamKh, cboNamSo;
 
         public XuatPage(PhienLam phien)
         {
@@ -18,7 +18,7 @@ namespace BaoCaoSXKD
             BackColor = Ui.Background;
             Font = Ui.Base;
             Label sub;
-            var header = Ui.PageHeader("Xuất báo cáo", "Mỗi mẫu xuất ra file Excel (.xlsx), khổ A4 ngang, lặp dòng tiêu đề cột khi in. In trực tiếp từ Excel (Ctrl+P).", out sub);
+            var header = Ui.PageHeader("Xuất báo cáo", "Bấm \"Xem trước\" để mở báo cáo trên màn hình, xem trang in, in hoặc xuất Excel từ đó. File Excel khổ A4 ngang, lặp dòng tiêu đề cột khi in.", out sub);
             var list = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
 
             cboPhuLuc = Ui.MakeCombo(180);
@@ -27,16 +27,36 @@ namespace BaoCaoSXKD
                 new Control[] { cboPhuLuc }, () =>
                 {
                     var m = cboPhuLuc.SelectedItem as MucKy;
+                    if (m == null) return null;
+                    var ds = new List<FileXemTruoc>();
+                    foreach (MauPhuLuc.PhuLuc pl in new MauPhuLuc(phien.Bt, m.Ky.Nam, m.Ky.Thang).TaoCaBo()) ds.Add(new FileXemTruoc(pl.TenFile, pl.So));
+                    return ds;
+                }, (ds) =>
+                {
+                    var m = cboPhuLuc.SelectedItem as MucKy;
                     if (m != null) XuatExcel.XuatBoPhuLuc(FindForm(), phien, m.Ky);
                 }));
+
+            cboKhThang = Ui.MakeCombo(180);
+            cboKhDv = Ui.MakeCombo(200);
+            list.Controls.Add(The("Báo cáo thực hiện kế hoạch tháng",
+                "Cùng khổ với báo cáo tháng (Mã, Chỉ tiêu, ĐVT và 10 cột số): kế hoạch năm, kế hoạch tháng, thực hiện tháng, % đạt kế hoạch tháng, kế hoạch và thực hiện lũy kế, % đạt, % hoàn thành kế hoạch năm, kế hoạch còn lại và mức cần đạt bình quân mỗi tháng còn lại. Kế hoạch tháng = kế hoạch năm / 12 (chỉ tiêu tỉ lệ, bình quân giữ nguyên kế hoạch năm). Toàn công ty hoặc từng đơn vị.",
+                new Control[] { cboKhThang, cboKhDv }, () =>
+                {
+                    var m = cboKhThang.SelectedItem as MucKy;
+                    var d = cboKhDv.SelectedItem as MucChon<int>;
+                    if (m == null || d == null) return null;
+                    return Mot(XuatExcel.TenFileKeHoachThang(phien, m.Ky, d.GiaTri), XuatExcel.SoKeHoachThang(phien, m.Ky, d.GiaTri));
+                }, null));
 
             cboThang = Ui.MakeCombo(180);
             list.Controls.Add(The("Báo cáo tháng", "Toàn công ty: tháng này, tháng trước, cùng kỳ, lũy kế, kế hoạch năm, % hoàn thành; kèm 2 trang theo đơn vị (tháng và lũy kế), người ký, giải trình.",
                 new Control[] { cboThang }, () =>
                 {
                     var m = cboThang.SelectedItem as MucKy;
-                    if (m != null) XuatExcel.XuatBaoCaoThang(FindForm(), phien, m.Ky);
-                }));
+                    if (m == null) return null;
+                    return Mot("BC SXKD thang " + m.Ky.Thang + "-" + m.Ky.Nam, XuatExcel.SoBaoCaoThang(phien, m.Ky));
+                }, null));
 
             cboNamKy = Ui.MakeCombo(100);
             cboKy = Ui.MakeCombo(190);
@@ -45,8 +65,9 @@ namespace BaoCaoSXKD
                 new Control[] { cboNamKy, cboKy }, () =>
                 {
                     var m = cboKy.SelectedItem as MucChon<KyGop>;
-                    if (m != null) XuatExcel.XuatKy(FindForm(), phien, m.GiaTri);
-                }));
+                    if (m == null) return null;
+                    return Mot("Tong hop SXKD " + m.GiaTri.Ten, XuatExcel.SoKy(phien, m.GiaTri));
+                }, null));
 
             cboNam12 = Ui.MakeCombo(100);
             cboDv12 = Ui.MakeCombo(200);
@@ -55,30 +76,40 @@ namespace BaoCaoSXKD
                 {
                     var n = cboNam12.SelectedItem as MucChon<int>;
                     var d = cboDv12.SelectedItem as MucChon<int>;
-                    if (n != null && d != null) XuatExcel.XuatBang(FindForm(), phien, Bang.TheoThang(phien, n.GiaTri, d.GiaTri), "SXKD 12 thang " + n.GiaTri + " " + d.Ten);
-                }));
+                    if (n == null || d == null) return null;
+                    return Mot("SXKD 12 thang " + n.GiaTri + " " + d.Ten, XuatExcel.SoBang(phien, Bang.TheoThang(phien, n.GiaTri, d.GiaTri)));
+                }, null));
 
             cboNamKh = Ui.MakeCombo(100);
             list.Controls.Add(The("Kế hoạch năm", "Kế hoạch giao từng đơn vị và toàn công ty, thực hiện lũy kế và % hoàn thành.",
                 new Control[] { cboNamKh }, () =>
                 {
                     var n = cboNamKh.SelectedItem as MucChon<int>;
-                    if (n != null) XuatExcel.XuatKeHoach(FindForm(), phien, n.GiaTri);
-                }));
+                    if (n == null) return null;
+                    return Mot("Ke hoach SXKD nam " + n.GiaTri, XuatExcel.SoKeHoach(phien, n.GiaTri));
+                }, null));
 
             cboNamSo = Ui.MakeCombo(100);
             list.Controls.Add(The("Sổ cả năm", "Một file đủ các trang: kế hoạch, 12 tháng toàn công ty và từng đơn vị, báo cáo từng tháng, từng quý, lũy kế.",
                 new Control[] { cboNamSo }, () =>
                 {
                     var n = cboNamSo.SelectedItem as MucChon<int>;
-                    if (n != null) XuatExcel.XuatSoCaNam(FindForm(), phien, n.GiaTri);
-                }));
+                    if (n == null) return null;
+                    return Mot("So SXKD ca nam " + n.GiaTri, XuatExcel.SoCaNam(phien, n.GiaTri));
+                }, null));
 
             Controls.Add(list);
             Controls.Add(header);
         }
 
-        static Control The(string ten, string moTa, Control[] chon, Action xuat)
+        static List<FileXemTruoc> Mot(string ten, ThatThoatNuoc.XSo so)
+        {
+            return new List<FileXemTruoc> { new FileXemTruoc(ten, so) };
+        }
+
+        /// <summary>Thẻ một mẫu báo cáo: [tao] dựng file(s) báo cáo; "Xem trước" mở cửa sổ xem (in, xuất từ đó);
+        /// "Xuất Excel…" lưu thẳng. [xuat] null = lưu file duy nhất bằng hộp thoại Lưu.</summary>
+        Control The(string ten, string moTa, Control[] chon, Func<List<FileXemTruoc>> tao, Action<List<FileXemTruoc>> xuat)
         {
             var card = Ui.MakeCard();
             card.Width = Ui.S(820);
@@ -92,18 +123,52 @@ namespace BaoCaoSXKD
             t.Controls.Add(m);
             var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
             foreach (Control c in chon) { c.Margin = Ui.Pad(0, 4, 8, 0); row.Controls.Add(c); }
+            Action<List<FileXemTruoc>> luu = xuat ?? (ds =>
+            {
+                if (ds != null && ds.Count > 0) XuatExcel.LuuSo(FindForm(), phien, ds[0].So, ds[0].Ten);
+            });
+            var bXem = Ui.MakeButton("👁  Xem trước", false);
+            bXem.Click += (s, e) =>
+            {
+                List<FileXemTruoc> ds = Dung(tao);
+                if (ds == null) return;
+                XemTruocForm.Hien(FindForm(), ten, ds, () => luu(ds));
+            };
             var b = Ui.MakeButton("Xuất Excel…", true);
-            b.Click += (s, e) => xuat();
+            b.Click += (s, e) =>
+            {
+                if (xuat != null) { xuat(null); return; }
+                List<FileXemTruoc> ds = Dung(tao);
+                if (ds != null) luu(ds);
+            };
+            row.Controls.Add(bXem);
             row.Controls.Add(b);
             t.Controls.Add(row);
             card.Controls.Add(t);
             return card;
         }
 
+        List<FileXemTruoc> Dung(Func<List<FileXemTruoc>> tao)
+        {
+            Cursor = Cursors.WaitCursor;
+            try
+            {
+                List<FileXemTruoc> ds = tao();
+                if (ds == null || ds.Count == 0) { Ui.Info(FindForm(), "Chưa chọn kỳ / năm / đơn vị, hoặc chưa có số liệu."); return null; }
+                return ds;
+            }
+            catch (Exception ex)
+            {
+                Ui.Error(FindForm(), "Không dựng được báo cáo:\n" + ex.Message);
+                return null;
+            }
+            finally { Cursor = Cursors.Default; }
+        }
+
         public void KhiHien()
         {
             phien.CapNhatLienKet();
-            foreach (ComboBox c in new[] { cboPhuLuc, cboThang })
+            foreach (ComboBox c in new[] { cboPhuLuc, cboKhThang, cboThang })
             {
                 c.Items.Clear();
                 foreach (KyBaoCao k in phien.Dl.Ky.AsEnumerable().Reverse()) c.Items.Add(new MucKy(k));
@@ -122,6 +187,9 @@ namespace BaoCaoSXKD
             cboDv12.Items.Add(new MucChon<int>(0, "Toàn công ty"));
             foreach (DonVi d in phien.Dl.DonVi) cboDv12.Items.Add(new MucChon<int>(d.Id, d.Ten));
             cboDv12.SelectedIndex = 0;
+            cboKhDv.Items.Clear();
+            foreach (object o in cboDv12.Items) cboKhDv.Items.Add(o);
+            cboKhDv.SelectedIndex = 0;
             NapKy();
         }
 

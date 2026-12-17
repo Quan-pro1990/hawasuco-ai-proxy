@@ -94,6 +94,40 @@ namespace BaoCaoSXKD
                     db.LuuAnh(anh, t);
                     Dung("vẽ được trang " + (t + 1) + (db.LoiCuoi != null ? ": " + db.LoiCuoi : ""), db.LoiCuoi == null && File.Exists(anh) && new FileInfo(anh).Length > 20000);
                 }
+
+            Console.WriteLine("Báo cáo thực hiện kế hoạch tháng 11/2026 và cửa sổ xem trước:");
+            TT.XSo kh = XuatExcel.SoKeHoachThang(p, kho.DuLieu.TimKy(t11), 0);
+            TT.XTrang tk = kh.Trang[0];
+            int dKd1 = tk.Dong.Keys.FirstOrDefault(r => tk.Dong[r].ContainsKey(1) && "KD1".Equals(tk.Dong[r][1].GiaTri));
+            Dung("có dòng KD1", dKd1 > 0);
+            if (dKd1 > 0)
+            {
+                Func<int, double> o = c => tk.Dong[dKd1].ContainsKey(c) && tk.Dong[dKd1][c].GiaTri is double ? (double)tk.Dong[dKd1][c].GiaTri : double.NaN;
+                Gan("KD1 kế hoạch tháng = KH năm / 12", o(5), 15838300 / 12.0, 1);
+                Gan("KD1 thực hiện tháng", o(6), 1426563, 0.5);
+                Gan("KD1 % hoàn thành KH năm", o(11), 15563079 / 15838300.0 * 100, 0.01);
+            }
+            var veDs = new List<TT.XSo> { kh, XuatExcel.SoBaoCaoThang(p, kho.DuLieu.TimKy(t11)) };
+            veDs.AddRange(new MauPhuLuc(bt, 2026, 11).TaoCaBo().Select(x => x.So));
+            int veDuoc = 0;
+            foreach (TT.XSo so in veDs)
+                foreach (TT.XTrang tr in so.Trang)
+                {
+                    string anh = Path.Combine(dir, "xemtruoc-" + veDuoc + ".png");
+                    try { XemTruocForm.LuuAnh(tr, anh, 1f); if (new FileInfo(anh).Length > 5000) veDuoc++; }
+                    catch (Exception ex) { Console.WriteLine("    " + tr.Ten + ": " + ex.Message); }
+                }
+            Dung("xem trước vẽ được mọi trang (" + veDuoc + ")", veDuoc == veDs.Sum(x => x.Trang.Count));
+
+            Console.WriteLine("Cập nhật danh mục khi mở dữ liệu cũ:");
+            ChiTieu ms5 = kho.DuLieu.TimChiTieu("MS5");
+            int viTri = kho.DuLieu.ChiTieu.IndexOf(ms5);
+            int truoc = kho.DuLieu.ChiTieu.Count;
+            kho.DuLieu.ChiTieu.Remove(ms5);
+            List<string> them = DanhMucMau.BoSung(kho.DuLieu);
+            Dung("bổ sung lại đúng 1 chỉ tiêu thiếu", them.Count == 1 && kho.DuLieu.ChiTieu.Count == truoc);
+            Dung("chỉ tiêu bổ sung nằm đúng vị trí", kho.DuLieu.TimChiTieu("MS5") != null && kho.DuLieu.ChiTieu.IndexOf(kho.DuLieu.TimChiTieu("MS5")) == viTri);
+            Dung("dữ liệu đủ danh mục thì không đổi gì", DanhMucMau.BoSung(kho.DuLieu).Count == 0);
             try { Directory.Delete(dir, true); } catch (Exception) { }
         }
 

@@ -215,6 +215,8 @@ namespace BaoCaoSXKD
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
+            if (phien.Kho.ThongBaoKhiMo != null)
+                MessageBox.Show(this, phien.Kho.ThongBaoKhiMo, UngDung.Ten + " - cập nhật", MessageBoxButtons.OK, MessageBoxIcon.Information);
             if (phien.Kho.CanhBaoKhiMo != null)
                 MessageBox.Show(this, phien.Kho.CanhBaoKhiMo, UngDung.Ten, MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }

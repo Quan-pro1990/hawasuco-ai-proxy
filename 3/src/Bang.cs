@@ -78,6 +78,41 @@ namespace BaoCaoSXKD
                 });
         }
 
+        /// <summary>
+        /// Báo cáo thực hiện kế hoạch tháng (toàn công ty hoặc 1 đơn vị): kế hoạch năm, kế hoạch tháng (bình quân = năm / 12),
+        /// thực hiện, % đạt; kế hoạch và thực hiện lũy kế; % hoàn thành năm; phần còn lại và mức cần đạt mỗi tháng còn lại.
+        /// Chỉ tiêu tỷ lệ, số cuối kỳ: kế hoạch tháng = kế hoạch năm, so bằng chênh lệch.
+        /// </summary>
+        public static Bang KeHoachThang(PhienLam p, KyBaoCao k, int dv)
+        {
+            int so = k.SoThu, m = k.Thang;
+            var cot = new List<CotBang>
+            {
+                new CotBang("Kế hoạch năm " + k.Nam),
+                new CotBang("Kế hoạch tháng " + m + "/" + k.Nam),
+                new CotBang("Thực hiện tháng " + m + "/" + k.Nam) { Dam = true },
+                new CotBang("% đạt KH tháng (hoặc ±)") { SoSanh = true, SoSanhA = 2, SoSanhB = 1 },
+                new CotBang("Kế hoạch lũy kế 1-" + m),
+                new CotBang("Thực hiện lũy kế 1-" + m) { Dam = true },
+                new CotBang("% đạt KH lũy kế (hoặc ±)") { SoSanh = true, SoSanhA = 5, SoSanhB = 4 },
+                new CotBang("% hoàn thành KH năm") { SoSanh = true, SoSanhA = 5, SoSanhB = 0 },
+                new CotBang(m == 11 ? "Kế hoạch còn lại tháng 12" : m < 12 ? "Kế hoạch còn lại T" + (m + 1) + "-12" : "Kế hoạch còn lại"),
+                new CotBang(m < 12 ? "Cần đạt bình quân / tháng còn lại" : "Cần đạt / tháng") { Dam = true },
+            };
+            BoTinh bt = p.Bt;
+            return Khung(p, "BÁO CÁO THỰC HIỆN KẾ HOẠCH SẢN XUẤT KINH DOANH THÁNG " + m + " NĂM " + k.Nam,
+                dv == DonVi.ToanCongTy ? "Kế hoạch tháng = kế hoạch năm / 12 (chỉ tiêu tỷ lệ, số cuối kỳ: theo kế hoạch năm)" : "Đơn vị: " + p.Dl.TenDonVi(dv), cot, ct =>
+                {
+                    double? kh = bt.KeHoach(ct, dv, k.Nam), nay = bt.Thang(ct, dv, so), lk = bt.LuyKe(ct, dv, so);
+                    bool cong = !ct.SoChenhLech && ct.CachLuyKe != CachLuyKe.CuoiKy && ct.CachLuyKe != CachLuyKe.BinhQuan;
+                    double? khThang = kh.HasValue ? (cong ? kh / 12 : kh) : null;
+                    double? khLk = kh.HasValue ? (cong ? kh * m / 12 : kh) : null;
+                    double? conLai = cong && kh.HasValue && lk.HasValue ? kh - lk : null;
+                    double? canDat = conLai.HasValue && m < 12 ? Math.Max(0, conLai.Value) / (12 - m) : (double?)null;
+                    return new[] { kh, khThang, nay, BoTinh.SoSanh(ct, nay, khThang), khLk, lk, BoTinh.SoSanh(ct, lk, khLk), BoTinh.SoSanh(ct, lk, kh), conLai, canDat };
+                });
+        }
+
         /// <summary>Chỉ tiêu × đơn vị của một kỳ gộp, kèm toàn công ty cùng kỳ năm trước và kế hoạch.</summary>
         public static Bang TheoDonVi(PhienLam p, KyGop k)
         {

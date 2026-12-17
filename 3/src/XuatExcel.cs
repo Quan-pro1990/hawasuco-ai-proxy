@@ -182,18 +182,52 @@ namespace BaoCaoSXKD
             }
         }
 
-        public static void XuatBang(IWin32Window owner, PhienLam p, Bang b, string tenFile)
+        /// <summary>Báo cáo thực hiện kế hoạch tháng (toàn công ty hoặc 1 đơn vị), kèm người ký.</summary>
+        public static XSo SoKeHoachThang(PhienLam p, KyBaoCao k, int dv)
+        {
+            var so = new XSo();
+            GhiTrang(so.Them("KH thang " + k.Thang + "-" + k.Nam), p, Bang.KeHoachThang(p, k, dv), k);
+            return so;
+        }
+
+        public static string TenFileKeHoachThang(PhienLam p, KyBaoCao k, int dv)
+        {
+            return "Bao cao ke hoach thang " + k.Thang + "-" + k.Nam + (dv == 0 ? "" : " " + p.Dl.TenDonVi(dv));
+        }
+
+        public static void XuatKeHoachThang(IWin32Window owner, PhienLam p, KyBaoCao k, int dv)
+        {
+            Luu(owner, p, SoKeHoachThang(p, k, dv), TenFileKeHoachThang(p, k, dv));
+        }
+
+        /// <summary>Lưu một sổ đã dựng (dùng từ cửa sổ xem trước).</summary>
+        public static void LuuSo(IWin32Window owner, PhienLam p, XSo so, string tenFile)
+        {
+            Luu(owner, p, so, tenFile);
+        }
+
+        public static XSo SoBang(PhienLam p, Bang b)
         {
             var so = new XSo();
             GhiTrang(so.Them("Tổng hợp"), p, b, null);
-            Luu(owner, p, so, tenFile);
+            return so;
+        }
+
+        public static void XuatBang(IWin32Window owner, PhienLam p, Bang b, string tenFile)
+        {
+            Luu(owner, p, SoBang(p, b), tenFile);
+        }
+
+        public static XSo SoKeHoach(PhienLam p, int nam)
+        {
+            var so = new XSo();
+            GhiTrang(so.Them("Kế hoạch " + nam), p, Bang.KeHoach(p, nam), null);
+            return so;
         }
 
         public static void XuatKeHoach(IWin32Window owner, PhienLam p, int nam)
         {
-            var so = new XSo();
-            GhiTrang(so.Them("Kế hoạch " + nam), p, Bang.KeHoach(p, nam), null);
-            Luu(owner, p, so, "Ke hoach SXKD nam " + nam);
+            Luu(owner, p, SoKeHoach(p, nam), "Ke hoach SXKD nam " + nam);
         }
 
         /// <summary>Sổ cả năm: kế hoạch, từng tháng, 12 tháng toàn công ty và từng đơn vị, từng quý, cả năm.</summary>
@@ -216,11 +250,16 @@ namespace BaoCaoSXKD
             Luu(owner, p, SoCaNam(p, nam), "So SXKD ca nam " + nam);
         }
 
-        public static void XuatKy(IWin32Window owner, PhienLam p, KyGop k)
+        public static XSo SoKy(PhienLam p, KyGop k)
         {
             var so = new XSo();
             GhiTrang(so.Them(k.Ten), p, Bang.TheoDonVi(p, k), null);
-            Luu(owner, p, so, "Tong hop SXKD " + k.Ten);
+            return so;
+        }
+
+        public static void XuatKy(IWin32Window owner, PhienLam p, KyGop k)
+        {
+            Luu(owner, p, SoKy(p, k), "Tong hop SXKD " + k.Ten);
         }
     }
 }

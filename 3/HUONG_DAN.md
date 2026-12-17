@@ -7,6 +7,47 @@ kế hoạch năm, vẽ biểu đồ và xuất báo cáo Excel. Cách tổ ch�
 
 Mở phần mềm: chạy `BaoCaoSXKD.exe` (không cần cài đặt; dùng .NET Framework 4.8 có sẵn trên Windows 10/11).
 
+## Cập nhật phiên bản mới mà không mất số liệu
+
+Số liệu nằm riêng trong thư mục `DuLieu` cạnh file exe, nên cập nhật chỉ là **thay file chương trình**:
+
+1. Đóng phần mềm Báo cáo SXKD.
+2. Giải nén gói `CapNhat-BaoCaoSXKD.zip` (chỉ có `BaoCaoSXKD.exe` và file hướng dẫn này).
+3. Chép `BaoCaoSXKD.exe` mới đè lên file cũ trong thư mục đang dùng (thư mục có sẵn `DuLieu`). **Không** chép hay xoá thư mục `DuLieu`.
+4. Mở phần mềm. Nếu bản mới có thêm chỉ tiêu trong danh mục mẫu mà dữ liệu cũ chưa có, phần mềm tự thêm vào
+   (đúng vị trí, không sửa hay xoá chỉ tiêu và số liệu đã nhập), sao lưu file cũ thành
+   `DuLieu\SaoLuu\sxkd_truoc-cap-nhat_<ngày giờ>.xml`, rồi báo danh sách đã thêm.
+   Các chỉ tiêu mới thêm để trống số liệu các tháng cũ; muốn có số thì nhập lại file báo cáo .xlsb các tháng đó
+   (Cài đặt → Nhập số liệu từ Excel). Nhập lại chỉ ghi đè các ô có trong file, không xoá ô khác.
+
+Nếu lỡ chép đè cả `DuLieu` bằng bản trong gói đầy đủ: lấy lại file trong `DuLieu\SaoLuu` (bản mỗi ngày) hoặc `sxkd.xml.bak`.
+
+## Xem trước, in và xuất báo cáo
+
+Trang **Xuất báo cáo**: mỗi mẫu có nút **👁 Xem trước** và **Xuất Excel…**.
+Xem trước mở báo cáo trên màn hình đúng như file Excel sẽ xuất (ô gộp, khung, màu, định dạng số):
+
+- **Báo cáo** (với bộ phụ lục: chọn 1 trong 15 file), **Trang** (với file nhiều trang, vd sổ cả năm), **Thu phóng** (Vừa khung, 50–150%).
+- **Xem trang in…**: xem từng tờ A4 ngang như khi in (vừa chiều rộng giấy, lặp dòng tiêu đề cột ở mỗi tờ).
+- **In…** (Ctrl+P): chọn máy in và in cả báo cáo (với bộ phụ lục: in cả 15 file).
+- **Xuất Excel…** / **Xuất cả bộ Excel…**: lưu file như nút ở trang Xuất báo cáo. Esc đóng cửa sổ.
+
+## Báo cáo thực hiện kế hoạch tháng
+
+Cùng khổ với báo cáo tháng (tiêu đề công ty / quốc hiệu, Mã, Chỉ tiêu, ĐVT và 10 cột số, người ký), cho toàn công ty hoặc từng đơn vị:
+
+| Cột | Nội dung |
+|---|---|
+| Kế hoạch năm | kế hoạch giao năm |
+| Kế hoạch tháng | kế hoạch năm / 12; chỉ tiêu tỉ lệ, bình quân, số cuối kỳ (vd tỷ lệ thất thoát, số khách hàng) giữ nguyên kế hoạch năm |
+| Thực hiện tháng | số tháng báo cáo |
+| % đạt KH tháng | thực hiện / kế hoạch tháng (chỉ tiêu so bằng chênh lệch thì ghi ±) |
+| Kế hoạch lũy kế | kế hoạch năm × số tháng / 12 |
+| Thực hiện lũy kế | từ tháng 1 tới tháng báo cáo |
+| % đạt KH lũy kế, % hoàn thành KH năm | so thực hiện lũy kế với kế hoạch lũy kế và kế hoạch năm |
+| Kế hoạch còn lại | kế hoạch năm − thực hiện lũy kế (số âm là đã vượt) |
+| Cần đạt bình quân / tháng còn lại | kế hoạch còn lại chia số tháng còn lại |
+
 ## Biên dịch
 
 Chạy `build.bat` trong thư mục `3`. File `BaoCaoSXKD.exe` được tạo ngay trong thư mục `3`.
@@ -161,7 +202,7 @@ Khi phần mềm Thất thoát nước lưu số mới, phần mềm SXKD tự �
   - Lũy kế: cộng các tháng, lấy số tháng cuối kỳ (vd số khách hàng), bình quân, hoặc tính lại theo công thức;
   - Chiều tốt (tăng là tốt / giảm là tốt), so sánh bằng chênh lệch (±) hay %, số chữ số lẻ.
   Đổi mã chỉ tiêu thì các công thức dùng mã đó tự đổi theo. Không xoá được chỉ tiêu đang dùng trong công thức.
-- **Xuất báo cáo**: bộ phụ lục tháng (mỗi phụ lục 1 file), báo cáo tháng, tổng hợp theo đơn vị, số liệu 12 tháng, kế hoạch năm, sổ cả năm (một file nhiều trang).
+- **Xuất báo cáo**: xem trước / in / xuất Excel: bộ phụ lục tháng (mỗi phụ lục 1 file), báo cáo thực hiện kế hoạch tháng, báo cáo tháng, tổng hợp theo đơn vị, số liệu 12 tháng, kế hoạch năm, sổ cả năm (một file nhiều trang).
 - **Cài đặt**: tên công ty, người ký mặc định, ngưỡng cảnh báo, file `thatthoat.xml`, sao lưu, nhập số liệu từ Excel.
 
 ## Dữ liệu và sao lưu
