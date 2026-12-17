@@ -220,29 +220,23 @@ namespace BaoCaoSXKD
             TT.XSo so;
             var pl = Moi("00 Ket qua SXKD", "Kết quả sản xuất kinh doanh tháng " + thang, out so);
             TT.XTrang tr = so.Them("KQ SXKD T" + thang);
-            const int cuoi = 15;
-            string tTruoc = thang == 1 ? "12/" + (nam - 1) : (thang - 1) + "/" + nam;
-            string tCk = thang + "/" + (nam - 1);
-            tr.GopO(1, 1, 1, cuoi, "KẾT QUẢ SẢN XUẤT KINH DOANH THÁNG " + thang + " NĂM " + nam, TenTrang.Voi(x => { x.Ngang = "center"; x.Co = 13; }));
+            tr.GopO(1, 1, 1, 11, "KẾT QUẢ SẢN XUẤT KINH DOANH THÁNG " + thang, TenTrang.Voi(x => { x.Ngang = "center"; x.Co = 13; }));
             int r = GhiTieuDe(tr, 3, 1, new List<string[]>
             {
-                T("STT"), T("Chỉ tiêu"), T("ĐVT"), T("Kế hoạch năm " + nam),
-                T("Tháng " + KyTen, "Tháng trước " + tTruoc), T("Tháng " + KyTen, "Thực hiện"), T("Tháng " + KyTen, "So tháng trước (±%)"),
-                T("Tháng " + KyTen, "Đạt KHTB tháng (%)"), T("Tháng " + KyTen, "Cùng kỳ " + tCk), T("Tháng " + KyTen, "So với cùng kỳ (±%)"),
-                T("Lũy kế từ đầu năm", "Thực hiện"), T("Lũy kế từ đầu năm", "Cùng kỳ năm " + (nam - 1)), T("Lũy kế từ đầu năm", "So với cùng kỳ (±%)"),
-                T("Lũy kế từ đầu năm", "Đạt KH năm (%)"),
+                T("STT"), T("Chỉ tiêu"), T("ĐVT"), T("Kế hoạch năm " + nam + " (ĐK Hawasuco)"),
+                T("Tháng " + KyTen, "Thực hiện"), T("Tháng " + KyTen, "Đạt KHTB tháng (%)"), T("Tháng " + KyTen, "So với cùng kỳ (+-)%"),
+                T("Lũy kế từ đầu năm", "Thực hiện"), T("Lũy kế từ đầu năm", "Đạt KH năm (%)"), T("Lũy kế từ đầu năm", "So với cùng kỳ (+-)%"),
                 T("Ghi chú")
             });
             tr.LapTu = 3; tr.LapDen = r - 1; tr.CoDinhDong = r - 1;
-            double[] rong = { 5, 30, 7.5, 13, 12, 12, 10, 10, 12, 10, 13, 13, 10, 10, 10 };
-            tr.CaoDong[r - 1] = 48;
+            double[] rong = { 6, 34, 9, 15, 14, 11, 11, 15, 11, 11, 14 };
             for (int i = 0; i < rong.Length; i++) tr.RongCot[i + 1] = rong[i];
 
             Action<string, string> nhom = (stt, ten) =>
             {
                 tr.Dat(r, 1, stt, Goc.Voi(x => { x.Dam = true; x.Ngang = "center"; }));
                 tr.Dat(r, 2, ten, Goc.Voi(x => { x.Dam = true; x.Ngang = "center"; }));
-                for (int c = 3; c <= cuoi; c++) tr.Dat(r, c, null, Goc);
+                for (int c = 3; c <= 11; c++) tr.Dat(r, c, null, Goc);
                 r++;
             };
             Action<string, string, string, bool> dong = (stt, ma, ten, dam) =>
@@ -250,55 +244,58 @@ namespace BaoCaoSXKD
                 ChiTieu c = Ct(ma);
                 if (c == null) return;
                 TT.XKieu k = dam ? Goc.Voi(x => x.Dam = true) : Goc;
-                double? kh = Kh(ma, 0), th = V(ma, 0), truoc = V(ma, 0, s - 1), ck = V(ma, 0, s - 12), lk = Lk(ma, 0), lkCk = Lk(ma, 0, s - 12);
-                double? dat, datNam, ss, ssNam, ssTruoc;
+                double? kh = Kh(ma, 0), th = V(ma, 0), ck = V(ma, 0, s - 12), lk = Lk(ma, 0), lkCk = Lk(ma, 0, s - 12);
+                double? dat, datNam, ss, ssNam;
                 if (c.SoChenhLech && c.Dvt == "%")
                 {
                     dat = DatTyLe(c, th, kh); datNam = DatTyLe(c, lk, kh);
-                    ss = Tru(th, ck); ssNam = Tru(lk, lkCk); ssTruoc = Tru(th, truoc);
+                    ss = Tru(th, ck); ssNam = Tru(lk, lkCk);
                 }
                 else
                 {
                     dat = kh > 0 ? DatThang(th, kh) : null; datNam = Ti(lk, kh);
-                    ss = Tang(th, ck); ssNam = Tang(lk, lkCk); ssTruoc = Tang(th, truoc);
+                    ss = Tang(th, ck); ssNam = Tang(lk, lkCk);
                 }
                 string ddSo = c.SoLe > 0 ? F2 : F0;
                 tr.Dat(r, 1, stt, k.Voi(x => x.Ngang = "center"));
                 tr.Dat(r, 2, ten ?? c.Ten, k.Voi(x => x.XuongDong = true));
-                tr.Dat(r, 3, c.Dvt.Replace("m³", "m3"), k.Voi(x => x.Ngang = "center"));
+                tr.Dat(r, 3, DvtMau(c.Dvt), k.Voi(x => x.Ngang = "center"));
                 Ghi(tr, r, 4, kh, k, ddSo);
-                Ghi(tr, r, 5, truoc, k, ddSo);
-                Ghi(tr, r, 6, th, k.Voi(x => x.Dam = true), ddSo);
-                Ghi(tr, r, 7, ssTruoc, k, F2);
-                Ghi(tr, r, 8, dat, k, F2);
-                Ghi(tr, r, 9, ck, k, ddSo);
-                Ghi(tr, r, 10, ss, k, F2);
-                Ghi(tr, r, 11, lk, k.Voi(x => x.Dam = true), ddSo);
-                Ghi(tr, r, 12, lkCk, k, ddSo);
-                Ghi(tr, r, 13, ssNam, k, F2);
-                Ghi(tr, r, 14, datNam, k, F2);
-                tr.Dat(r, cuoi, null, k);
+                Ghi(tr, r, 5, th, k, ddSo);
+                Ghi(tr, r, 6, dat, k, F2);
+                Ghi(tr, r, 7, ss, k, F2);
+                Ghi(tr, r, 8, lk, k, ddSo);
+                Ghi(tr, r, 9, datNam, k, F2);
+                Ghi(tr, r, 10, ssNam, k, F2);
+                tr.Dat(r, 11, null, k);
                 r++;
             };
 
             nhom("I", "Chỉ tiêu sản xuất");
-            dong("1", "SX1", "Sản lượng nước sản xuất", false);
-            dong("", "SX2", "Trong đó: Nước mua sỉ của các đơn vị liên doanh", false);
-            dong("2", "KD1", "Sản lượng nước tiêu thụ", false);
-            dong("3", "KD2", "Tỷ lệ thất thoát", false);
-            dong("4", "KD5", "Lắp đặt thủy lượng kế", false);
-            dong("5", "KD6", "Thay thủy lượng kế", false);
-            dong("6", "TH6", "Tỷ lệ thu hóa đơn nước", false);
+            dong("1", "KD1", "Sản lượng nước tiêu thụ", false);
+            dong("2", "KD2", "Tỷ lệ thất thoát", false);
+            dong("3", "KD5", "Lắp đặt thủy lượng kế", false);
+            dong("4", "KD6", "Thay thủy lượng kế", false);
+            dong("5", "TH6", "Tỷ lệ thu hóa đơn nước", false);
             nhom("II", "Doanh thu");
             for (int i = 1; i <= 6; i++) dong(i.ToString(), "TC" + i, null, false);
             dong("", "TC7", "Tổng doanh thu", true);
+            tr.Kieu(r - 1, 2, Goc.Voi(x => { x.Dam = true; x.Ngang = "center"; }));
             nhom("III", "Chi phí");
             for (int i = 8; i <= 12; i++) dong((i - 7).ToString(), "TC" + i, null, false);
             dong("", "TC13", "Tổng chi phí", true);
+            tr.Kieu(r - 1, 2, Goc.Voi(x => { x.Dam = true; x.Ngang = "center"; }));
             int rLn = r;
             dong("IV", "TC14", "Lợi nhuận trước thuế", true);
             if (r > rLn) tr.Kieu(rLn, 1, Goc.Voi(x => { x.Dam = true; x.Ngang = "center"; }));
             return pl;
+        }
+
+        static string DvtMau(string dvt)
+        {
+            if (dvt == "m³") return "m3";
+            if (dvt == "cái" || dvt == "hộ") return "Cái";
+            return dvt;
         }
 
         /// <summary>Phụ lục 1: công tác tổ chức, nhân sự.</summary>
