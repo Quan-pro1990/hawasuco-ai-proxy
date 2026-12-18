@@ -1,0 +1,295 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using TT = ThatThoatNuoc;
+
+namespace BaoCaoSXKD
+{
+    /// <summary>
+    /// Tự kiểm tra bộ tính không cần mở giao diện:  BaoCaoSXKD.exe --tu-kiem-tra [thatthoat.xml] [thư mục ghi file thử] [sxkd.xml đã nạp từ file báo cáo]
+    /// Dùng thư mục tạm, không đụng dữ liệu thật.
+    /// </summary>
+    static class TuKiemTra
+    {
+        static int loi;
+
+        static void Bang(string ten, double? a, double? b)
+        {
+            bool ok = a.HasValue == b.HasValue && (!a.HasValue || Math.Abs(a.Value - b.Value) < 1e-6 * Math.Max(1, Math.Abs(b.Value)));
+            Console.WriteLine((ok ? "  ok   " : "  SAI  ") + ten + ": " + (a.HasValue ? a.Value.ToString("R") : "null") + (ok ? "" : "  (mong đợi " + (b.HasValue ? b.Value.ToString("R") : "null") + ")"));
+            if (!ok) loi++;
+        }
+
+        static void Gan(string ten, double? a, double b, double saiSo)
+        {
+            bool ok = a.HasValue && Math.Abs(a.Value - b) <= saiSo;
+            Console.WriteLine((ok ? "  ok   " : "  SAI  ") + ten + ": " + (a.HasValue ? a.Value.ToString("R") : "null") + (ok ? "" : "  (mong đợi " + b.ToString("R") + ")"));
+            if (!ok) loi++;
+        }
+
+        /// <summary>Đối chiếu dữ liệu đã nạp từ file "SO LIEU BAO CAO SXKD T11" với số trong file (trang T11 và T11.2026).</summary>
+        static void KiemTraSoLieuNap(string fileSxkd, string fileTT)
+        {
+            Console.WriteLine("Số liệu đã nạp từ file báo cáo SXKD (" + fileSxkd + "):");
+            string dir = Path.Combine(Path.GetTempPath(), "sxkd-nap-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+            Directory.CreateDirectory(dir);
+            File.Copy(fileSxkd, Path.Combine(dir, KhoDuLieu.TenFile));
+            var kho = new KhoDuLieu(dir);
+            kho.Doc();
+            kho.DuLieu.CaiDat.FileThatThoat = fileTT;
+            var p = new PhienLam(kho);
+            p.LienKet.NapNeuCan();
+            BoTinh bt = p.Bt;
+            bt.XoaBoNho();
+            Func<string, ChiTieu> ma = m => kho.DuLieu.TimChiTieu(m);
+            int t11 = KyBaoCao.TinhSoThu(2026, 11);
+            int doi4 = kho.DuLieu.DonVi.First(x => x.SoDoiThatThoat == 4).Id;
+            Gan("KD1 chuẩn thu toàn công ty T11/2026", bt.Thang(ma("KD1"), 0, t11), 1426563, 0.5);
+            Gan("KD1 lũy kế 1-11", bt.LuyKe(ma("KD1"), 0, t11), 15563079, 0.5);
+            Gan("SX1 phát ra toàn công ty T11", bt.Thang(ma("SX1"), 0, t11), 1742875, 0.5);
+            Gan("KD2 tỷ lệ thất thoát T11", bt.Thang(ma("KD2"), 0, t11), 18.1489, 1e-4);
+            Gan("KD2 lũy kế 1-11", bt.LuyKe(ma("KD2"), 0, t11), 18.3235, 1e-4);
+            Gan("KD2 Đội 4 T11", bt.Thang(ma("KD2"), doi4, t11), 22.5511, 1e-4);
+            Gan("KD3 doanh thu tiền nước T11", bt.Thang(ma("KD3"), 0, t11), 13380017300, 0.5);
+            Gan("KD3 lũy kế 1-11", bt.LuyKe(ma("KD3"), 0, t11), 146384487200, 0.5);
+            Gan("KD3 cùng kỳ T11/2025 Đội 1", bt.Thang(ma("KD3"), kho.DuLieu.DonVi.First(x => x.SoDoiThatThoat == 1).Id, t11 - 12), 3688373000, 0.5);
+            Gan("KD5 lắp đặt lũy kế 1-11", bt.LuyKe(ma("KD5"), 0, t11), 12607, 0.5);
+            Gan("KD5 kế hoạch năm", bt.KeHoach(ma("KD5"), 0, 2026), 9000, 0.5);
+            Gan("KD6 thay TLK T11", bt.Thang(ma("KD6"), 0, t11), 1216, 0.5);
+            Gan("KD16 tổng khách hàng T11", bt.Thang(ma("KD16"), 0, t11), 95652, 0.5);
+            Gan("SX12 mức dùng điện T11 (W/m³)", bt.Thang(ma("SX12"), 0, t11), 252.8, 0.05);
+            Gan("TH6 tỷ lệ thu hoá đơn tháng 11 (trang Thu HĐ)", bt.Thang(ma("TH6"), 0, t11), 92.9408, 1e-4);
+            Gan("TH6 tỷ lệ thu hoá đơn lũy kế (bảng 6 trang tháng)", bt.LuyKe(ma("TH6"), 0, t11), 99.2783, 1e-4);
+            Gan("TH6 Đội 3 tháng 11", bt.Thang(ma("TH6"), kho.DuLieu.DonVi[2].Id, t11), 85.3758, 1e-4);
+            Gan("KD6 thay TLK lũy kế (mục b trang CSKH)", bt.LuyKe(ma("KD6"), 0, t11), 2755, 0.5);
+            Gan("LD2 tổng nhân sự T11", bt.Thang(ma("LD2"), 0, t11), 160, 0.5);
+            Gan("TC7 tổng doanh thu T11 (1.000đ)", bt.Thang(ma("TC7"), 0, t11), 13556859, 1);
+            Gan("TC13 tổng chi phí T11", bt.Thang(ma("TC13"), 0, t11), 12896939, 1);
+            Gan("TC14 lợi nhuận trước thuế T11", bt.Thang(ma("TC14"), 0, t11), 659920, 1);
+            Gan("TC7 tổng doanh thu lũy kế 1-11 (cột lũy kế trang tổng hợp)", bt.LuyKe(ma("TC7"), 0, t11), 163967413, 1);
+            Gan("TC14 lợi nhuận lũy kế 1-11", bt.LuyKe(ma("TC14"), 0, t11), 2219658, 1);
+            Gan("TC13 tổng chi phí cùng kỳ lũy kế 2025", bt.LuyKe(ma("TC13"), 0, t11 - 12), 145141669, 1);
+            Gan("TC7 kế hoạch năm", bt.KeHoach(ma("TC7"), 0, 2026), 160529270.95, 1);
+            Gan("KD2 cùng kỳ T11/2025 Đội 1 (suy từ tỷ lệ cùng kỳ)", bt.Thang(ma("KD2"), kho.DuLieu.DonVi[0].Id, t11 - 12), 19.1152, 0.01);
+            Gan("KD6 kế hoạch năm (trang tổng hợp)", bt.KeHoach(ma("KD6"), 0, 2026), 10000, 0.5);
+            Gan("MS2 thành tiền mua sỉ lũy kế (cột lũy kế PL9)", bt.LuyKe(ma("MS2"), 0, t11), 23657712, 1);
+
+            Console.WriteLine("Bộ phụ lục tháng 11/2026 (mỗi phụ lục 1 file):");
+            List<string> files = new MauPhuLuc(bt, 2026, 11).GhiThuMuc(Path.Combine(dir, "phuluc"));
+            Dung("đủ 16 file", files.Count == 16 && files.All(f => new FileInfo(f).Length > 2000));
+            var pl3 = TT.XlsxReader.Doc(files.First(f => Path.GetFileName(f).StartsWith("PL03")))[0];
+            int dongTong = Enumerable.Range(1, pl3.SoDong).FirstOrDefault(r => pl3.Lay(r, 1) != null && pl3.Lay(r, 1).Text == "Tổng cộng:");
+            Dung("PL3 có dòng tổng cộng", dongTong > 0);
+            if (dongTong > 0)
+            {
+                Gan("PL3 tổng phát ra", pl3.So(dongTong, 3), 1742875, 0.5);
+                Gan("PL3 tổng thất thoát", pl3.So(dongTong, 4), 316312, 0.5);
+                Gan("PL3 tỷ lệ cùng kỳ (±)", pl3.So(dongTong, 8), -2.18, 0.01);
+            }
+
+            Console.WriteLine("Dashboard toàn màn hình:");
+            p.ChonKy(kho.DuLieu.TimKy(t11));
+            using (var db = new DashboardForm(p))
+                for (int t = 0; t < 4; t++)
+                {
+                    string anh = Path.Combine(dir, "dashboard-" + (t + 1) + ".png");
+                    db.LuuAnh(anh, t);
+                    Dung("vẽ được trang " + (t + 1) + (db.LoiCuoi != null ? ": " + db.LoiCuoi : ""), db.LoiCuoi == null && File.Exists(anh) && new FileInfo(anh).Length > 20000);
+                }
+
+            Console.WriteLine("Báo cáo thực hiện kế hoạch tháng 11/2026 và cửa sổ xem trước:");
+            TT.XSo kh = XuatExcel.SoKeHoachThang(p, kho.DuLieu.TimKy(t11), 0);
+            TT.XTrang tk = kh.Trang[0];
+            int dKd1 = tk.Dong.Keys.FirstOrDefault(r => tk.Dong[r].ContainsKey(1) && "KD1".Equals(tk.Dong[r][1].GiaTri));
+            Dung("có dòng KD1", dKd1 > 0);
+            if (dKd1 > 0)
+            {
+                Func<int, double> o = c => tk.Dong[dKd1].ContainsKey(c) && tk.Dong[dKd1][c].GiaTri is double ? (double)tk.Dong[dKd1][c].GiaTri : double.NaN;
+                Gan("KD1 kế hoạch tháng = KH năm / 12", o(5), 15838300 / 12.0, 1);
+                Gan("KD1 thực hiện tháng", o(6), 1426563, 0.5);
+                Gan("KD1 % hoàn thành KH năm", o(11), 15563079 / 15838300.0 * 100, 0.01);
+            }
+            var veDs = new List<TT.XSo> { kh, XuatExcel.SoBaoCaoThang(p, kho.DuLieu.TimKy(t11)) };
+            veDs.AddRange(new MauPhuLuc(bt, 2026, 11).TaoCaBo().Select(x => x.So));
+            int veDuoc = 0;
+            foreach (TT.XSo so in veDs)
+                foreach (TT.XTrang tr in so.Trang)
+                {
+                    string anh = Path.Combine(dir, "xemtruoc-" + veDuoc + ".png");
+                    try { XemTruocForm.LuuAnh(tr, anh, 1f); if (new FileInfo(anh).Length > 5000) veDuoc++; }
+                    catch (Exception ex) { Console.WriteLine("    " + tr.Ten + ": " + ex.Message); }
+                }
+            Dung("xem trước vẽ được mọi trang (" + veDuoc + ")", veDuoc == veDs.Sum(x => x.Trang.Count));
+
+            Console.WriteLine("Cập nhật danh mục khi mở dữ liệu cũ:");
+            ChiTieu ms5 = kho.DuLieu.TimChiTieu("MS5");
+            int viTri = kho.DuLieu.ChiTieu.IndexOf(ms5);
+            int truoc = kho.DuLieu.ChiTieu.Count;
+            kho.DuLieu.ChiTieu.Remove(ms5);
+            List<string> them = DanhMucMau.BoSung(kho.DuLieu);
+            Dung("bổ sung lại đúng 1 chỉ tiêu thiếu", them.Count == 1 && kho.DuLieu.ChiTieu.Count == truoc);
+            Dung("chỉ tiêu bổ sung nằm đúng vị trí", kho.DuLieu.TimChiTieu("MS5") != null && kho.DuLieu.ChiTieu.IndexOf(kho.DuLieu.TimChiTieu("MS5")) == viTri);
+            Dung("dữ liệu đủ danh mục thì không đổi gì", DanhMucMau.BoSung(kho.DuLieu).Count == 0);
+            try { Directory.Delete(dir, true); } catch (Exception) { }
+        }
+
+        static void Dung(string ten, bool ok)
+        {
+            Console.WriteLine((ok ? "  ok   " : "  SAI  ") + ten);
+            if (!ok) loi++;
+        }
+
+        public static int Chay(string[] args)
+        {
+            string fileTT = args.Length > 0 ? args[0] : "";
+            string ra = args.Length > 1 ? args[1] : Path.Combine(Path.GetTempPath(), "sxkd-kiemtra");
+            string dir = Path.Combine(Path.GetTempPath(), "sxkd-kiemtra-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+            Directory.CreateDirectory(dir);
+            Directory.CreateDirectory(ra);
+            var kho = new KhoDuLieu(dir);
+            kho.Doc();
+            DuLieu d = kho.DuLieu;
+            d.CaiDat.FileThatThoat = fileTT;
+            var p = new PhienLam(kho);
+            BoTinh bt = p.Bt;
+            Console.WriteLine("Danh mục mẫu: " + d.ChiTieu.Count(c => !c.LaNhom) + " chỉ tiêu, " + d.DonVi.Count + " đơn vị");
+            foreach (ChiTieu c in d.ChiTieu.Where(c => c.CachCoSo == CachCoSo.CongThuc))
+                Dung("công thức " + c.Ma + " = " + c.CongThuc + " hợp lệ", BoTinh.KiemTraCongThuc(d, c, c.CongThuc) == null);
+
+            Func<string, ChiTieu> ma = m => d.TimChiTieu(m);
+            int d1 = d.DonVi[0].Id, d2 = d.DonVi[1].Id;
+
+            // ---- nhập 3 tháng của năm 2026 + cùng kỳ 2025
+            foreach (int t in new[] { 1, 2, 3 })
+            {
+                KyBaoCao k = d.TaoKy(2026, t);
+                int so0 = k.SoThu;
+                d.Dat(ma("SX6").Id, d1, so0, 1000 * t);
+                d.Dat(ma("SX6").Id, d2, so0, 500);
+                d.Dat(ma("SX5").Id, d1, so0, 10000);
+                d.Dat(ma("SX5").Id, d2, so0, 5000);
+                d.Dat(ma("KD3").Id, d1, so0, 9000000 * t);
+                d.Dat(ma("KD3").Id, d2, so0, 4000000);
+                d.Dat(ma("TH1").Id, d1, so0, 10);
+                d.Dat(ma("TH1").Id, d2, so0, 0);
+                d.Dat(ma("TH2").Id, d1, so0, 100 * t);
+                d.Dat(ma("TH2").Id, d2, so0, 50);
+                d.Dat(ma("TH3").Id, d1, so0, 90 * t + 5);
+                d.Dat(ma("TH3").Id, d2, so0, 50);
+                foreach (int x in new[] { d1, d2 })
+                {
+                    d.Dat(ma("KD17").Id, x, so0, (x == d1 ? 10000 : 5000) + t);
+                    foreach (string m in new[] { "KD18", "KD19", "KD20" }) d.Dat(ma(m).Id, x, so0, 1);
+                    d.Dat(ma("KD16").Id, x, so0, (x == d1 ? 10000 : 5000) + t + 3);
+                }
+                d.Dat(ma("TC2").Id, 0, so0, 100 * t);
+                d.Dat(ma("TC8").Id, 0, so0, 80 * t);
+                foreach (string m in new[] { "TC3", "TC4", "TC5", "TC6", "TC9", "TC10", "TC11", "TC12" }) d.Dat(ma(m).Id, 0, so0, 0);
+                d.Dat(ma("LD1").Id, d1, so0, 100 + t);
+                d.Dat(ma("LD1").Id, d2, so0, 20);
+                foreach (string m in new[] { "LD3", "LD4", "LD5" }) d.Dat(ma(m).Id, 0, so0, 10);
+                d.Dat(ma("LD6").Id, 0, so0, 0);
+            }
+            KyBaoCao ck = d.TaoKy(2025, 3);
+            d.Dat(ma("KD3").Id, d1, ck.SoThu, 20000000);
+            d.DatKeHoach(ma("KD3").Id, d1, 2026, 120000000);
+            d.DatKeHoach(ma("KD3").Id, d2, 2026, 60000000);
+            d.DatKeHoach(ma("TH6").Id, 0, 2026, 95);
+            kho.Luu();
+            bt.XoaBoNho();
+            int t3 = KyBaoCao.TinhSoThu(2026, 3);
+
+            Console.WriteLine("Cộng toàn công ty, công thức, lũy kế:");
+            Bang("KD3 doanh thu toàn công ty T3 = 27tr + 4tr", bt.Thang(ma("KD3"), 0, t3), 31000000);
+            Bang("SX12 mức dùng điện Đội 1 T3 = 3000/10000×1000", bt.Thang(ma("SX12"), d1, t3), 300);
+            Bang("SX12 toàn công ty T3 (tính lại, không cộng)", bt.Thang(ma("SX12"), 0, t3), 3500.0 / 15000 * 1000);
+            Bang("KD3 lũy kế 1-3 toàn công ty", bt.LuyKe(ma("KD3"), 0, t3), 9e6 + 18e6 + 27e6 + 12e6);
+            Bang("SX12 lũy kế 1-3 (tính lại từ lũy kế)", bt.LuyKe(ma("SX12"), 0, t3), (1000 + 2000 + 3000 + 1500.0) / 45000 * 1000);
+            Bang("KD16 khách hàng: lũy kế = số cuối kỳ", bt.LuyKe(ma("KD16"), 0, t3), 10003 + 5003 + 6);
+            Bang("TH6 tỷ lệ thu HĐ Đội 1 T3", bt.Thang(ma("TH6"), d1, t3), 275.0 / 310 * 100);
+            Bang("TH6 lũy kế = tháng cuối", bt.LuyKe(ma("TH6"), d1, t3), 275.0 / 310 * 100);
+            Bang("TC1 = doanh thu tiền nước / 1000", bt.Thang(ma("TC1"), 0, t3), 31000);
+            Bang("TC14 lợi nhuận T3 = (31000 + 300) − 240", bt.Thang(ma("TC14"), 0, t3), 31060);
+            Bang("TC14 chỉ cấp công ty: đơn vị trống", bt.Thang(ma("TC14"), d1, t3), null);
+            Bang("LD2 nhân sự = đội + phòng ban, lũy kế = cuối kỳ", bt.LuyKe(ma("LD2"), 0, t3), 153);
+            Bang("KD3 cùng kỳ T3/2025 Đội 1", bt.Thang(ma("KD3"), d1, t3 - 12), 20000000);
+            Bang("so cùng kỳ KD3 (%)", BoTinh.SoSanh(ma("KD3"), bt.Thang(ma("KD3"), d1, t3), bt.Thang(ma("KD3"), d1, t3 - 12)), 135);
+            Bang("KH KD3 toàn công ty = cộng đơn vị", bt.KeHoach(ma("KD3"), 0, 2026), 180000000);
+            Bang("% hoàn thành KH KD3 1-3", bt.HoanThanh(ma("KD3"), 0, t3), 66e6 / 180e6 * 100);
+            Bang("TH6 so KH: chênh lệch", bt.HoanThanh(ma("TH6"), 0, t3), 325.0 / 360 * 100 - 95);
+            Bang("Quý I = lũy kế 1-3", bt.Gop(ma("KD3"), 0, KyGop.Quy(2026, 1)), 66e6);
+            var cb = bt.KiemTra(d.TimKy(2026, 3));
+            Dung("kiểm tra số liệu báo ô chưa nhập (SX8 PAC)", cb.Any(c => c.ChiTieuId == ma("SX8").Id && c.NoiDung.StartsWith("Chưa nhập")));
+            // sản lượng: tháng phần mềm thất thoát chưa có thì dùng số nhập tay
+            int xa = KyBaoCao.TinhSoThu(2035, 1);
+            d.TaoKy(2035, 1);
+            d.Dat(ma("KD1").Id, d1, xa, 1234);
+            bt.XoaBoNho();
+            Dung("KD1 nhập tay được ở đơn vị, không ở toàn công ty", ma("KD1").NhapDuoc(d1) && !ma("KD1").NhapDuoc(0));
+            Bang("KD1 tháng chưa có bên thất thoát: dùng số nhập tay", bt.Thang(ma("KD1"), d1, xa), 1234);
+            Bang("KD1 toàn công ty = cộng số nhập tay", bt.Thang(ma("KD1"), 0, xa), 1234);
+            d.XoaKy(d.TimKy(2035, 1));
+            bt.XoaBoNho();
+
+            Console.WriteLine("Công thức:");
+            string l;
+            Dung("bắt lỗi cú pháp", BieuThuc.Doc("A1 + * 2", out l) == null && l != null);
+            Dung("bắt mã không có", BoTinh.KiemTraCongThuc(d, ma("KD4"), "KD3 / Z9") != null);
+            Dung("bắt vòng tròn", BoTinh.KiemTraCongThuc(d, ma("KD3"), "KD4 * 2") != null);
+            Bang("ngoặc và số lẻ", BieuThuc.Doc("(2 + 3) * 1,5 - -1", out l).Tinh(x => null), 8.5);
+            Bang("chia 0 = trống", BieuThuc.Doc("1 / 0", out l).Tinh(x => null), null);
+
+            Console.WriteLine("Lưu / đọc lại:");
+            var d2b = KhoDuLieu.DocFile(kho.DuongDan);
+            Dung("số ô giữ nguyên (" + d.SoLieu.Count + ")", d2b.SoLieu.Count == d.SoLieu.Count && d2b.KeHoach.Count == d.KeHoach.Count);
+            Dung("danh mục giữ nguyên", d2b.ChiTieu.Count == d.ChiTieu.Count && d2b.ChiTieu.Select(c => c.Ma + c.CongThuc + c.CachLuyKe + c.CachCong + c.SoChenhLech).SequenceEqual(d.ChiTieu.Select(c => c.Ma + c.CongThuc + c.CachLuyKe + c.CachCong + c.SoChenhLech)));
+
+            // ---- nối phần mềm thất thoát
+            if (File.Exists(fileTT))
+            {
+                Console.WriteLine("Nối phần mềm thất thoát (" + fileTT + "):");
+                p.LienKet.NapNeuCan();
+                bt.XoaBoNho();
+                Dung("đọc được file", p.LienKet.CoDuLieu);
+                TT.DuLieu tt = TT.KhoDuLieu.DocFile(fileTT);
+                var btt = new TT.BoTinh(tt);
+                TT.ThangBaoCao cuoi = tt.ThangCuoi;
+                int so = cuoi.SoThu;
+                TT.Muc toan = cuoi.Muc.First(m => m.VaiTro == TT.VaiTro.ToanCongTy);
+                TT.Muc doi1 = cuoi.Muc.First(m => m.VaiTro == TT.VaiTro.Doi && TT.Cap1Ops.SoDoi(m.TenMotDong) == 1);
+                var kq = btt.Tinh(cuoi);
+                Bang("SX1 phát ra toàn công ty " + cuoi.Ten, bt.Thang(ma("SX1"), 0, so), kq[toan.Id].PhatRa);
+                Bang("KD1 chuẩn thu toàn công ty", bt.Thang(ma("KD1"), 0, so), kq[toan.Id].ChuanThu);
+                Bang("KD2 tỷ lệ thất thoát toàn công ty", bt.Thang(ma("KD2"), 0, so), kq[toan.Id].TyLe);
+                Bang("KD2 lũy kế toàn công ty", bt.LuyKe(ma("KD2"), 0, so), kq[toan.Id].LkTyLe);
+                Bang("SX1 phát ra Đội 1", bt.Thang(ma("SX1"), d1, so), kq[doi1.Id].PhatRa);
+                Bang("KD2 tỷ lệ Đội 1", bt.Thang(ma("KD2"), d1, so), kq[doi1.Id].TyLe);
+                double tongDoi = d.DonVi.Sum(x => bt.Thang(ma("SX1"), x.Id, so) ?? 0);
+                Console.WriteLine("  (tham khảo) cộng phát ra 6 đội = " + tongDoi.ToString("#,##0") + ", toàn công ty = " + (kq[toan.Id].PhatRa ?? 0).ToString("#,##0"));
+                // tạo thêm tháng cuối của file thất thoát để xuất thử có số
+                d.TaoKy(cuoi.Nam, cuoi.Thang);
+                bt.XoaBoNho();
+            }
+
+            if (args.Length > 2 && File.Exists(args[2])) KiemTraSoLieuNap(args[2], fileTT);
+
+            Console.WriteLine("Xuất Excel:");
+            foreach (KyBaoCao k in d.Ky)
+            {
+                string f = Path.Combine(ra, "BC_SXKD_" + k.Nam + "_" + k.Thang.ToString("00") + ".xlsx");
+                XuatExcel.SoBaoCaoThang(p, k).Luu(f);
+                Dung("báo cáo " + k.Ten + " (" + new FileInfo(f).Length + " byte)", new FileInfo(f).Length > 2000);
+            }
+            string fn = Path.Combine(ra, "SoCaNam_2026.xlsx");
+            XuatExcel.SoCaNam(p, 2026).Luu(fn);
+            var doc = TT.XlsxReader.Doc(fn);
+            Dung("sổ cả năm đọc lại được, " + doc.Count + " trang", doc.Count >= 8);
+            kho.Luu();
+            File.Copy(kho.DuongDan, Path.Combine(ra, KhoDuLieu.TenFile), true);   // để mở thử giao diện với số liệu mẫu
+            try { Directory.Delete(dir, true); } catch (Exception) { }
+            Console.WriteLine(loi == 0 ? "TẤT CẢ ĐỀU ĐÚNG" : loi + " KIỂM TRA SAI");
+            return loi == 0 ? 0 : 1;
+        }
+    }
+}
