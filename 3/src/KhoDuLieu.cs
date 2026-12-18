@@ -73,6 +73,7 @@ namespace BaoCaoSXKD
             {
                 DuLieu = DocFile(DuongDan);
                 CapNhatDanhMuc();
+                VaSoLieu();
             }
             catch (Exception ex)
             {
@@ -103,6 +104,54 @@ namespace BaoCaoSXKD
                 + string.Join("\n- ", them.Take(12)) + (them.Count > 12 ? "\n- … và " + (them.Count - 12) + " mục khác" : "")
                 + (saoLuu != null ? "\n\nBản dữ liệu trước khi cập nhật: " + saoLuu : "")
                 + "\n\nMuốn có số khu vực, nhân sự phòng ban, mua sỉ… của các tháng cũ thì nạp lại file báo cáo SXKD (Cài đặt → Nhập số liệu từ file Excel).";
+        }
+
+        /// <summary>
+        /// Bản vá số liệu 17/12/2026 (file nhúng vadulieu-2026-12.txt): tỷ lệ thu hoá đơn tháng theo trang "Thu HĐ", bảng 6 chuyển sang lũy kế,
+        /// lũy kế chăm sóc khách hàng theo mục b trang CSKH. Mỗi dòng: S|L (số tháng | lũy kế nhập) | mã | đơn vị ("*" = toàn công ty) | kỳ | số cũ | số mới.
+        /// Chỉ sửa ô còn đúng số cũ (chưa ai sửa, chưa nhập lại file), nên mở lại nhiều lần không đổi gì thêm.
+        /// </summary>
+        void VaSoLieu()
+        {
+            string[] dong;
+            using (Stream st = typeof(KhoDuLieu).Assembly.GetManifestResourceStream("BaoCaoSXKD.vadulieu-2026-12.txt"))
+            {
+                if (st == null) return;
+                using (var r = new StreamReader(st, System.Text.Encoding.UTF8)) dong = r.ReadToEnd().Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            }
+            var ci = System.Globalization.CultureInfo.InvariantCulture;
+            var dv = new Dictionary<string, int>();
+            dv["*"] = DonVi.ToanCongTy;
+            foreach (DonVi x in DuLieu.DonVi.Concat(DuLieu.KhuVuc)) if (!dv.ContainsKey(DuLieu.TenDonVi(x.Id))) dv[DuLieu.TenDonVi(x.Id)] = x.Id;
+            int doi = 0;
+            foreach (string l in dong)
+            {
+                string[] p = l.TrimEnd('\r').Split('|');
+                if (p.Length != 6) continue;
+                ChiTieu ct = DuLieu.TimChiTieu(p[1]);
+                int d, ky;
+                if (ct == null || !dv.TryGetValue(p[2], out d) || !int.TryParse(p[3], out ky) || DuLieu.TimKy(ky) == null) continue;
+                double? cu = p[4].Length == 0 ? (double?)null : double.Parse(p[4], ci), moi = p[5].Length == 0 ? (double?)null : double.Parse(p[5], ci);
+                bool luyKe = p[0] == "L";
+                double? nay = luyKe ? DuLieu.LayLuyKeNhap(ct.Id, d, ky) : DuLieu.Lay(ct.Id, d, ky);
+                if (nay.HasValue != cu.HasValue || (nay.HasValue && Math.Abs(nay.Value - cu.Value) > 1e-6)) continue;
+                if (luyKe) DuLieu.DatLuyKeNhap(ct.Id, d, ky, moi); else DuLieu.Dat(ct.Id, d, ky, moi);
+                doi++;
+            }
+            if (doi == 0) return;
+            string saoLuu = null;
+            try
+            {
+                Directory.CreateDirectory(ThuMucSaoLuu);
+                saoLuu = Path.Combine(ThuMucSaoLuu, "sxkd_truoc-va-so-lieu_" + DateTime.Now.ToString("yyyy-MM-dd_HHmmss") + ".xml");
+                File.Copy(DuongDan, saoLuu, true);
+                Luu();
+            }
+            catch (Exception) { }
+            ThongBaoKhiMo = (ThongBaoKhiMo == null ? "" : ThongBaoKhiMo + "\n\n")
+                + "Đã cập nhật " + doi + " ô số liệu năm 2026 theo file báo cáo: tỷ lệ thu hoá đơn tháng lấy theo trang \"Thu HĐ\" "
+                + "(bảng 6 các trang tháng là số lũy kế), lũy kế chăm sóc khách hàng (thay TLK…) theo mục b trang CSKH."
+                + (saoLuu != null ? "\nBản dữ liệu trước khi cập nhật: " + saoLuu : "");
         }
 
         public void Luu()

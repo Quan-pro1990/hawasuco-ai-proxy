@@ -26,6 +26,6 @@ $refs = @('System.dll', 'System.Core.dll', 'System.Data.dll', 'System.Drawing.dl
           'System.Xml.dll', 'System.Xml.Linq.dll',
           'System.IO.Compression.dll', 'System.IO.Compression.FileSystem.dll') | ForEach-Object { "/r:$_" }
 
-& $csc /nologo /target:winexe /optimize+ /codepage:65001 /warn:4 "/out:$out" "/win32manifest:$(Join-Path $src 'app.manifest')" "/win32icon:$icon" "/resource:$logo,BaoCaoSXKD.logo.png" "/resource:$icon,BaoCaoSXKD.app.ico" $refs $files
+& $csc /nologo /target:winexe /optimize+ /codepage:65001 /warn:4 "/out:$out" "/win32manifest:$(Join-Path $src 'app.manifest')" "/win32icon:$icon" "/resource:$logo,BaoCaoSXKD.logo.png" "/resource:$icon,BaoCaoSXKD.app.ico" "/resource:$(Join-Path $src 'vadulieu-2026-12.txt'),BaoCaoSXKD.vadulieu-2026-12.txt" $refs $files
 if ($LASTEXITCODE -ne 0) { throw 'Bien dich that bai' }
 "Da tao: $out"
