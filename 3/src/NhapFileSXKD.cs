@@ -81,6 +81,7 @@ namespace BaoCaoSXKD
         static readonly string[,] DongTongHop =
         {
             { "san luong nuoc san xuat", "SX1" }, { "ty le thu hoa don nuoc", "TH6" },
+            { "san luong nuoc tieu thu", "KD1" }, { "ty le that thoat", "KD2" }, { "lap dat thuy luong ke", "KD5" },
             { "trong do: nuoc mua si cua cac don vi lien doanh", "SX2" }, { "thay thuy luong ke", "KD6" },
             { "doanh thu tien nuoc", "TC1" }, { "doanh thu lap dat", "TC2" }, { "doanh thu cong trinh", "TC3" },
             { "doanh thu tai chinh", "TC4" }, { "doanh thu khac", "TC5" }, { "thu nhap khac", "TC6" },
@@ -211,7 +212,14 @@ namespace BaoCaoSXKD
                     double? kh = t.So(r, SoCot("D")), nay = t.So(r, SoCot("E")), ck = t.So(r, SoCot("M"));
                     double? lk = t.So(r, SoCot("I")), lkCk = t.So(r, SoCot("N"));
                     if (kh.HasValue) { if (ghi) d.DatKeHoach(ct.Id, 0, nam, kh); kq.SoKeHoach++; }
-                    if (!ct.NhapDuoc(0)) continue;      // sản lượng, tỷ lệ: đã có từ các trang tháng
+                    if (!ct.NhapDuoc(0))
+                    {
+                        // Chỉ tiêu cộng đơn vị / công thức: số tháng này đã có từ các trang tháng; riêng số cùng kỳ toàn công ty
+                        // (cột M, N) lấy theo trang tổng hợp để báo cáo khớp số Công ty đã báo cáo năm trước.
+                        if (ck.HasValue) { if (ghi) d.Dat(ct.Id, 0, so - 12, ck); kq.SoOCungKy++; }
+                        if (lkCk.HasValue && ghi) d.DatLuyKeNhap(ct.Id, 0, so - 12, lkCk);
+                        continue;
+                    }
                     if (nay.HasValue) { if (ghi) d.Dat(ct.Id, 0, so, nay); kq.SoO++; }
                     if (ck.HasValue) { if (ghi) d.Dat(ct.Id, 0, so - 12, ck); kq.SoOCungKy++; }
                     // Các tháng trước không có số riêng: giữ lũy kế từ đầu năm của trang tổng hợp.

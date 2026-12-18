@@ -118,6 +118,11 @@ namespace BaoCaoSXKD
                 {
                     // Sản lượng: từng tháng lấy từ phần mềm thất thoát, tháng nào bên đó chưa có thì dùng số nhập tay.
                     if (tu == den) return TuLienKet(ct, dv, tu) ?? SoNhapTay(ct, dv, tu);
+                    if (dv == DonVi.ToanCongTy && KyBaoCao.ThangCua(tu) == 1)
+                    {
+                        double? lkNhap = d.LayLuyKeNhap(ct.Id, dv, den);
+                        if (lkNhap.HasValue) return lkNhap;
+                    }
                     double tong = 0;
                     bool co = false;
                     for (int s = tu; s <= den; s++)
@@ -131,6 +136,12 @@ namespace BaoCaoSXKD
                 return tu == den ? lk.Lay(ct.Nguon, tu, DonViCua(dv)) : lk.Gop(ct.Nguon, tu, den, DonViCua(dv));
             }
             if (tu == den) return TinhThang(ct, dv, tu);
+            if (ct.CachLuyKe != CachLuyKe.Cong && dv == DonVi.ToanCongTy && KyBaoCao.ThangCua(tu) == 1)
+            {
+                // lũy kế toàn công ty ghi sẵn (vd cùng kỳ lũy kế theo trang tổng hợp) thay cho số tính
+                double? lkNhap = d.LayLuyKeNhap(ct.Id, dv, den);
+                if (lkNhap.HasValue) return lkNhap;
+            }
             switch (ct.CachLuyKe)
             {
                 case CachLuyKe.CuoiKy:
@@ -212,6 +223,9 @@ namespace BaoCaoSXKD
         {
             if (dv == DonVi.ToanCongTy)
             {
+                // số toàn công ty ghi sẵn (vd cùng kỳ theo trang tổng hợp của file báo cáo) thay cho số cộng / tính
+                double? ghiSan = d.Lay(ct.Id, 0, soThu);
+                if (ghiSan.HasValue) return ghiSan;
                 if (ct.CachCoSo == CachCoSo.Nhap)
                     return ct.CachCong == CachCong.NhapCongTy ? d.Lay(ct.Id, 0, soThu) : CongDonVi(ct, x => Thang(ct, x, soThu));
                 // công thức

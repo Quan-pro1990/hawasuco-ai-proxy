@@ -150,7 +150,7 @@ namespace BaoCaoSXKD
             catch (Exception) { }
             ThongBaoKhiMo = (ThongBaoKhiMo == null ? "" : ThongBaoKhiMo + "\n\n")
                 + "Đã cập nhật " + doi + " ô số liệu năm 2026 theo file báo cáo: tỷ lệ thu hoá đơn tháng lấy theo trang \"Thu HĐ\" "
-                + "(bảng 6 các trang tháng là số lũy kế), lũy kế chăm sóc khách hàng (thay TLK…) theo mục b trang CSKH."
+                + "(bảng 6 các trang tháng là số lũy kế), lũy kế chăm sóc khách hàng (thay TLK…) theo mục b trang CSKH, số cùng kỳ toàn công ty theo trang tổng hợp."
                 + (saoLuu != null ? "\nBản dữ liệu trước khi cập nhật: " + saoLuu : "");
         }
 
