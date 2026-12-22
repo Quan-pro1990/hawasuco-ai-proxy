@@ -11,7 +11,7 @@ namespace BaoCaoSXKD
         static readonly Font NavActive = new Font("Segoe UI Semibold", 11f);
         static readonly Font OrgFont = new Font("Segoe UI", 10.5f, FontStyle.Bold);
         static readonly Font CreditFont = new Font("Segoe UI", 8.25f);
-        static readonly string[] Ten = { "Tổng quan", "Nhập số liệu tháng", "Tổng hợp", "Biểu đồ", "Kế hoạch năm", "Danh mục chỉ tiêu", "Xuất báo cáo", "Nhập số liệu DMA", "Báo cáo thất thoát DMA", "Cài đặt" };
+        static readonly string[] Ten = { "Tổng quan", "Nhập số liệu tháng", "Tổng hợp", "Biểu đồ", "Kế hoạch năm", "Danh mục chỉ tiêu", "Xuất báo cáo", "Nhập số liệu DMA", "Báo cáo thất thoát DMA", "Dashboard thất thoát DMA", "Cài đặt" };
 
         readonly PhienLam phien;
         readonly Panel content;
@@ -48,7 +48,7 @@ namespace BaoCaoSXKD
             keHoachPage = new KeHoachPage(phien);
             caiDatPage = new CaiDatPage(phien);
             dmaNhapPage = new DmaNhapPage(phien);
-            pages = new Control[] { tongQuan, nhapPage, new TongHopPage(phien), new BieuDoPage(phien), keHoachPage, new DanhMucPage(phien), new XuatPage(phien), dmaNhapPage, new DmaBaoCaoPage(phien), caiDatPage };
+            pages = new Control[] { tongQuan, nhapPage, new TongHopPage(phien), new BieuDoPage(phien), keHoachPage, new DanhMucPage(phien), new XuatPage(phien), dmaNhapPage, new DmaBaoCaoPage(phien), new DmaDashboardPage(phien), caiDatPage };
             tongQuan.MoNhap += (s, e) => ShowPage(1);
             nhapPage.MoNhapExcel += (s, e) => caiDatPage.MoNhapExcel();
             foreach (Control page in pages)
@@ -103,7 +103,7 @@ namespace BaoCaoSXKD
                     nhom.Margin = Ui.Pad(14, i == 0 ? 0 : 10, 0, 4);
                     nav.Controls.Add(nhom);
                 }
-                else if (i == 9)
+                else if (i == 10)
                     nav.Controls.Add(new Panel { Height = 1, Width = Ui.S(224), BackColor = Ui.SidebarHover, Margin = Ui.Pad(0, 8, 0, 8) });
                 var b = new Button
                 {
