@@ -176,6 +176,10 @@ namespace BaoCaoSXKD
                 FileDma.SoNhapLieu(dm, d, d1, 2026).Luu(fnl);
                 var dm2 = new DuLieuDma();
                 FileDma.Nhap(fnl, dm2, d1);
+                var tl = TyLeThatThoatNam.Tinh(p, 2026);
+                Dung("TLTT: bảng có 6 đội + toàn công ty, 14 dòng", tl.Cac.Count == 7 && tl.Dong.Count == 14 && XuatTyLeThatThoat.SoBang(tl).Trang.Count == 1);
+                var zbd = new System.IO.Compression.ZipArchive(new MemoryStream(XuatTyLeThatThoat.FileBieuDo(tl)));
+                Dung("TLTT: file biểu đồ có 4 biểu đồ Excel", zbd.Entries.Count(x => x.FullName.StartsWith("xl/charts/chart")) == 4 && zbd.GetEntry("xl/drawings/drawing1.xml") != null);
                 Dung("DMA: xuất rồi nạp lại file nhập liệu giữ nguyên số", dm2.CuaDoi(d1).Count == 29 && dm2.So.Count == dm.So.Count
                     && Math.Abs(dm2.LuyKe(dm2.CuaDoi(d1).First(v => v.Dmz == "KDC DIC").Id, 2026, 12).TyLe.Value - 40.39) < 0.01);
             }

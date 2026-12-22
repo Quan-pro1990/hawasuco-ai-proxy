@@ -36,6 +36,19 @@ Xem trước mở báo cáo trên màn hình đúng như file Excel sẽ xuất 
 - **In…** (Ctrl+P): chọn máy in và in cả báo cáo (với bộ phụ lục: in cả 16 file).
 - **Xuất Excel…** / **Xuất cả bộ Excel…**: lưu file như nút ở trang Xuất báo cáo. Esc đóng cửa sổ.
 
+## Bảng và biểu đồ tỷ lệ thất thoát toàn công ty
+
+Hai mẫu này nằm ở trang **Xuất báo cáo**. Chọn năm, bấm Xem trước hoặc Xuất Excel.
+
+- **Bảng tổng hợp tỷ lệ thất thoát toàn công ty**:
+  - Tỷ lệ thất thoát (KD2) tháng 1 đến 12 của ĐCNS1 đến ĐCNS6 và toàn công ty.
+  - Dòng "Tháng 2 + 3" tính gộp sản lượng hai tháng: (phát ra − chuẩn thu) / phát ra.
+  - Thêm dòng luỹ kế. Bên trái là bảng kế hoạch thất thoát năm (kế hoạch KD2 ở trang Kế hoạch năm).
+- **Biểu đồ tỷ lệ thất thoát**: 4 biểu đồ cột Excel sửa được (ĐCNS1 và 4, ĐCNS2 và 3, ĐCNS5 và 6, toàn công ty).
+  - Mỗi cột là một tháng. Cột xanh đậm là tháng 2 + 3.
+  - Đường đỏ nét đứt là kế hoạch.
+  - Trang "Số liệu biểu đồ" là số nguồn của biểu đồ.
+
 ## Báo cáo thực hiện kế hoạch tháng
 
 Cùng khổ với báo cáo tháng (tiêu đề công ty / quốc hiệu, Mã, Chỉ tiêu, ĐVT và 10 cột số, người ký), cho toàn công ty hoặc từng đơn vị:

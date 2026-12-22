@@ -10,7 +10,7 @@ namespace BaoCaoSXKD
     public class XuatPage : UserControl, ITrang
     {
         readonly PhienLam phien;
-        readonly ComboBox cboPhuLuc, cboKhThang, cboKhDv, cboThang, cboNamKy, cboKy, cboNam12, cboDv12, cboNamKh, cboNamSo;
+        readonly ComboBox cboPhuLuc, cboKhThang, cboKhDv, cboThang, cboNamKy, cboKy, cboNam12, cboDv12, cboNamKh, cboNamSo, cboNamTl, cboNamBd;
 
         public XuatPage(PhienLam phien)
         {
@@ -57,6 +57,31 @@ namespace BaoCaoSXKD
                     if (m == null) return null;
                     return Mot("BC SXKD thang " + m.Ky.Thang + "-" + m.Ky.Nam, XuatExcel.SoBaoCaoThang(phien, m.Ky));
                 }, null));
+
+            cboNamTl = Ui.MakeCombo(100);
+            list.Controls.Add(The("Bảng tổng hợp tỷ lệ thất thoát toàn công ty",
+                "Tỷ lệ thất thoát (KD2) từng tháng của 6 đội (ĐCNS1 đến ĐCNS6) và toàn công ty, thêm dòng \"Tháng 2 + 3\" (gộp sản lượng 2 tháng) và luỹ kế; bên trái là bảng kế hoạch thất thoát năm của từng đội và công ty.",
+                new Control[] { cboNamTl }, () =>
+                {
+                    var n = cboNamTl.SelectedItem as MucChon<int>;
+                    if (n == null) return null;
+                    return Mot(XuatTyLeThatThoat.TenFileBang(n.GiaTri), XuatTyLeThatThoat.SoBang(TyLeThatThoatNam.Tinh(phien, n.GiaTri)));
+                }, null));
+
+            cboNamBd = Ui.MakeCombo(100);
+            list.Controls.Add(TheRieng("Biểu đồ tỷ lệ thất thoát các đội và toàn công ty",
+                "4 biểu đồ cột: ĐCNS1 và ĐCNS4, ĐCNS2 và ĐCNS3, ĐCNS5 và ĐCNS6, toàn công ty. Mỗi cột là một tháng (cột xanh đậm là tháng 2 + 3), đường đỏ nét đứt là kế hoạch thất thoát năm. File Excel có biểu đồ sửa được và trang số liệu nguồn.",
+                new Control[] { cboNamBd }, () =>
+                {
+                    var n = cboNamBd.SelectedItem as MucChon<int>;
+                    if (n != null) XemBieuDoTltt.Hien(FindForm(), phien, n.GiaTri);
+                }, () =>
+                {
+                    var n = cboNamBd.SelectedItem as MucChon<int>;
+                    if (n == null) return;
+                    var t = TyLeThatThoatNam.Tinh(phien, n.GiaTri);
+                    XuatTyLeThatThoat.LuuBytes(FindForm(), phien, () => XuatTyLeThatThoat.FileBieuDo(t), XuatTyLeThatThoat.TenFileBieuDo(n.GiaTri));
+                }));
 
             cboNamKy = Ui.MakeCombo(100);
             cboKy = Ui.MakeCombo(190);
@@ -148,6 +173,31 @@ namespace BaoCaoSXKD
             return card;
         }
 
+        Control TheRieng(string ten, string moTa, Control[] chon, Action xem, Action xuat)
+        {
+            var card = Ui.MakeCard();
+            card.Width = Ui.S(820);
+            card.AutoSize = true;
+            card.Margin = Ui.Pad(0, 0, 0, 10);
+            var t = new TableLayoutPanel { AutoSize = true, ColumnCount = 1, Dock = DockStyle.Fill };
+            t.Controls.Add(Ui.MakeLabel(ten, Ui.Section, Ui.Text));
+            var m = Ui.MakeLabel(moTa, Ui.Small, Ui.Muted);
+            m.MaximumSize = new Size(Ui.S(780), 0);
+            m.Margin = Ui.Pad(0, 2, 0, 8);
+            t.Controls.Add(m);
+            var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
+            foreach (Control c in chon) { c.Margin = Ui.Pad(0, 4, 8, 0); row.Controls.Add(c); }
+            var bXem = Ui.MakeButton("👁  Xem trước", false);
+            bXem.Click += (s, e) => { try { xem(); } catch (Exception ex) { Ui.Error(FindForm(), ex.Message); } };
+            var b = Ui.MakeButton("Xuất Excel…", true);
+            b.Click += (s, e) => { try { xuat(); } catch (Exception ex) { Ui.Error(FindForm(), ex.Message); } };
+            row.Controls.Add(bXem);
+            row.Controls.Add(b);
+            t.Controls.Add(row);
+            card.Controls.Add(t);
+            return card;
+        }
+
         List<FileXemTruoc> Dung(Func<List<FileXemTruoc>> tao)
         {
             Cursor = Cursors.WaitCursor;
@@ -177,7 +227,7 @@ namespace BaoCaoSXKD
             var cacNam = phien.Dl.CacNam();
             if (cacNam.Count == 0) cacNam.Add(DateTime.Today.Year);
             int namChon = phien.KyChon != null ? phien.KyChon.Nam : cacNam.Max();
-            foreach (ComboBox c in new[] { cboNamKy, cboNam12, cboNamKh, cboNamSo })
+            foreach (ComboBox c in new[] { cboNamKy, cboNam12, cboNamKh, cboNamSo, cboNamTl, cboNamBd })
             {
                 c.Items.Clear();
                 foreach (int n in cacNam.AsEnumerable().Reverse()) c.Items.Add(new MucChon<int>(n, n.ToString()));

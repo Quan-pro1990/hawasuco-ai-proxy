@@ -128,6 +128,11 @@ namespace BaoCaoSXKD
             var nl = FileDma.SoNhapLieu(p.Dma.Dl, kho.DuLieu, d.Id, nam);
             nl.Luu(System.IO.Path.Combine(a[1], "Nhap lieu that thoat DMA.xlsx"));
             for (int i = 0; i < bc.Trang.Count; i++) XemTruocForm.LuuAnh(bc.Trang[i], System.IO.Path.Combine(a[1], "dma-" + (i + 1) + ".png"), 1.5f);
+            var tl = TyLeThatThoatNam.Tinh(p, nam);
+            XuatTyLeThatThoat.SoBang(tl).Luu(System.IO.Path.Combine(a[1], XuatTyLeThatThoat.TenFileBang(nam) + ".xlsx"));
+            System.IO.File.WriteAllBytes(System.IO.Path.Combine(a[1], XuatTyLeThatThoat.TenFileBieuDo(nam) + ".xlsx"), XuatTyLeThatThoat.FileBieuDo(tl));
+            using (var anhTl = VeTyLeThatThoat.Anh(tl, 1500, 940)) anhTl.Save(System.IO.Path.Combine(a[1], "bieu-do-tltt.png"));
+            XemTruocForm.LuuAnh(XuatTyLeThatThoat.SoBang(tl).Trang[0], System.IO.Path.Combine(a[1], "bang-tltt.png"), 1.5f);
             for (int ky = 1; ky <= 12; ky++) DmaDashboardPage.LuuAnh(p, d.Id, nam, ky, System.IO.Path.Combine(a[1], "dashboard-ky" + ky.ToString("00") + ".png"));
             Console.WriteLine("Đã ghi " + a[1]);
             return 0;
