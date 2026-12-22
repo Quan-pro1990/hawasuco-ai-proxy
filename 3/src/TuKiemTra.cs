@@ -184,6 +184,34 @@ namespace BaoCaoSXKD
                     && Math.Abs(dm2.LuyKe(dm2.CuaDoi(d1).First(v => v.Dmz == "KDC DIC").Id, 2026, 12).TyLe.Value - 40.39) < 0.01);
             }
 
+            // ---- sổ theo dõi nước phát ra hàng ngày (file riêng so_phat_ra.xml)
+            {
+                SoPhatRa sp = p.SoPr.Dl;
+                Dung("Sổ phát ra: mẫu 6 đội, 23 đồng hồ, đã ghi file riêng", sp.DonVi.Count == 6 && sp.DongHo.Count == 23 && File.Exists(p.SoPr.DuongDan));
+                var ngay = sp.NgayCuaKy(2027, 1);
+                Dung("Sổ phát ra: kỳ 1/2027 = 20/11 đến 19/12/2026 (30 ngày)", ngay.Count == 30 && ngay[0] == new DateTime(2026, 11, 20) && ngay[29] == new DateTime(2026, 12, 19));
+                double tong = ngay.Sum(x => sp.TongCty(x) ?? 0);
+                Dung("Sổ phát ra: tổng kỳ 1/2027 toàn công ty = 1.730.193 m³ (như file mẫu)", Math.Abs(tong - 1730193) < 0.5);
+                DongHoSo tpt = sp.TimMa("TPT"), nb = sp.TimMa("NB"), d931 = sp.TimMa("TN931VT");
+                DateTime n21 = new DateTime(2026, 11, 21);
+                Dung("Sổ phát ra: Tân Phú Thạnh 21/11 = chỉ số 6.794.508 − 6.787.803 = 6.705", sp.SanLuong(tpt, n21) == 6705);
+                Dung("Sổ phát ra: công thức NM Ngã Bảy = Ngã 7 − tăng áp (6.073), 931 Vị Thanh = 1.909", sp.SanLuong(nb, n21) == 6073 && sp.SanLuong(d931, n21) == 1909);
+                Dung("Sổ phát ra: tổng Đội 4 không cộng tăng áp (20.565)", sp.TongDonVi(tpt.DonVi, n21) == 20565);
+                double mua = ngay.Sum(x => sp.TongMua(x) ?? 0);
+                Dung("Sổ phát ra: tỷ lệ mua nước kỳ 1 = 60,06% (1.039.230 m³)", Math.Abs(mua - 1039230) < 0.5 && Math.Abs(mua / tong * 100 - 60.064) < 0.001);
+                // nhập tay đè chỉ số, rồi xoá lại
+                sp.DatSl(tpt.Id, n21, 7000);
+                bool tay = sp.SanLuong(tpt, n21) == 7000 && sp.LaNhapTay(tpt, n21);
+                sp.DatSl(tpt.Id, n21, null);
+                Dung("Sổ phát ra: sản lượng nhập tay đè chỉ số, xoá thì tính lại", tay && sp.SanLuong(tpt, n21) == 6705);
+                var sp2 = SoPhatRa.DocXml(sp.GhiXml());
+                Dung("Sổ phát ra: ghi rồi đọc lại XML giữ nguyên", sp2.DongHo.Count == 23 && Math.Abs(sp2.NgayCuaKy(2027, 1).Sum(x => sp2.TongCty(x) ?? 0) - 1730193) < 0.5 && sp2.TimMa("TA4").KhongCong);
+                var bk = XuatSoPhatRa.TaoSo(sp, 2027, 1);
+                Dung("Sổ phát ra: file Excel có trang K12027, LD K12027 và 6 trang đội", bk.Trang.Count == 8 && bk.Trang[0].Ten == "K12027" && bk.Trang[1].Ten == "LD K12027" && bk.LuuBytes().Length > 20000);
+                var ct = new DongHoSo { Ma = "X", Ten = "X", CachTinh = CachTinhDH.CongThuc, CongThuc = "X - TPT" };
+                Dung("Sổ phát ra: phát hiện công thức vòng lặp", SoPhatRa.KiemTraCongThuc(sp.DongHo.Concat(new[] { ct }).ToList(), ct) != null);
+            }
+
             // ---- nhập 3 tháng của năm 2026 + cùng kỳ 2025
             foreach (int t in new[] { 1, 2, 3 })
             {

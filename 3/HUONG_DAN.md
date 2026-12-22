@@ -97,6 +97,30 @@ Bố cục theo file "Thất thoát Đ1". Phần mềm có sẵn số Đội 1 n
   - 3 biểu đồ cơ cấu số hộ, SL cấp vào, SL thất thoát: phần đã quản lý bằng các vùng DMA (đồng hồ tổng DMA hoặc vùng lẻ) so với phần chưa quản lý.
   - Biểu đồ tỷ trọng đóng góp thất thoát theo từng vùng DMA.
 
+## Sổ theo dõi nước phát ra hàng ngày (sổ riêng)
+
+Theo file "THEO DÕI NƯỚC PHÁT RA TOÀN CTY _ 2027.xlsx". Sổ này **không liên kết** với số liệu SXKD hay thất thoát DMA: dữ liệu nằm riêng trong `DuLieu/so_phat_ra.xml` (có bản `.bak` mỗi lần lưu). Lần đầu mở bản cập nhật, phần mềm tự tạo sổ với danh mục 23 đồng hồ của 6 đội và số liệu kỳ 1/2027 (20/11 đến 20/12/2026) lấy từ file mẫu. Tổng cộng khớp file mẫu: 1.730.193 m³, nước mua sỉ 1.039.230 m³ (60,06%).
+
+**Nhập chỉ số hàng ngày** (menu SỔ NƯỚC PHÁT RA HÀNG NGÀY):
+- Chọn ngày (◀ ▶, Hôm nay), lọc theo đơn vị nếu cần. Mỗi dòng là một đồng hồ; dòng xanh là tổng đội và toàn công ty.
+- Gõ **chỉ số đồng hồ lúc chốt** vào cột "Chỉ số dd/MM" (ô vàng, ô cam nhạt là còn trống). Sản lượng = chỉ số hôm nay − chỉ số hôm trước (nhân hệ số nếu có). Ngày đầu tiên chưa có chỉ số hôm trước thì gõ luôn vào cột chỉ số hôm trước.
+- Nguồn không có đồng hồ (Lương Tâm, Cây Dương, Ngã Sáu…) gõ thẳng sản lượng.
+- Đồng hồ hỏng / thay đồng hồ: gõ thẳng sản lượng của ngày đó, ô thành màu cam (nhập tay). Xoá ô đó đi thì tính lại theo chỉ số. Chỉ số nhỏ hơn hôm trước thì phần mềm hỏi lại.
+- Có cột so hôm trước (số âm chữ đỏ), công suất cho phép và % công suất (vượt 100% chữ đỏ), ghi chú trong ngày (in vào mục Ghi chú của sổ).
+- Ctrl+V dán một cột chỉ số từ Excel, Delete xoá ô.
+
+**Danh mục đồng hồ…**: thêm / sửa / xoá / đổi thứ tự đồng hồ, đổi tên và thêm đơn vị.
+- Cách tính: *Theo chỉ số*, *Nhập sản lượng*, hoặc *Công thức* theo mã đồng hồ khác (vd `TN931 - TN931MN` = hướng 931 về Vị Thanh; `N7 - TA4` = NM Ngã Bảy; `DPT - AQ` = Đông Phú tự sản xuất).
+- *Chỉ theo dõi*: đồng hồ có trong sổ đội nhưng không thành cột ở bảng toàn công ty (vd ĐH 931 tổng LD Tám Ngàn, ĐH tổng trạm Đông Phú).
+- *Không cộng tổng*: có cột nhưng không cộng vào tổng đội (Tăng áp Đội 4, như file mẫu).
+- *Nhóm tiêu đề* gộp tên các cột liền nhau (Nhà máy Tám Ngàn: Hướng 931, 61C). Đồng hồ mua sỉ ghi *Liên doanh bán sỉ* để vào bảng nước mua sỉ.
+
+**Sổ theo dõi theo kỳ**: kỳ tính từ ngày 20 tháng trước đến ngày 19 (kỳ 1/2027 = 20/11 – 19/12/2026, kỳ 2/2027 = 20/12/2026 – 19/01/2027). Kỳ mới tự có khi nhập ngày thuộc kỳ đó. Xem từng trang ngay trên màn hình, "Xem trước / in cả sổ", "Xuất Excel cả sổ" hoặc chỉ trang đang xem, "Ghi chú kỳ…". File Excel gồm:
+- **K{kỳ}{năm}** (vd K12027): Nhật ký sản lượng nước phát ra toàn công ty: công suất cho phép, các đội (tự SX / mua sỉ / tổng đội), toàn công ty, trung bình, tổng cộng, ghi chú.
+- **LD K{kỳ}{năm}**: nước mua sỉ theo liên doanh (Tám Ngàn, Long Mỹ, Miền Nam, Ngã Bảy, AquaOne), tổng mua nước, tỷ lệ mua nước (%).
+- **ĐCNS 1 … ĐCNS 6**: sổ chỉ số đồng hồ từng ngày của đội: chỉ số cũ, chỉ số mới, sản lượng, so ngày trước, tổng đội, ghi chú.
+- Các ô giữ công thức như sổ gốc (K lấy từ trang đội, LD lấy từ K), sửa chỉ số trong Excel thì tự tính lại.
+
 ## Biên dịch
 
 Chạy `build.bat` trong thư mục `3`. File `BaoCaoSXKD.exe` được tạo ngay trong thư mục `3`.

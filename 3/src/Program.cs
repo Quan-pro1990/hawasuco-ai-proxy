@@ -13,6 +13,8 @@ namespace BaoCaoSXKD
         public readonly LienKetThatThoat LienKet;
         /// <summary>Số liệu thất thoát vùng DMA (file riêng thatthoat_dma.xml).</summary>
         public readonly KhoDma Dma;
+        /// <summary>Sổ theo dõi nước phát ra hàng ngày (file riêng so_phat_ra.xml, không liên kết số liệu khác).</summary>
+        public readonly KhoSoPhatRa SoPr;
         public BoTinh Bt { get; private set; }
         KyBaoCao kyChon;
 
@@ -28,6 +30,8 @@ namespace BaoCaoSXKD
             kyChon = kho.DuLieu.KyCuoi;
             Dma = new KhoDma(kho.ThuMuc);
             Dma.Doc(GanDoi);
+            SoPr = new KhoSoPhatRa(kho.ThuMuc);
+            SoPr.Doc();
         }
 
         /// <summary>Số đội 1..6 (bộ mẫu DMA) → Id đơn vị.</summary>
@@ -195,15 +199,31 @@ namespace BaoCaoSXKD
             return 0;
         }
 
+        /// <summary>BaoCaoSXKD.exe --so-phat-ra &lt;thư mục DuLieu&gt; &lt;thư mục ra&gt; &lt;năm&gt; &lt;kỳ&gt;: xuất sổ nước phát ra (Excel + ảnh từng trang).</summary>
+        static int SoPhatRaDongLenh(string[] a)
+        {
+            var kho = new KhoSoPhatRa(a[0]);
+            kho.Doc();
+            int nam = int.Parse(a[2]), ky = int.Parse(a[3]);
+            System.IO.Directory.CreateDirectory(a[1]);
+            var so = XuatSoPhatRa.TaoSo(kho.Dl, nam, ky);
+            string f = System.IO.Path.Combine(a[1], XuatSoPhatRa.TenFile(nam, ky) + ".xlsx");
+            so.Luu(f);
+            Console.WriteLine(f);
+            for (int i = 0; i < so.Trang.Count; i++)
+                XemTruocForm.LuuAnh(so.Trang[i], System.IO.Path.Combine(a[1], "so-pr-" + (i + 1) + ".png"), 1.2f);
+            return 0;
+        }
+
         [STAThread]
         static void Main(string[] args)
         {
-            if (args.Length > 0 && (args[0] == "--tu-kiem-tra" || args[0] == "--nhap-sxkd" || args[0] == "--xuat-phu-luc" || args[0] == "--anh-dashboard" || args[0] == "--anh-xem-truoc" || args[0] == "--nhap-dma" || args[0] == "--anh-dma"))
+            if (args.Length > 0 && (args[0] == "--tu-kiem-tra" || args[0] == "--nhap-sxkd" || args[0] == "--xuat-phu-luc" || args[0] == "--anh-dashboard" || args[0] == "--anh-xem-truoc" || args[0] == "--nhap-dma" || args[0] == "--anh-dma" || args[0] == "--so-phat-ra"))
             {
                 Thread.CurrentThread.CurrentCulture = So.VN;
                 try { Console.OutputEncoding = new System.Text.UTF8Encoding(false); } catch { }
                 string[] con = args.Skip(1).ToArray();
-                Environment.ExitCode = args[0] == "--tu-kiem-tra" ? TuKiemTra.Chay(con) : args[0] == "--nhap-sxkd" ? NhapDongLenh(con) : args[0] == "--xuat-phu-luc" ? XuatPhuLucDongLenh(con) : args[0] == "--anh-xem-truoc" ? AnhXemTruoc(con) : args[0] == "--nhap-dma" ? NhapDma(con) : args[0] == "--anh-dma" ? AnhDma(con) : AnhDashboard(con);
+                Environment.ExitCode = args[0] == "--tu-kiem-tra" ? TuKiemTra.Chay(con) : args[0] == "--nhap-sxkd" ? NhapDongLenh(con) : args[0] == "--xuat-phu-luc" ? XuatPhuLucDongLenh(con) : args[0] == "--anh-xem-truoc" ? AnhXemTruoc(con) : args[0] == "--nhap-dma" ? NhapDma(con) : args[0] == "--anh-dma" ? AnhDma(con) : args[0] == "--so-phat-ra" ? SoPhatRaDongLenh(con) : AnhDashboard(con);
                 return;
             }
             bool moi;
