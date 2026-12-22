@@ -354,6 +354,10 @@ namespace BaoCaoSXKD
             CuoiKy(Them(d, "KD18", "Trong đó: giá cơ quan, HCSN", "hộ", CachCoSo.Nhap, 0, "", true, 1, false));
             CuoiKy(Them(d, "KD19", "Trong đó: giá sản xuất", "hộ", CachCoSo.Nhap, 0, "", true, 1, false));
             CuoiKy(Them(d, "KD20", "Trong đó: giá kinh doanh", "hộ", CachCoSo.Nhap, 0, "", true, 1, false));
+            Nhom(d, "", "Xử lý truy thu KH gian lận (KH/công trình làm bể ống)");
+            Them(d, "KD21", "Số vụ xử lý KH vi phạm", "vụ", CachCoSo.Nhap, 0, "", true, 0, false);
+            Them(d, "KD22", "Lượng nước truy thu", "m³", CachCoSo.Nhap, 0, "", true, 0, false);
+            Them(d, "KD23", "Tiền nước truy thu", "đồng", CachCoSo.Nhap, 0, "", true, 0, false);
 
             Nhom(d, "III", "THU HOÁ ĐƠN TIỀN NƯỚC");
             CuoiKy(Them(d, "TH1", "Hoá đơn tồn các kỳ trước", "hoá đơn", CachCoSo.Nhap, 0, "", false, 0, false));
@@ -412,7 +416,8 @@ namespace BaoCaoSXKD
             ChiTieu truoc = null;
             foreach (ChiTieu m in mau.ChiTieu)
             {
-                ChiTieu co = d.ChiTieu.FirstOrDefault(c => c.LaNhom == m.LaNhom && string.Equals(c.Ma, m.Ma, StringComparison.OrdinalIgnoreCase));
+                ChiTieu co = d.ChiTieu.FirstOrDefault(c => c.LaNhom == m.LaNhom && string.Equals(c.Ma, m.Ma, StringComparison.OrdinalIgnoreCase)
+                                                           && (m.Ma.Length > 0 || string.Equals(c.Ten, m.Ten, StringComparison.OrdinalIgnoreCase)));
                 if (co == null && !m.LaNhom && d.ChiTieu.Any(c => !c.LaNhom && string.Equals(c.Ma, m.Ma, StringComparison.OrdinalIgnoreCase))) co = d.ChiTieu.First(c => string.Equals(c.Ma, m.Ma, StringComparison.OrdinalIgnoreCase));
                 if (co == null)
                 {
@@ -420,7 +425,7 @@ namespace BaoCaoSXKD
                     moi.Id = d.CapId();
                     int i = truoc == null ? d.ChiTieu.Count : d.ChiTieu.IndexOf(truoc) + 1;
                     d.ChiTieu.Insert(i, moi);
-                    them.Add(m.LaNhom ? "nhóm " + m.Ma + " " + m.Ten : m.Ma + " " + m.Ten);
+                    them.Add(m.LaNhom ? ("nhóm " + m.Ma + " " + m.Ten).Replace("  ", " ") : m.Ma + " " + m.Ten);
                     co = moi;
                 }
                 truoc = co;

@@ -66,6 +66,8 @@ namespace BaoCaoSXKD
             new Cot("5", "E", "KD7", Loai.Thang), new Cot("5", "H", "KD8", Loai.Thang), new Cot("5", "F", "KD9", Loai.Thang), new Cot("5", "G", "KD10", Loai.Thang),
             new Cot("5", "K", "KD13", Loai.Thang), new Cot("5", "L", "KD14", Loai.Thang), new Cot("5", "M", "KD15", Loai.Thang),
             new Cot("5", "P", "KD6", Loai.KeHoach),
+            // xử lý gian lận (truy thu): Q số hộ / vụ, R lượng nước, S số tiền
+            new Cot("5", "Q", "KD21", Loai.Thang), new Cot("5", "R", "KD22", Loai.Thang), new Cot("5", "S", "KD23", Loai.Thang),
             // Bảng 6 của trang tháng là số từ đầu năm (tồn từ kỳ 12 năm trước, phát hành, thu được tới kỳ báo cáo):
             // ghi vào lũy kế; số riêng của tháng lấy ở trang "Thu HĐ" (mục 6.1).
             new Cot("6", "C", "TH1", Loai.LuyKe), new Cot("6", "E", "TH2", Loai.LuyKe), new Cot("6", "G+I", "TH3", Loai.LuyKe),

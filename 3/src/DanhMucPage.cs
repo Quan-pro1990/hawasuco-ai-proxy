@@ -207,7 +207,10 @@ namespace BaoCaoSXKD
                 System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         }
 
-        bool SuaForm(ChiTieu c, bool moi)
+        bool SuaForm(ChiTieu c, bool moi) { return SuaForm(FindForm(), phien, c, moi); }
+
+        /// <summary>Hộp thoại thêm / sửa chỉ tiêu hoặc nhóm (dùng cả ở trang Nhập số liệu).</summary>
+        public static bool SuaForm(IWin32Window owner, PhienLam phien, ChiTieu c, bool moi)
         {
             var h = new HopThoai(c.LaNhom ? (moi ? "Thêm nhóm chỉ tiêu" : "Sửa nhóm") : (moi ? "Thêm chỉ tiêu" : "Sửa chỉ tiêu " + c.Ma), 380);
             var ma = h.Them("Mã", HopThoai.O(c.Ma));
@@ -216,7 +219,7 @@ namespace BaoCaoSXKD
             {
                 h.ThemGhiChu("Dòng nhóm (vd \"A. SẢN XUẤT\") chỉ là tiêu đề, không có số.");
                 h.KiemTra = () => ten.Text.Trim().Length == 0 ? "Nhập tên nhóm" : null;
-                if (h.ShowDialog(FindForm()) != DialogResult.OK) return false;
+                if (h.ShowDialog(owner) != DialogResult.OK) return false;
                 c.Ma = ma.Text.Trim();
                 c.Ten = ten.Text.Trim();
                 return true;
@@ -270,7 +273,7 @@ namespace BaoCaoSXKD
                 if (coSo.SelectedIndex == 0 && luyKe.SelectedIndex == 3) return "Lũy kế \"tính lại theo công thức\" chỉ dùng cho chỉ tiêu có công thức";
                 return null;
             };
-            if (h.ShowDialog(FindForm()) != DialogResult.OK) return false;
+            if (h.ShowDialog(owner) != DialogResult.OK) return false;
             c.Ma = ma.Text.Trim();
             c.Ten = ten.Text.Trim();
             c.Dvt = dvt.Text.Trim();

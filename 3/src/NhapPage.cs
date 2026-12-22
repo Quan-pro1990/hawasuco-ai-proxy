@@ -20,7 +20,7 @@ namespace BaoCaoSXKD
         readonly PhienLam phien;
         readonly ComboBox cboKy, cboXem;
         readonly CheckBox chkThieu;
-        readonly Button btnTao, btnThongTin, btnKhoa, btnXuat, btnThem;
+        readonly Button btnTao, btnThongTin, btnKhoa, btnXuat, btnThem, btnDong;
         readonly Label lblTrangThai;
         readonly LuoiNhap grid;
         readonly ListBox lstCanhBao;
@@ -79,6 +79,16 @@ namespace BaoCaoSXKD
             btnXuat.Margin = Ui.Pad(0, 4, 8, 0);
             btnXuat.Click += (s, e) => { KetThucSua(); if (phien.KyChon != null) XuatExcel.XuatBaoCaoThang(this, phien, phien.KyChon); };
             top.Controls.Add(btnXuat);
+            btnDong = Ui.MakeButton("+ Thêm dòng", false);
+            btnDong.Margin = Ui.Pad(0, 4, 8, 0);
+            tip.SetToolTip(btnDong, "Thêm chỉ tiêu hoặc dòng tiêu đề ngay dưới dòng đang chọn (như bên phần mềm thất thoát); có ngay ở các báo cáo");
+            var menuDong = new ContextMenuStrip { Font = Ui.Base };
+            menuDong.Items.Add("Thêm chỉ tiêu dưới dòng đang chọn…", null, (s, e) => ThemDong(false));
+            menuDong.Items.Add("Thêm dòng tiêu đề (nhóm) dưới dòng đang chọn…", null, (s, e) => ThemDong(true));
+            menuDong.Items.Add(new ToolStripSeparator());
+            menuDong.Items.Add("Sửa dòng đang chọn…", null, (s, e) => SuaDong());
+            btnDong.Click += (s, e) => { KetThucSua(); menuDong.Show(btnDong, new Point(0, btnDong.Height)); };
+            top.Controls.Add(btnDong);
             btnThem = Ui.MakeButton("⋯", false);
             btnThem.MinimumSize = new Size(Ui.S(40), Ui.S(34));
             btnThem.Margin = Ui.Pad(0, 4, 0, 0);
@@ -191,6 +201,63 @@ namespace BaoCaoSXKD
         {
             int so = k.SoThu + 1;
             return KyBaoCao.ThangCua(so) + "/" + KyBaoCao.NamCua(so);
+        }
+
+        ChiTieu DongChon
+        {
+            get
+            {
+                int r = grid.CurrentCell == null ? -1 : grid.CurrentCell.RowIndex;
+                return r >= 0 && r < dong.Count ? dong[r] : null;
+            }
+        }
+
+        /// <summary>Thêm chỉ tiêu / dòng tiêu đề ngay dưới dòng đang chọn; gợi ý mã kế tiếp (vd sau KD20 là KD21).</summary>
+        void ThemDong(bool nhom)
+        {
+            ChiTieu chon = DongChon;
+            var c = new ChiTieu { LaNhom = nhom, TangLaTot = true };
+            if (!nhom) c.Ma = GoiYMa(chon);
+            if (!DanhMucPage.SuaForm(FindForm(), phien, c, true)) return;
+            c.Id = phien.Dl.CapId();
+            int i = chon == null ? phien.Dl.ChiTieu.Count : phien.Dl.ChiTieu.IndexOf(chon) + 1;
+            phien.Dl.ChiTieu.Insert(i, c);
+            phien.Luu(this);
+            if (chkThieu.Checked) chkThieu.Checked = false;
+            NapLuoi();
+            int r = dong.IndexOf(c);
+            if (r >= 0) try { grid.CurrentCell = grid.Rows[r].Cells[nhom ? 1 : (DonViXem < 0 ? 3 : cNay)]; } catch (InvalidOperationException) { }
+        }
+
+        void SuaDong()
+        {
+            ChiTieu c = DongChon;
+            if (c == null) return;
+            var ban = c.Chep();
+            if (!DanhMucPage.SuaForm(FindForm(), phien, ban, false)) return;
+            if (!string.Equals(c.Ma, ban.Ma, StringComparison.OrdinalIgnoreCase))
+            {
+                Ui.Error(FindForm(), "Đổi mã chỉ tiêu ở trang Danh mục chỉ tiêu (để các công thức dùng mã cũ tự đổi theo).");
+                return;
+            }
+            phien.Dl.ChiTieu[phien.Dl.ChiTieu.IndexOf(c)] = ban;
+            phien.Luu(this);
+            NapLuoi();
+        }
+
+        string GoiYMa(ChiTieu chon)
+        {
+            if (chon == null || chon.LaNhom) return "";
+            var m = System.Text.RegularExpressions.Regex.Match(chon.Ma ?? "", @"^([A-Za-z]+)(\d+)$");
+            if (!m.Success) return "";
+            string dau = m.Groups[1].Value;
+            int max = 0;
+            foreach (ChiTieu x in phien.Dl.ChiTieu)
+            {
+                var k = System.Text.RegularExpressions.Regex.Match(x.Ma ?? "", @"^" + dau + @"(\d+)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                if (k.Success) max = Math.Max(max, int.Parse(k.Groups[1].Value));
+            }
+            return dau + (max + 1);
         }
 
         void NapLuoi()

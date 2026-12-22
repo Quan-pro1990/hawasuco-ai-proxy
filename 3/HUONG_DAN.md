@@ -146,7 +146,7 @@ Theo mẫu báo cáo của công ty, 6 đơn vị là **Đội CN số 1 … 6**
 | Nhóm | Chỉ tiêu |
 |---|---|
 | I. Sản xuất nước | SX1 phát ra, SX2 mua sỉ liên doanh, SX3–SX5 sản lượng tính định mức, SX6 điện, SX7 dầu, SX8 PAC, SX9 clo, SX10–SX12 mức dùng PAC, clo (g/m³), điện (W/m³) |
-| II. Kinh doanh | KD1 chuẩn thu, KD2 tỷ lệ thất thoát, KD3 doanh thu tiền nước, KD4 giá bán bình quân, KD5 lắp đặt TLK, KD6 thay TLK (= hư + định kỳ), KD9–KD15 nâng dời, bồi hoàn, kiểm tra, bấm chì, sửa chữa, cúp, mở nước, KD16 số khách hàng (4 loại giá) |
+| II. Kinh doanh | KD1 chuẩn thu, KD2 tỷ lệ thất thoát, KD3 doanh thu tiền nước, KD4 giá bán bình quân, KD5 lắp đặt TLK, KD6 thay TLK (= hư + định kỳ), KD9–KD15 nâng dời, bồi hoàn, kiểm tra, bấm chì, sửa chữa, cúp, mở nước, KD16 số khách hàng (4 loại giá), KD21–KD23 xử lý truy thu KH gian lận (số vụ, lượng nước, tiền nước; bảng 5 cột Q, R, S) |
 | III. Thu hoá đơn | TH1–TH5 hoá đơn tồn, phát hành, thu được, tồn cuối kỳ; TH6 tỷ lệ thu hoá đơn; TH7 tỷ lệ tồn (‰) |
 | IV. Lao động | LD1 nhân sự các đội, LD2 tổng nhân sự (= đội + phòng ban), LD3–LD6 Ban Giám đốc và 3 phòng, LD7–LD14 các nội dung khác |
 | VI. Mua nước sỉ | MS1–MS10 sản lượng và thành tiền của 5 nhà đầu tư |
@@ -190,6 +190,8 @@ Khi phần mềm Thất thoát nước lưu số mới, phần mềm SXKD tự �
    - **Bảng đội và khu vực**: như bảng tất cả đơn vị, thêm cột từng khu vực ngay sau đội của nó. Chọn riêng một khu vực
      (dòng "↳ …" trong danh sách) để xem tháng trước, cùng kỳ, lũy kế của khu vực đó. Số khu vực dùng cho các phụ lục theo khu vực.
    - Ô nhập **nền cam** là ô còn trống. Đánh dấu **Chỉ hiện ô còn thiếu** để chỉ còn các chỉ tiêu cần nhập thêm của tháng đang chọn.
+   - **+ Thêm dòng** (như bên phần mềm thất thoát): thêm chỉ tiêu hoặc dòng tiêu đề ngay dưới dòng đang chọn, phần mềm gợi ý mã kế tiếp
+     (vd sau KD23 là KD24). Dòng mới có ngay ở báo cáo tháng, tổng hợp, biểu đồ. Sắp xếp, xoá, đổi mã ở trang Danh mục chỉ tiêu.
 3. Gõ số vào ô nền vàng, Enter xuống ô kế tiếp. Ctrl+V dán cả khối từ Excel. Delete xoá ô. Mỗi lần sửa đều tự lưu.
 4. Xem khung **Kiểm tra số liệu** phía dưới: chỉ tiêu chưa nhập, số âm, tỷ lệ trên 100%, tăng/giảm bất thường so với
    tháng trước (ngưỡng mặc định 30%, đổi trong Cài đặt). Bấm đúp một dòng để tới ô cần sửa.
