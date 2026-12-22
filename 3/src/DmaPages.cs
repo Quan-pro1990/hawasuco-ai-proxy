@@ -1,0 +1,677 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Windows.Forms;
+
+namespace BaoCaoSXKD
+{
+    /// <summary>Chọn đội / năm dùng chung cho 2 trang thất thoát DMA.</summary>
+    static class ChonDma
+    {
+        public static void NapDoi(PhienLam p, ComboBox cbo, int giu)
+        {
+            cbo.Items.Clear();
+            foreach (DonVi d in p.Dl.DonViDangDung) cbo.Items.Add(new MucChon<int>(d.Id, d.Ten));
+            int chon = 0;
+            if (giu == 0)
+            {
+                // mặc định: đội đầu tiên đã có vùng DMA
+                for (int i = 0; i < cbo.Items.Count; i++)
+                    if (p.Dma.Dl.CuaDoi(((MucChon<int>)cbo.Items[i]).GiaTri).Count > 0) { chon = i; break; }
+            }
+            else
+                for (int i = 0; i < cbo.Items.Count; i++)
+                    if (((MucChon<int>)cbo.Items[i]).GiaTri == giu) chon = i;
+            if (cbo.Items.Count > 0) cbo.SelectedIndex = chon;
+        }
+
+        public static void NapNam(PhienLam p, ComboBox cbo, int doi, int giu)
+        {
+            var nam = new SortedSet<int>(p.Dma.Dl.CacNam(doi));
+            int namNay = p.KyChon != null ? p.KyChon.Nam : DateTime.Today.Year;
+            nam.Add(namNay);
+            nam.Add(namNay + 1);
+            if (giu > 0) nam.Add(giu);
+            cbo.Items.Clear();
+            foreach (int n in nam) cbo.Items.Add(new MucChon<int>(n, "Năm " + n));
+            int muon = giu > 0 ? giu : (p.Dma.Dl.CacNam(doi).Count > 0 ? p.Dma.Dl.CacNam(doi).Max() : namNay);
+            for (int i = 0; i < cbo.Items.Count; i++) if (((MucChon<int>)cbo.Items[i]).GiaTri == muon) cbo.SelectedIndex = i;
+        }
+
+        public static int Gia(ComboBox c)
+        {
+            var m = c.SelectedItem as MucChon<int>;
+            return m == null ? 0 : m.GiaTri;
+        }
+    }
+
+    // ====================================================================================================
+    /// <summary>Nhập số liệu thất thoát theo vùng DMA / DMZ (theo kỳ hoá đơn hoặc cả năm một vùng).</summary>
+    public class DmaNhapPage : UserControl, ITrang
+    {
+        readonly PhienLam phien;
+        readonly ComboBox cboDoi, cboNam, cboXem;
+        readonly LuoiNhap grid;
+        readonly Label lblTom;
+        List<VungDmaSx> dong = new List<VungDmaSx>();
+        bool dangNap;
+
+        DuLieuDma Dl { get { return phien.Dma.Dl; } }
+        int Doi { get { return ChonDma.Gia(cboDoi); } }
+        int Nam { get { return ChonDma.Gia(cboNam); } }
+        int Xem { get { return ChonDma.Gia(cboXem); } }
+
+        public DmaNhapPage(PhienLam phien)
+        {
+            this.phien = phien;
+            BackColor = Ui.Background;
+            Font = Ui.Base;
+            Label sub;
+            var header = Ui.PageHeader("Nhập số liệu thất thoát vùng DMA",
+                "Riêng với số liệu SXKD tháng. Mỗi vùng mỗi kỳ hoá đơn nhập SL cấp vào vùng và SL chuẩn thu (nền vàng); SL thất thoát, tỷ lệ tự tính. Kỳ chỉ có tỷ lệ thì gõ thẳng vào cột TL TT. Luỹ kế năm = kỳ 02 đến kỳ 12 (tháng 1 đến 11).", out sub);
+            sub.MaximumSize = new Size(Ui.S(1100), 0);
+
+            var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, Padding = Ui.Pad(0, 2, 0, 8) };
+            cboDoi = Ui.MakeCombo(190);
+            cboNam = Ui.MakeCombo(110);
+            cboXem = Ui.MakeCombo(300);
+            cboDoi.Margin = cboNam.Margin = cboXem.Margin = Ui.Pad(0, 4, 8, 0);
+            bar.Controls.Add(cboDoi);
+            bar.Controls.Add(cboNam);
+            bar.Controls.Add(cboXem);
+            var bVung = Ui.MakeButton("Thông tin vùng / thêm dòng…", true);
+            bVung.Click += (s, e) => SuaVung();
+            var bGc = Ui.MakeButton("Ghi chú báo cáo…", false);
+            bGc.Click += (s, e) => SuaGhiChu();
+            var bNhap = Ui.MakeButton("Nhập từ Excel…", false);
+            bNhap.Click += (s, e) => NhapExcel();
+            var bXuat = Ui.MakeButton("Xuất file nhập liệu Excel…", false);
+            bXuat.Click += (s, e) =>
+            {
+                if (Doi == 0) return;
+                XuatExcel.LuuSo(FindForm(), phien, FileDma.SoNhapLieu(Dl, phien.Dl, Doi, Nam), "Nhap lieu that thoat DMA " + FileDma.TenDoiNgan(phien.Dl, Doi).Replace("Đ", "D") + " nam " + Nam);
+            };
+            foreach (Button b in new[] { bVung, bGc, bNhap, bXuat }) { b.Margin = Ui.Pad(0, 2, 8, 0); bar.Controls.Add(b); }
+
+            grid = new LuoiNhap { Dock = DockStyle.Fill };
+            grid.CoTheSua = CoTheSua;
+            grid.GhiO = (r, c, v) => GhiSo(r, c, v);
+            grid.XongNhieuO = () => { Luu(); NapGiaTri(); };
+            grid.CellParsing += Grid_CellParsing;
+            grid.CellEndEdit += (s, e) => NapGiaTri();
+            grid.CellFormatting += Grid_CellFormatting;
+            grid.DataError += (s, e) => { e.ThrowException = false; };
+
+            lblTom = Ui.MakeLabel("", Ui.Small, Ui.Muted);
+            lblTom.Dock = DockStyle.Bottom;
+            lblTom.Padding = Ui.Pad(0, 6, 0, 0);
+
+            Controls.Add(grid);
+            Controls.Add(lblTom);
+            Controls.Add(bar);
+            Controls.Add(header);
+
+            cboDoi.SelectedIndexChanged += (s, e) => { if (dangNap) return; dangNap = true; ChonDma.NapNam(phien, cboNam, Doi, 0); NapXem(0); dangNap = false; NapLuoi(); };
+            cboNam.SelectedIndexChanged += (s, e) => { if (dangNap) return; dangNap = true; NapXem(Xem); dangNap = false; NapLuoi(); };
+            cboXem.SelectedIndexChanged += (s, e) => { if (!dangNap) NapLuoi(); };
+        }
+
+        public void KhiHien()
+        {
+            dangNap = true;
+            int doi = Doi, nam = Nam, xem = Xem;
+            ChonDma.NapDoi(phien, cboDoi, doi);
+            ChonDma.NapNam(phien, cboNam, Doi, doi == Doi ? nam : 0);
+            NapXem(doi == Doi ? xem : 0);
+            dangNap = false;
+            NapLuoi();
+        }
+
+        public void KetThucSua()
+        {
+            if (grid.IsCurrentCellInEditMode) grid.EndEdit();
+        }
+
+        void NapXem(int giu)
+        {
+            cboXem.Items.Clear();
+            int kyCuoi = 0;
+            var vung = Dl.CuaDoi(Doi);
+            for (int ky = 1; ky <= 12; ky++)
+            {
+                cboXem.Items.Add(new MucChon<int>(ky, "Nhập theo kỳ: " + FileDma.TenKy(Nam, ky) + " (tháng " + FileDma.TenThang(Nam, ky) + ")"));
+                foreach (var v in vung) if (Dl.Lay(v.Id, Nam, ky) != null) { kyCuoi = ky; break; }
+            }
+            foreach (var v in vung)
+                cboXem.Items.Add(new MucChon<int>(-v.Id, "Cả năm một vùng: " + (v.Loai == LoaiVungDma.TongDoi ? FileDma.TenDoiDai(phien.Dl, Doi) : v.TenHien)));
+            int muon = giu != 0 ? giu : Math.Max(1, kyCuoi);
+            int chon = 0;
+            for (int i = 0; i < cboXem.Items.Count; i++) if (((MucChon<int>)cboXem.Items[i]).GiaTri == muon) chon = i;
+            if (cboXem.Items.Count > 0) cboXem.SelectedIndex = chon;
+        }
+
+        bool TheoKy { get { return Xem > 0; } }
+
+        void NapLuoi()
+        {
+            grid.SuspendLayout();
+            grid.Rows.Clear();
+            grid.Columns.Clear();
+            dong = Dl.CuaDoi(Doi);
+            if (TheoKy)
+            {
+                grid.Columns.Add(Ui.Col("Vùng DMA", 230, false));
+                grid.Columns.Add(Ui.Col("DMZ", 250, false));
+                grid.Columns.Add(Ui.Col("Số hộ KH", 80, true));
+                grid.Columns.Add(Ui.Col("SL cấp vào vùng (m³)", 120, true));
+                grid.Columns.Add(Ui.Col("SL chuẩn thu (m³)", 120, true));
+                grid.Columns.Add(Ui.Col("SL thất thoát (m³)", 110, true));
+                grid.Columns.Add(Ui.Col("TL TT (%)", 80, true));
+                grid.Columns.Add(Ui.Col("TL kỳ trước (%)", 90, true));
+                grid.Columns.Add(Ui.Col("Tăng / giảm (điểm %)", 95, true));
+                grid.Columns.Add(Ui.Col("TL luỹ kế (%)", 90, true));
+                grid.Columns[0].Frozen = true;
+                grid.Columns[1].Frozen = true;
+                string dmaTruoc = null;
+                foreach (var v in dong)
+                {
+                    bool doi = v.Loai == LoaiVungDma.TongDoi;
+                    string dma = doi ? "" : (v.Dma == dmaTruoc ? "" : v.Dma);
+                    dmaTruoc = doi ? null : v.Dma;
+                    grid.Rows.Add(dma, doi ? "Tổng " + FileDma.TenDoiDai(phien.Dl, Doi) : v.Dmz, So.Hien(Dl.SoHo(v), 0));
+                }
+            }
+            else
+            {
+                grid.Columns.Add(Ui.Col("Tháng", 90, false));
+                grid.Columns.Add(Ui.Col("Kỳ hoá đơn", 110, false));
+                grid.Columns.Add(Ui.Col("SL cấp vào vùng (m³)", 140, true));
+                grid.Columns.Add(Ui.Col("SL chuẩn thu (m³)", 140, true));
+                grid.Columns.Add(Ui.Col("SL thất thoát (m³)", 130, true));
+                grid.Columns.Add(Ui.Col("TL TT (%)", 100, true));
+                for (int ky = 1; ky <= 12; ky++) grid.Rows.Add(FileDma.TenThang(Nam, ky), FileDma.TenKy(Nam, ky));
+                grid.Rows.Add("Luỹ kế năm " + Nam, "");
+            }
+            grid.ResumeLayout();
+            NapGiaTri();
+            if (grid.RowCount > 0) grid.DenONhap(0, TheoKy ? 3 : 2);
+        }
+
+        /// <summary>Ô (r, c) là vùng nào, kỳ nào, trường nào (0 cấp vào, 1 chuẩn thu, 2 tỷ lệ; -1 không nhập).</summary>
+        bool Muc(int r, int c, out VungDmaSx v, out int ky, out int truong)
+        {
+            v = null; ky = 0; truong = -1;
+            if (TheoKy)
+            {
+                if (r < 0 || r >= dong.Count) return false;
+                v = dong[r]; ky = Xem;
+                truong = c == 3 ? 0 : c == 4 ? 1 : c == 6 ? 2 : -1;
+            }
+            else
+            {
+                v = Dl.Vung.FirstOrDefault(x => x.Id == -Xem);
+                if (v == null || r < 0 || r >= 12) return false;
+                ky = r + 1;
+                truong = c == 2 ? 0 : c == 3 ? 1 : c == 5 ? 2 : -1;
+            }
+            return true;
+        }
+
+        bool CoTheSua(int r, int c)
+        {
+            VungDmaSx v; int ky, truong;
+            if (!Muc(r, c, out v, out ky, out truong) || truong < 0) return false;
+            if (truong < 2) return true;
+            SoDma s = Dl.Lay(v.Id, Nam, ky);
+            return s == null || s.CapVao == null || s.ChuanThu == null;
+        }
+
+        bool GhiSo(int r, int c, double? val)
+        {
+            VungDmaSx v; int ky, truong;
+            if (!Muc(r, c, out v, out ky, out truong) || truong < 0) return false;
+            SoDma s = Dl.LayHoacTao(v.Id, Nam, ky);
+            if (truong == 0) s.CapVao = val;
+            else if (truong == 1) s.ChuanThu = val;
+            else s.TyLe = val;
+            Dl.Don(v.Id, Nam, ky);
+            return true;
+        }
+
+        void Luu()
+        {
+            try { phien.Dma.Luu(); }
+            catch (Exception ex) { Ui.Error(FindForm(), "Không lưu được số liệu thất thoát DMA:\n" + ex.Message); }
+        }
+
+        void Grid_CellParsing(object sender, DataGridViewCellParsingEventArgs e)
+        {
+            string text = e.Value == null ? "" : e.Value.ToString();
+            double? v;
+            if (!So.TryDoc(text, out v))
+            {
+                grid.GiuO = true;
+                Ui.Error(FindForm(), "\"" + text + "\" không phải là số.");
+                e.Value = "";
+                e.ParsingApplied = true;
+                return;
+            }
+            GhiSo(e.RowIndex, e.ColumnIndex, v);
+            Luu();
+            e.Value = v.HasValue ? So.Nhap(v) : "";
+            e.ParsingApplied = true;
+        }
+
+        static string Sl(double? v) { return So.Hien(v, 0); }
+        static string Tl(double? v) { return So.Hien(v, 2); }
+
+        void NapGiaTri()
+        {
+            int nam = Nam;
+            if (TheoKy)
+            {
+                int ky = Xem;
+                int coSo = 0;
+                for (int r = 0; r < dong.Count; r++)
+                {
+                    var v = dong[r];
+                    KqDma k = Dl.Tinh(v.Id, nam, ky);
+                    KqDma t = ky > 1 ? Dl.Tinh(v.Id, nam, ky - 1) : Dl.Tinh(v.Id, nam - 1, 12);
+                    KqDma l = Dl.LuyKe(v.Id, nam, ky);
+                    var row = grid.Rows[r];
+                    row.Cells[3].Value = Sl(k.CapVao);
+                    row.Cells[4].Value = Sl(k.ChuanThu);
+                    row.Cells[5].Value = Sl(k.ThatThoat);
+                    row.Cells[6].Value = Tl(k.TyLe);
+                    row.Cells[6].Tag = k.TyLe;
+                    row.Cells[7].Value = Tl(t.TyLe);
+                    double? lech = k.TyLe.HasValue && t.TyLe.HasValue ? k.TyLe - t.TyLe : null;
+                    row.Cells[8].Value = lech.HasValue ? (lech.Value > 0 ? "+" : "") + So.Hien(lech, 2) : "";
+                    row.Cells[8].Tag = lech;
+                    row.Cells[9].Value = Tl(l.TyLe);
+                    row.Cells[9].Tag = l.TyLe;
+                    if (k.CoSo) coSo++;
+                }
+                lblTom.Text = FileDma.TenKy(nam, ky) + ": " + coSo + "/" + dong.Count + " vùng đã có số. Dòng nền xanh là đồng hồ tổng (Tổng DMA, toàn đội). Ctrl+V dán khối số từ Excel, Delete xoá ô.";
+            }
+            else
+            {
+                var v = Dl.Vung.FirstOrDefault(x => x.Id == -Xem);
+                if (v == null) return;
+                for (int ky = 1; ky <= 13; ky++)
+                {
+                    KqDma k = ky <= 12 ? Dl.Tinh(v.Id, nam, ky) : Dl.LuyKe(v.Id, nam, 12);
+                    var row = grid.Rows[ky - 1];
+                    row.Cells[2].Value = Sl(k.CapVao);
+                    row.Cells[3].Value = Sl(k.ChuanThu);
+                    row.Cells[4].Value = Sl(k.ThatThoat);
+                    row.Cells[5].Value = Tl(k.TyLe);
+                    row.Cells[5].Tag = k.TyLe;
+                }
+                lblTom.Text = (v.Loai == LoaiVungDma.TongDoi ? FileDma.TenDoiDai(phien.Dl, Doi) : v.Dma + " / " + v.Dmz)
+                    + (Dl.SoHo(v).HasValue ? " - " + So.Hien(Dl.SoHo(v), 0) + " hộ" : "") + (string.IsNullOrEmpty(v.KichCo) ? "" : ", TLK " + v.KichCo)
+                    + ". Luỹ kế năm cộng kỳ 02 đến kỳ 12.";
+            }
+            grid.Invalidate();
+        }
+
+        void Grid_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (e.RowIndex < 0) return;
+            int r = e.RowIndex, c = e.ColumnIndex;
+            bool tong = false, doi = false, lk = false;
+            if (TheoKy && r < dong.Count) { tong = dong[r].LaTong; doi = dong[r].Loai == LoaiVungDma.TongDoi; }
+            if (!TheoKy && r == 12) lk = true;
+            if (tong || lk) e.CellStyle.BackColor = doi || lk ? Ui.GroupRow : Ui.AreaRow;
+            if (tong || lk) e.CellStyle.Font = Ui.BaseBold;
+            if (CoTheSua(r, c)) e.CellStyle.BackColor = Ui.Input;
+            object tag = grid.Rows[r].Cells[c].Tag;
+            if (tag is double && (double)tag < 0) e.CellStyle.ForeColor = Ui.Danger;
+            if (TheoKy && c == 8 && tag is double) e.CellStyle.ForeColor = (double)tag > 0 ? Ui.Danger : Ui.Success;
+            if ((TheoKy && c == 6) || (!TheoKy && c == 5)) e.CellStyle.Font = Ui.BaseBold;
+        }
+
+        // ------------------------------------------------------------------ thông tin vùng, ghi chú, Excel
+
+        void SuaVung()
+        {
+            if (Doi == 0) return;
+            KetThucSua();
+            if (ThongTinVungForm.Sua(FindForm(), phien, Doi))
+            {
+                Luu();
+                dangNap = true;
+                NapXem(Xem);
+                dangNap = false;
+                NapLuoi();
+            }
+        }
+
+        void SuaGhiChu()
+        {
+            if (Doi == 0) return;
+            var f = new HopThoai("Ghi chú báo cáo thất thoát DMA - " + FileDma.TenDoiDai(phien.Dl, Doi) + " năm " + Nam, 640);
+            var t = new TextBox { Multiline = true, ScrollBars = ScrollBars.Vertical, Height = Ui.S(240), Font = Ui.Base, AcceptsReturn = true, WordWrap = true };
+            t.Text = string.Join("\r\n", Dl.LayGhiChu(Doi, Nam));
+            f.ThemGhiChu("Mỗi dòng một ghi chú; in ở cuối báo cáo Tổng hợp tỷ lệ thất thoát (dòng \"Ghi chú:\").");
+            f.Them(null, t);
+            using (f)
+            {
+                f.AcceptButton = null;
+                if (f.ShowDialog(FindForm()) != DialogResult.OK) return;
+            }
+            Dl.DatGhiChu(Doi, Nam, t.Text.Replace("\r\n", "\n").Split('\n'));
+            Luu();
+        }
+
+        void NhapExcel()
+        {
+            if (Doi == 0) return;
+            KetThucSua();
+            using (var d = new OpenFileDialog { Filter = "File nhập liệu thất thoát DMA (*.xlsx)|*.xlsx", Title = "Chọn file nhập liệu thất thoát DMA" })
+            {
+                if (d.ShowDialog(FindForm()) != DialogResult.OK) return;
+                if (!Ui.Confirm(FindForm(), "Nạp file vào " + FileDma.TenDoiDai(phien.Dl, Doi) + "?\n\nDanh sách vùng của đội sẽ theo file (vùng trùng tên giữ số các năm khác), số liệu và ghi chú của năm trong file (ô B2 trang \"Nhập liệu\") được thay bằng số trong file.")) return;
+                try
+                {
+                    FileDma.KetQuaNhap kq = FileDma.Nhap(d.FileName, Dl, Doi);
+                    Luu();
+                    dangNap = true;
+                    ChonDma.NapNam(phien, cboNam, Doi, kq.Nam);
+                    NapXem(0);
+                    dangNap = false;
+                    NapLuoi();
+                    Ui.Info(FindForm(), "Đã nạp. " + kq.TomTat());
+                }
+                catch (Exception ex)
+                {
+                    Ui.Error(FindForm(), "Không nạp được file:\n" + ex.Message);
+                }
+            }
+        }
+    }
+
+    // ====================================================================================================
+    /// <summary>Sửa danh sách vùng DMA / DMZ của một đội: thêm dòng, xoá, đổi thứ tự (như cấu trúc bên phần mềm thất thoát).</summary>
+    class ThongTinVungForm : Form
+    {
+        readonly DataGridView g;
+        static readonly string[] TenLoai = { "Vùng (DMZ)", "Tổng DMA", "Tổng đội" };
+
+        public static bool Sua(IWin32Window owner, PhienLam p, int doi)
+        {
+            using (var f = new ThongTinVungForm(p, doi))
+                return f.ShowDialog(owner) == DialogResult.OK;
+        }
+
+        readonly PhienLam phien;
+        readonly int doi;
+
+        ThongTinVungForm(PhienLam p, int doi)
+        {
+            phien = p;
+            this.doi = doi;
+            Text = "Thông tin vùng DMA - " + FileDma.TenDoiDai(p.Dl, doi);
+            Font = Ui.Base;
+            AutoScaleMode = AutoScaleMode.None;
+            StartPosition = FormStartPosition.CenterParent;
+            Size = new Size(Ui.S(1240), Ui.S(720));
+            MinimizeBox = false;
+            ShowInTaskbar = false;
+            BackColor = Ui.Surface;
+            Padding = Ui.Pad(12);
+
+            g = new DataGridView { Dock = DockStyle.Fill };
+            Ui.StyleGrid(g);
+            g.EditMode = DataGridViewEditMode.EditOnKeystrokeOrF2;
+            g.SelectionMode = DataGridViewSelectionMode.CellSelect;
+            g.Columns.Add(Ui.Col("Vùng DMA", 250, false));
+            g.Columns.Add(Ui.Col("DMZ / đồng hồ", 270, false));
+            var loai = new DataGridViewComboBoxColumn { HeaderText = "Loại dòng", Width = Ui.S(120), FlatStyle = FlatStyle.Flat, DisplayStyleForCurrentCellOnly = true };
+            loai.Items.AddRange(TenLoai);
+            g.Columns.Add(loai);
+            g.Columns.Add(Ui.Col("Số hộ KH", 80, true));
+            g.Columns.Add(Ui.Col("Kích cỡ TLK", 110, false));
+            g.Columns.Add(Ui.Col("Vị trí lắp", 170, false));
+            g.Columns.Add(Ui.Col("Ghi chú", 240, false));
+            foreach (DataGridViewColumn c in g.Columns) c.DefaultCellStyle.WrapMode = DataGridViewTriState.False;
+            g.DataError += (s, e) => { e.ThrowException = false; };
+            g.CellFormatting += (s, e) =>
+            {
+                if (e.RowIndex < 0) return;
+                string l = g.Rows[e.RowIndex].Cells[2].Value as string;
+                if (l != null && l != TenLoai[0]) { e.CellStyle.BackColor = Ui.AreaRow; e.CellStyle.Font = Ui.BaseBold; }
+            };
+            foreach (var v in p.Dma.Dl.CuaDoi(doi)) ThemDong(g.RowCount, v);
+
+            var nut = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, Padding = Ui.Pad(0, 10, 0, 0) };
+            var bThem = Ui.MakeButton("+ Thêm dòng dưới dòng đang chọn", true);
+            bThem.Click += (s, e) =>
+            {
+                g.EndEdit();
+                int r = g.CurrentCell == null ? g.RowCount - 1 : g.CurrentCell.RowIndex;
+                string dma = r >= 0 ? (g.Rows[r].Cells[0].Value as string ?? "") : "";
+                if (r >= 0 && (g.Rows[r].Cells[2].Value as string) == TenLoai[2]) { r--; dma = ""; }
+                int moi = ThemDong(r + 1, new VungDmaSx { Dma = dma, Dmz = "", Loai = LoaiVungDma.Vung });
+                g.CurrentCell = g.Rows[moi].Cells[1];
+                g.BeginEdit(true);
+            };
+            var bXoa = Ui.MakeButton("Xoá dòng", false);
+            bXoa.Click += (s, e) =>
+            {
+                if (g.CurrentCell == null) return;
+                int r = g.CurrentCell.RowIndex;
+                if (!Ui.Confirm(this, "Xoá dòng \"" + (g.Rows[r].Cells[1].Value ?? g.Rows[r].Cells[0].Value) + "\"? Số liệu của dòng này cũng bị xoá khi bấm Lưu.")) return;
+                g.Rows.RemoveAt(r);
+            };
+            var bLen = Ui.MakeButton("▲ Lên", false);
+            bLen.Click += (s, e) => Doi(-1);
+            var bXuong = Ui.MakeButton("▼ Xuống", false);
+            bXuong.Click += (s, e) => Doi(1);
+            var huy = Ui.MakeButton("Huỷ", false);
+            huy.DialogResult = DialogResult.Cancel;
+            var ok = Ui.MakeButton("Lưu", true);
+            ok.Click += (s, e) => { if (Luu()) DialogResult = DialogResult.OK; };
+            foreach (Button b in new[] { bThem, bXoa, bLen, bXuong }) nut.Controls.Add(b);
+            nut.Controls.Add(new Label { Width = Ui.S(80) });
+            nut.Controls.Add(ok);
+            nut.Controls.Add(huy);
+            CancelButton = huy;
+
+            var ghi = Ui.MakeLabel("Các DMZ cùng một vùng DMA ghi cùng tên ở cột \"Vùng DMA\" và nằm liền nhau. Dòng \"Tổng DMA\" là đồng hồ tổng của vùng DMA (in đậm, nền xanh trong báo cáo); dòng \"Tổng đội\" là toàn đội (SL phát ra), để trống số hộ thì tự cộng. Dòng mới có ngay ở trang nhập liệu và báo cáo.", Ui.Small, Ui.Muted);
+            ghi.Dock = DockStyle.Top;
+            ghi.MaximumSize = new Size(Ui.S(1200), 0);
+            ghi.Padding = Ui.Pad(0, 0, 0, 8);
+            Controls.Add(g);
+            Controls.Add(ghi);
+            Controls.Add(nut);
+        }
+
+        int ThemDong(int r, VungDmaSx v)
+        {
+            g.Rows.Insert(r, v.Dma, v.Dmz, TenLoai[(int)v.Loai], v.SoHo.HasValue ? So.Hien(v.SoHo, 0) : "", v.KichCo, v.ViTri, v.GhiChu);
+            g.Rows[r].Tag = v.Id;
+            return r;
+        }
+
+        void Doi(int d)
+        {
+            if (g.CurrentCell == null) return;
+            g.EndEdit();
+            int r = g.CurrentCell.RowIndex, c = g.CurrentCell.ColumnIndex;
+            int r2 = r + d;
+            if (r2 < 0 || r2 >= g.RowCount) return;
+            DataGridViewRow row = g.Rows[r];
+            g.Rows.RemoveAt(r);
+            g.Rows.Insert(r2, row);
+            g.CurrentCell = g.Rows[r2].Cells[c];
+        }
+
+        bool Luu()
+        {
+            g.EndEdit();
+            DuLieuDma dl = phien.Dma.Dl;
+            var moi = new List<VungDmaSx>();
+            foreach (DataGridViewRow row in g.Rows)
+            {
+                string dma = ((row.Cells[0].Value as string) ?? "").Trim();
+                string dmz = ((row.Cells[1].Value as string) ?? "").Trim();
+                int loai = Array.IndexOf(TenLoai, row.Cells[2].Value as string);
+                if (dma.Length == 0 && dmz.Length == 0) continue;
+                double? ho;
+                string sho = (row.Cells[3].Value ?? "").ToString();
+                if (!So.TryDoc(sho, out ho)) { Ui.Error(this, "Số hộ \"" + sho + "\" không phải là số (dòng " + (row.Index + 1) + ")."); return false; }
+                int id = row.Tag is int ? (int)row.Tag : 0;
+                var cu = dl.Vung.FirstOrDefault(x => x.Id == id && id > 0);
+                moi.Add(new VungDmaSx
+                {
+                    Id = cu != null ? id : 0,
+                    DoiId = doi,
+                    Dma = dma.Length == 0 ? dmz : dma,
+                    Dmz = dmz,
+                    Loai = (LoaiVungDma)Math.Max(0, loai),
+                    SoHo = ho,
+                    KichCo = ((row.Cells[4].Value as string) ?? "").Trim(),
+                    ViTri = ((row.Cells[5].Value as string) ?? "").Trim(),
+                    GhiChu = ((row.Cells[6].Value as string) ?? "").Trim()
+                });
+            }
+            if (moi.Count(v => v.Loai == LoaiVungDma.TongDoi) > 1) { Ui.Error(this, "Chỉ được một dòng \"Tổng đội\"."); return false; }
+            var cuDoi = dl.CuaDoi(doi);
+            var giu = new HashSet<int>(moi.Where(v => v.Id > 0).Select(v => v.Id));
+            var xoa = cuDoi.Where(v => !giu.Contains(v.Id)).ToList();
+            if (xoa.Count > 0 && !Ui.Confirm(this, "Xoá " + xoa.Count + " dòng cùng số liệu của các dòng đó?\n" + string.Join("\n", xoa.Select(v => "- " + v.TenHien).Take(10)))) return false;
+            int viTri = dl.Vung.FindIndex(x => x.DoiId == doi);
+            if (viTri < 0) viTri = dl.Vung.Count;
+            foreach (var v in xoa) dl.XoaVung(v.Id);
+            dl.Vung.RemoveAll(v => v.DoiId == doi);
+            viTri = Math.Min(viTri, dl.Vung.Count);
+            foreach (var v in moi) if (v.Id == 0) v.Id = dl.CapId();
+            // tổng đội luôn ở cuối
+            var td = moi.FirstOrDefault(v => v.Loai == LoaiVungDma.TongDoi);
+            if (td != null) { moi.Remove(td); moi.Add(td); }
+            dl.Vung.InsertRange(viTri, moi);
+            return true;
+        }
+    }
+
+    // ====================================================================================================
+    /// <summary>Báo cáo thất thoát DMA: Tổng hợp tỷ lệ, Số liệu chi tiết, file nhập liệu — xem trước, in, xuất Excel.</summary>
+    public class DmaBaoCaoPage : UserControl, ITrang
+    {
+        readonly PhienLam phien;
+        readonly ComboBox cboDoi, cboNam;
+        readonly PictureBox anh;
+        readonly Panel khungAnh;
+        bool dangNap;
+
+        int Doi { get { return ChonDma.Gia(cboDoi); } }
+        int Nam { get { return ChonDma.Gia(cboNam); } }
+
+        public DmaBaoCaoPage(PhienLam phien)
+        {
+            this.phien = phien;
+            BackColor = Ui.Background;
+            Font = Ui.Base;
+            Label sub;
+            var header = Ui.PageHeader("Báo cáo thất thoát vùng DMA",
+                "Theo mẫu \"Thất thoát Đ1\": Tổng hợp tỷ lệ thất thoát (vùng DMA × DMZ, 12 kỳ, luỹ kế, ghi chú) và Số liệu chi tiết (SL cấp vào, chuẩn thu, thất thoát, tỷ lệ từng kỳ). Khổ A4 ngang, tỷ lệ âm chữ đỏ.", out sub);
+            sub.MaximumSize = new Size(Ui.S(1100), 0);
+            var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = Ui.Pad(0, 2, 0, 8) };
+            cboDoi = Ui.MakeCombo(190);
+            cboNam = Ui.MakeCombo(110);
+            cboDoi.Margin = cboNam.Margin = Ui.Pad(0, 4, 8, 0);
+            bar.Controls.Add(cboDoi);
+            bar.Controls.Add(cboNam);
+
+            var list = new FlowLayoutPanel { Dock = DockStyle.Left, Width = Ui.S(560), FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
+            list.Controls.Add(The("Tổng hợp tỷ lệ thất thoát", "Một trang: các vùng DMA, DMZ, số hộ, kích cỡ TLK, tỷ lệ thất thoát kỳ 1 đến kỳ 12, luỹ kế năm, cột tổng đội và ghi chú.",
+                () => Mot(true, false)));
+            list.Controls.Add(The("Số liệu chi tiết thất thoát", "Mỗi khối 3 vùng: tháng, kỳ hoá đơn, SL cấp vào vùng, SL chuẩn thu, SL thất thoát, TL TT (%), luỹ kế năm.",
+                () => Mot(false, true)));
+            list.Controls.Add(The("Báo cáo đầy đủ (1 file, 2 trang)", "Tổng hợp tỷ lệ và số liệu chi tiết trong cùng một file Excel.",
+                () => Mot(true, true)));
+            list.Controls.Add(The("File nhập liệu Excel", "Thông tin vùng, nhập liệu (ô vàng, công thức tự tính), ghi chú — điền sẵn số đã có. Gửi đội điền rồi nạp lại ở trang Nhập số liệu DMA > Nhập từ Excel.",
+                () => Doi == 0 ? null : new List<FileXemTruoc> { new FileXemTruoc("Nhap lieu that thoat DMA " + FileDma.TenDoiNgan(phien.Dl, Doi).Replace("Đ", "D") + " nam " + Nam, FileDma.SoNhapLieu(phien.Dma.Dl, phien.Dl, Doi, Nam)) }));
+
+            khungAnh = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = Color.FromArgb(0xE5, 0xE8, 0xEC), Padding = Ui.Pad(10) };
+            anh = new PictureBox { SizeMode = PictureBoxSizeMode.AutoSize, Location = new Point(Ui.S(10), Ui.S(10)) };
+            khungAnh.Controls.Add(anh);
+
+            Controls.Add(khungAnh);
+            Controls.Add(list);
+            Controls.Add(bar);
+            Controls.Add(header);
+
+            cboDoi.SelectedIndexChanged += (s, e) => { if (dangNap) return; dangNap = true; ChonDma.NapNam(phien, cboNam, Doi, 0); dangNap = false; VeAnh(); };
+            cboNam.SelectedIndexChanged += (s, e) => { if (!dangNap) VeAnh(); };
+        }
+
+        List<FileXemTruoc> Mot(bool tongHop, bool chiTiet)
+        {
+            if (Doi == 0) return null;
+            string ten = BaoCaoDma.TenFile(phien.Dl, Doi, Nam);
+            if (!chiTiet) ten = ten.Replace("Bao cao that thoat DMA", "Tong hop ty le that thoat DMA");
+            else if (!tongHop) ten = ten.Replace("Bao cao that thoat DMA", "Chi tiet that thoat DMA");
+            return new List<FileXemTruoc> { new FileXemTruoc(ten, BaoCaoDma.TaoSo(phien.Dma.Dl, phien.Dl, Doi, Nam, tongHop, chiTiet)) };
+        }
+
+        public void KhiHien()
+        {
+            dangNap = true;
+            int doi = Doi, nam = Nam;
+            ChonDma.NapDoi(phien, cboDoi, doi);
+            ChonDma.NapNam(phien, cboNam, Doi, doi == Doi ? nam : 0);
+            dangNap = false;
+            VeAnh();
+        }
+
+        /// <summary>Ảnh trang Tổng hợp ngay trên trang (xem nhanh).</summary>
+        void VeAnh()
+        {
+            if (Doi == 0) return;
+            try
+            {
+                var so = BaoCaoDma.TaoSo(phien.Dma.Dl, phien.Dl, Doi, Nam, true, false);
+                string tam = Path.Combine(Path.GetTempPath(), "sxkd-dma-xem.png");
+                XemTruocForm.LuuAnh(so.Trang[0], tam, 0.9f * Ui.Dpi);
+                Image cu = anh.Image;
+                using (var fs = new FileStream(tam, FileMode.Open, FileAccess.Read)) anh.Image = new Bitmap(Image.FromStream(fs));
+                if (cu != null) cu.Dispose();
+            }
+            catch (Exception) { }
+        }
+
+        Control The(string ten, string moTa, Func<List<FileXemTruoc>> tao)
+        {
+            var card = Ui.MakeCard();
+            card.Width = Ui.S(530);
+            card.AutoSize = true;
+            card.Margin = Ui.Pad(0, 0, 10, 10);
+            var t = new TableLayoutPanel { AutoSize = true, ColumnCount = 1, Dock = DockStyle.Fill };
+            t.Controls.Add(Ui.MakeLabel(ten, Ui.Section, Ui.Text));
+            var m = Ui.MakeLabel(moTa, Ui.Small, Ui.Muted);
+            m.MaximumSize = new Size(Ui.S(490), 0);
+            m.Margin = Ui.Pad(0, 2, 0, 8);
+            t.Controls.Add(m);
+            var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
+            Action<List<FileXemTruoc>> luu = ds => { if (ds != null && ds.Count > 0) XuatExcel.LuuSo(FindForm(), phien, ds[0].So, ds[0].Ten); };
+            var bXem = Ui.MakeButton("👁  Xem trước", false);
+            bXem.Click += (s, e) =>
+            {
+                List<FileXemTruoc> ds = tao();
+                if (ds == null) return;
+                XemTruocForm.Hien(FindForm(), ten, ds, () => luu(ds));
+            };
+            var b = Ui.MakeButton("Xuất Excel…", true);
+            b.Click += (s, e) => luu(tao());
+            row.Controls.Add(bXem);
+            row.Controls.Add(b);
+            t.Controls.Add(row);
+            card.Controls.Add(t);
+            return card;
+        }
+    }
+}

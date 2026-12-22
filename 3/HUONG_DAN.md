@@ -52,6 +52,30 @@ Cùng khổ với báo cáo tháng (tiêu đề công ty / quốc hiệu, Mã, C
 | Kế hoạch còn lại | kế hoạch năm − thực hiện lũy kế (số âm là đã vượt) |
 | Cần đạt bình quân / tháng còn lại | kế hoạch còn lại chia số tháng còn lại |
 
+## Thất thoát vùng DMA (nhập liệu và báo cáo riêng)
+
+Nhóm menu **THẤT THOÁT VÙNG DMA** có 2 trang, số liệu lưu riêng ở `DuLieu\thatthoat_dma.xml` (không trộn với số liệu SXKD tháng).
+Bố cục theo file "Thất thoát Đ1". Phần mềm có sẵn số Đội 1 năm 2026, kỳ 01 đến kỳ 12. Bản cập nhật tự thêm số này ở lần mở đầu tiên.
+
+- **Nhập số liệu DMA**: chọn đội, năm, rồi chọn một trong hai cách nhập:
+  - *Nhập theo kỳ*: mỗi dòng một vùng.
+  - *Cả năm một vùng*: mỗi dòng một kỳ.
+  - Chỉ nhập 2 cột nền vàng: SL cấp vào vùng và SL chuẩn thu. SL thất thoát, TL TT, so kỳ trước và luỹ kế tự tính.
+  - Kỳ chỉ có tỷ lệ thì gõ thẳng vào cột TL TT. Ctrl+V dán khối số từ Excel.
+  - Luỹ kế năm cộng kỳ 02 đến kỳ 12 (tháng 1 đến 11), như file gốc.
+- **Thông tin vùng / thêm dòng…**: thêm, xoá, đổi thứ tự vùng DMA / DMZ. Ở đây cũng sửa số hộ, kích cỡ TLK, vị trí lắp và ghi chú.
+  - Loại dòng "Tổng DMA" là đồng hồ tổng của vùng: in đậm, nền xanh.
+  - Loại "Tổng đội" là toàn đội (SL phát ra). Số hộ để trống thì tự cộng.
+- **Ghi chú báo cáo…**: các dòng ghi chú in ở cuối báo cáo tổng hợp.
+- **Xuất file nhập liệu Excel… / Nhập từ Excel…**:
+  - Xuất ra file gồm 4 trang: Hướng dẫn, Thông tin vùng, Nhập liệu (ô vàng, công thức tự tính), Ghi chú.
+  - Đội điền vào file rồi nạp lại. Nạp file sẽ thay danh sách vùng và số liệu của năm ghi trong ô B2.
+- **Báo cáo thất thoát DMA** có 4 mẫu, mẫu nào cũng có Xem trước, in và Xuất Excel:
+  - Tổng hợp tỷ lệ thất thoát.
+  - Số liệu chi tiết (khối 3 vùng).
+  - Báo cáo đầy đủ (2 trang).
+  - File nhập liệu.
+
 ## Biên dịch
 
 Chạy `build.bat` trong thư mục `3`. File `BaoCaoSXKD.exe` được tạo ngay trong thư mục `3`.

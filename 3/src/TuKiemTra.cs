@@ -160,6 +160,26 @@ namespace BaoCaoSXKD
             Func<string, ChiTieu> ma = m => d.TimChiTieu(m);
             int d1 = d.DonVi[0].Id, d2 = d.DonVi[1].Id;
 
+            // ---- thất thoát vùng DMA (bộ mẫu Đội 1 năm 2026, file riêng)
+            {
+                DuLieuDma dm = p.Dma.Dl;
+                var vung = dm.CuaDoi(d1);
+                Dung("DMA: bộ mẫu 29 dòng vùng của Đội 1, đã ghi file riêng", vung.Count == 29 && File.Exists(p.Dma.DuongDan));
+                VungDmaSx dic = vung.First(v => v.Dmz == "KDC DIC"), tong1 = vung.First(v => v.Dmz == "Tổng DMA 1"), doi = vung.First(v => v.Loai == LoaiVungDma.TongDoi);
+                Dung("DMA: Tổng DMA 1 kỳ 1 = 20,11%", Math.Abs(dm.Tinh(tong1.Id, 2026, 1).TyLe.Value - 20.11) < 0.01);
+                Dung("DMA: KDC DIC kỳ 4 (tỷ lệ nhập tay) = 41,22%", Math.Abs(dm.Tinh(dic.Id, 2026, 4).TyLe.Value - 41.22) < 0.001);
+                Dung("DMA: KDC DIC luỹ kế (kỳ 2-12) = 40,39%", Math.Abs(dm.LuyKe(dic.Id, 2026, 12).TyLe.Value - 40.39) < 0.01);
+                Dung("DMA: tổng đội số hộ tự cộng 12.265", dm.SoHo(doi) == 12265);
+                var so = BaoCaoDma.TaoSo(dm, d, d1, 2026, true, true);
+                Dung("DMA: báo cáo 2 trang", so.Trang.Count == 2 && so.LuuBytes().Length > 5000);
+                string fnl = Path.Combine(ra, "dma-nhap-lieu.xlsx");
+                FileDma.SoNhapLieu(dm, d, d1, 2026).Luu(fnl);
+                var dm2 = new DuLieuDma();
+                FileDma.Nhap(fnl, dm2, d1);
+                Dung("DMA: xuất rồi nạp lại file nhập liệu giữ nguyên số", dm2.CuaDoi(d1).Count == 29 && dm2.So.Count == dm.So.Count
+                    && Math.Abs(dm2.LuyKe(dm2.CuaDoi(d1).First(v => v.Dmz == "KDC DIC").Id, 2026, 12).TyLe.Value - 40.39) < 0.01);
+            }
+
             // ---- nhập 3 tháng của năm 2026 + cùng kỳ 2025
             foreach (int t in new[] { 1, 2, 3 })
             {

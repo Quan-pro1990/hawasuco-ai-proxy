@@ -11,6 +11,8 @@ namespace BaoCaoSXKD
     {
         public readonly KhoDuLieu Kho;
         public readonly LienKetThatThoat LienKet;
+        /// <summary>Số liệu thất thoát vùng DMA (file riêng thatthoat_dma.xml).</summary>
+        public readonly KhoDma Dma;
         public BoTinh Bt { get; private set; }
         KyBaoCao kyChon;
 
@@ -24,6 +26,16 @@ namespace BaoCaoSXKD
             LienKet = new LienKetThatThoat(() => Kho.DuLieu.CaiDat.FileThatThoat);
             Bt = new BoTinh(kho.DuLieu, LienKet);
             kyChon = kho.DuLieu.KyCuoi;
+            Dma = new KhoDma(kho.ThuMuc);
+            Dma.Doc(GanDoi);
+        }
+
+        /// <summary>Số đội 1..6 (bộ mẫu DMA) → Id đơn vị.</summary>
+        int GanDoi(int so)
+        {
+            DonVi d = Dl.DonVi.FirstOrDefault(x => x.SoDoiThatThoat == so);
+            if (d == null && so >= 1 && so <= Dl.DonVi.Count) d = Dl.DonVi[so - 1];
+            return d == null ? so : d.Id;
         }
 
         public DuLieu Dl { get { return Kho.DuLieu; } }
@@ -86,6 +98,40 @@ namespace BaoCaoSXKD
             return kq.Thang.Count > 0 ? 0 : 1;
         }
 
+        /// <summary>BaoCaoSXKD.exe --nhap-dma &lt;file nhập liệu .xlsx&gt; &lt;thư mục DuLieu&gt; &lt;số đội&gt;: nạp file nhập liệu thất thoát DMA.</summary>
+        static int NhapDma(string[] a)
+        {
+            if (a.Length < 3) { Console.WriteLine("Cách dùng: BaoCaoSXKD.exe --nhap-dma <file nhập liệu> <thư mục DuLieu> <số đội>"); return 2; }
+            var kho = new KhoDuLieu(a[1]);
+            kho.Doc();
+            var p = new PhienLam(kho);
+            int so = int.Parse(a[2]);
+            DonVi d = kho.DuLieu.DonVi.FirstOrDefault(x => x.SoDoiThatThoat == so) ?? kho.DuLieu.DonVi[so - 1];
+            FileDma.KetQuaNhap kq = FileDma.Nhap(a[0], p.Dma.Dl, d.Id);
+            p.Dma.Luu();
+            Console.WriteLine(kq.TomTat());
+            Console.WriteLine("Đã ghi " + p.Dma.DuongDan);
+            return 0;
+        }
+
+        /// <summary>BaoCaoSXKD.exe --anh-dma &lt;thư mục DuLieu&gt; &lt;thư mục ra&gt; &lt;số đội&gt; &lt;năm&gt;: ảnh và file Excel báo cáo, file nhập liệu thất thoát DMA.</summary>
+        static int AnhDma(string[] a)
+        {
+            var kho = new KhoDuLieu(a[0]);
+            kho.Doc();
+            var p = new PhienLam(kho);
+            int so = int.Parse(a[2]), nam = int.Parse(a[3]);
+            DonVi d = kho.DuLieu.DonVi.FirstOrDefault(x => x.SoDoiThatThoat == so) ?? kho.DuLieu.DonVi[so - 1];
+            System.IO.Directory.CreateDirectory(a[1]);
+            var bc = BaoCaoDma.TaoSo(p.Dma.Dl, kho.DuLieu, d.Id, nam, true, true);
+            bc.Luu(System.IO.Path.Combine(a[1], BaoCaoDma.TenFile(kho.DuLieu, d.Id, nam) + ".xlsx"));
+            var nl = FileDma.SoNhapLieu(p.Dma.Dl, kho.DuLieu, d.Id, nam);
+            nl.Luu(System.IO.Path.Combine(a[1], "Nhap lieu that thoat DMA.xlsx"));
+            for (int i = 0; i < bc.Trang.Count; i++) XemTruocForm.LuuAnh(bc.Trang[i], System.IO.Path.Combine(a[1], "dma-" + (i + 1) + ".png"), 1.5f);
+            Console.WriteLine("Đã ghi " + a[1]);
+            return 0;
+        }
+
         /// <summary>BaoCaoSXKD.exe --xuat-phu-luc &lt;thư mục DuLieu&gt; &lt;năm&gt; &lt;tháng&gt; &lt;thư mục ra&gt;: xuất bộ phụ lục tháng, mỗi phụ lục một file.</summary>
         static int XuatPhuLucDongLenh(string[] a)
         {
@@ -146,12 +192,12 @@ namespace BaoCaoSXKD
         [STAThread]
         static void Main(string[] args)
         {
-            if (args.Length > 0 && (args[0] == "--tu-kiem-tra" || args[0] == "--nhap-sxkd" || args[0] == "--xuat-phu-luc" || args[0] == "--anh-dashboard" || args[0] == "--anh-xem-truoc"))
+            if (args.Length > 0 && (args[0] == "--tu-kiem-tra" || args[0] == "--nhap-sxkd" || args[0] == "--xuat-phu-luc" || args[0] == "--anh-dashboard" || args[0] == "--anh-xem-truoc" || args[0] == "--nhap-dma" || args[0] == "--anh-dma"))
             {
                 Thread.CurrentThread.CurrentCulture = So.VN;
                 try { Console.OutputEncoding = new System.Text.UTF8Encoding(false); } catch { }
                 string[] con = args.Skip(1).ToArray();
-                Environment.ExitCode = args[0] == "--tu-kiem-tra" ? TuKiemTra.Chay(con) : args[0] == "--nhap-sxkd" ? NhapDongLenh(con) : args[0] == "--xuat-phu-luc" ? XuatPhuLucDongLenh(con) : args[0] == "--anh-xem-truoc" ? AnhXemTruoc(con) : AnhDashboard(con);
+                Environment.ExitCode = args[0] == "--tu-kiem-tra" ? TuKiemTra.Chay(con) : args[0] == "--nhap-sxkd" ? NhapDongLenh(con) : args[0] == "--xuat-phu-luc" ? XuatPhuLucDongLenh(con) : args[0] == "--anh-xem-truoc" ? AnhXemTruoc(con) : args[0] == "--nhap-dma" ? NhapDma(con) : args[0] == "--anh-dma" ? AnhDma(con) : AnhDashboard(con);
                 return;
             }
             bool moi;

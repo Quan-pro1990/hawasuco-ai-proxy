@@ -11,7 +11,7 @@ namespace BaoCaoSXKD
         static readonly Font NavActive = new Font("Segoe UI Semibold", 11f);
         static readonly Font OrgFont = new Font("Segoe UI", 10.5f, FontStyle.Bold);
         static readonly Font CreditFont = new Font("Segoe UI", 8.25f);
-        static readonly string[] Ten = { "Tổng quan", "Nhập số liệu tháng", "Tổng hợp", "Biểu đồ", "Kế hoạch năm", "Danh mục chỉ tiêu", "Xuất báo cáo", "Cài đặt" };
+        static readonly string[] Ten = { "Tổng quan", "Nhập số liệu tháng", "Tổng hợp", "Biểu đồ", "Kế hoạch năm", "Danh mục chỉ tiêu", "Xuất báo cáo", "Nhập số liệu DMA", "Báo cáo thất thoát DMA", "Cài đặt" };
 
         readonly PhienLam phien;
         readonly Panel content;
@@ -20,6 +20,7 @@ namespace BaoCaoSXKD
         readonly NhapPage nhapPage;
         readonly KeHoachPage keHoachPage;
         readonly CaiDatPage caiDatPage;
+        readonly DmaNhapPage dmaNhapPage;
         Label lblOrg;
         Control current;
 
@@ -46,7 +47,8 @@ namespace BaoCaoSXKD
             nhapPage = new NhapPage(phien);
             keHoachPage = new KeHoachPage(phien);
             caiDatPage = new CaiDatPage(phien);
-            pages = new Control[] { tongQuan, nhapPage, new TongHopPage(phien), new BieuDoPage(phien), keHoachPage, new DanhMucPage(phien), new XuatPage(phien), caiDatPage };
+            dmaNhapPage = new DmaNhapPage(phien);
+            pages = new Control[] { tongQuan, nhapPage, new TongHopPage(phien), new BieuDoPage(phien), keHoachPage, new DanhMucPage(phien), new XuatPage(phien), dmaNhapPage, new DmaBaoCaoPage(phien), caiDatPage };
             tongQuan.MoNhap += (s, e) => ShowPage(1);
             nhapPage.MoNhapExcel += (s, e) => caiDatPage.MoNhapExcel();
             foreach (Control page in pages)
@@ -95,13 +97,13 @@ namespace BaoCaoSXKD
             {
                 int index = i;
                 if (i == 4) nav.Controls.Add(NutDashboard());
-                if (i == 0 || i == 4)
+                if (i == 0 || i == 4 || i == 7)
                 {
-                    var nhom = Ui.MakeLabel(i == 0 ? "BÁO CÁO" : "CHỈ TIÊU - KẾ HOẠCH", Ui.SmallBold, nhomColor);
+                    var nhom = Ui.MakeLabel(i == 0 ? "BÁO CÁO" : i == 4 ? "CHỈ TIÊU - KẾ HOẠCH" : "THẤT THOÁT VÙNG DMA", Ui.SmallBold, nhomColor);
                     nhom.Margin = Ui.Pad(14, i == 0 ? 0 : 10, 0, 4);
                     nav.Controls.Add(nhom);
                 }
-                else if (i == 7)
+                else if (i == 9)
                     nav.Controls.Add(new Panel { Height = 1, Width = Ui.S(224), BackColor = Ui.SidebarHover, Margin = Ui.Pad(0, 8, 0, 8) });
                 var b = new Button
                 {
@@ -122,7 +124,7 @@ namespace BaoCaoSXKD
                 b.FlatAppearance.MouseOverBackColor = Ui.SidebarHover;
                 b.FlatAppearance.MouseDownBackColor = Ui.SidebarActive;
                 b.Click += (s, e) => ShowPage(index);
-                new ToolTip().SetToolTip(b, Ten[i] + " (Ctrl+" + (i + 1) + ")");
+                new ToolTip().SetToolTip(b, Ten[i] + (i < 9 ? " (Ctrl+" + (i + 1) + ")" : ""));
                 navButtons.Add(b);
                 nav.Controls.Add(b);
             }
@@ -188,6 +190,7 @@ namespace BaoCaoSXKD
             {
                 nhapPage.KetThucSua();
                 keHoachPage.KetThucSua();
+                dmaNhapPage.KetThucSua();
                 next.Visible = true;
                 next.BringToFront();
                 if (current != null) current.Visible = false;
@@ -206,7 +209,7 @@ namespace BaoCaoSXKD
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
-            for (int i = 0; i < 8; i++)
+            for (int i = 0; i < Math.Min(9, pages.Length); i++)
                 if (keyData == (Keys.Control | (Keys.D1 + i))) { ShowPage(i); return true; }
             if (keyData == Keys.F11) { MoDashboard(); return true; }
             return base.ProcessCmdKey(ref msg, keyData);
@@ -217,6 +220,8 @@ namespace BaoCaoSXKD
             base.OnShown(e);
             if (phien.Kho.ThongBaoKhiMo != null)
                 MessageBox.Show(this, phien.Kho.ThongBaoKhiMo, UngDung.Ten + " - cập nhật", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            if (phien.Dma.ThongBaoKhiMo != null)
+                MessageBox.Show(this, phien.Dma.ThongBaoKhiMo, UngDung.Ten + " - cập nhật", MessageBoxButtons.OK, MessageBoxIcon.Information);
             if (phien.Kho.CanhBaoKhiMo != null)
                 MessageBox.Show(this, phien.Kho.CanhBaoKhiMo, UngDung.Ten, MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
@@ -225,6 +230,7 @@ namespace BaoCaoSXKD
         {
             nhapPage.KetThucSua();
             keHoachPage.KetThucSua();
+            dmaNhapPage.KetThucSua();
             base.OnFormClosing(e);
         }
     }
