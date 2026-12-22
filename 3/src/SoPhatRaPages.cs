@@ -303,7 +303,7 @@ namespace BaoCaoSXKD
         SoPhatRa Dl { get { return phien.SoPr.Dl; } }
         int Nam { get { var m = cboKy.SelectedItem as MucChon<int>; return m == null ? 0 : m.GiaTri / 100; } }
         int Ky { get { var m = cboKy.SelectedItem as MucChon<int>; return m == null ? 0 : m.GiaTri % 100; } }
-        string Xem { get { var m = cboXem.SelectedItem as MucChon<string>; return m == null ? "K" : m.GiaTri; } }
+        string Xem { get { var m = cboXem.SelectedItem as MucChon<string>; return m == null ? "BC" : m.GiaTri; } }
 
         public SoKyPage(PhienLam phien)
         {
@@ -334,9 +334,11 @@ namespace BaoCaoSXKD
                 var so = XuatSoPhatRa.TaoSo(Dl, Nam, Ky, Xem);
                 XuatExcel.LuuSo(FindForm(), phien, so, XuatSoPhatRa.TenFile(Nam, Ky) + " - " + so.Trang[0].Ten.Replace("Đ", "D"));
             };
+            var bBc = Ui.MakeButton("Xuất báo cáo tháng…", true);
+            bBc.Click += (s, e) => { if (Nam > 0) XuatExcel.LuuSo(FindForm(), phien, XuatSoPhatRa.TaoSo(Dl, Nam, Ky, "BC"), XuatSoPhatRa.TenFileBC(Nam, Ky)); };
             var bGc = Ui.MakeButton("Ghi chú kỳ…", false);
             bGc.Click += (s, e) => { if (Nam > 0 && SuaGhiChu(FindForm(), phien, Nam, Ky)) VeAnh(); };
-            foreach (Control c in new Control[] { cboKy, cboXem, bXem, bXuat, bMot, bGc })
+            foreach (Control c in new Control[] { cboKy, cboXem, bBc, bXem, bXuat, bMot, bGc })
             {
                 c.Margin = Ui.Pad(0, c is Button ? 2 : 4, 8, 0);
                 bar.Controls.Add(c);
@@ -373,6 +375,7 @@ namespace BaoCaoSXKD
             for (int i = 0; i < cboKy.Items.Count; i++) if (((MucChon<int>)cboKy.Items[i]).GiaTri == giuKy) chon = i;
             if (cboKy.Items.Count > 0) cboKy.SelectedIndex = chon;
             cboXem.Items.Clear();
+            cboXem.Items.Add(new MucChon<string>("BC", "Báo cáo tháng (tổng hợp kỳ)"));
             cboXem.Items.Add(new MucChon<string>("K", "Nhật ký sản lượng toàn công ty"));
             cboXem.Items.Add(new MucChon<string>("LD", "Nước mua sỉ (liên doanh) và tỷ lệ mua"));
             foreach (var d in Dl.DonVi) cboXem.Items.Add(new MucChon<string>("DV" + d.Id, "Chỉ số đồng hồ " + (d.TenDai.Length > 0 ? d.TenDai : d.Ten)));

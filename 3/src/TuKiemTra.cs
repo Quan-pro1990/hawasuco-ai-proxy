@@ -207,7 +207,10 @@ namespace BaoCaoSXKD
                 var sp2 = SoPhatRa.DocXml(sp.GhiXml());
                 Dung("Sổ phát ra: ghi rồi đọc lại XML giữ nguyên", sp2.DongHo.Count == 23 && Math.Abs(sp2.NgayCuaKy(2027, 1).Sum(x => sp2.TongCty(x) ?? 0) - 1730193) < 0.5 && sp2.TimMa("TA4").KhongCong);
                 var bk = XuatSoPhatRa.TaoSo(sp, 2027, 1);
-                Dung("Sổ phát ra: file Excel có trang K12027, LD K12027 và 6 trang đội", bk.Trang.Count == 8 && bk.Trang[0].Ten == "K12027" && bk.Trang[1].Ten == "LD K12027" && bk.LuuBytes().Length > 20000);
+                Dung("Sổ phát ra: file Excel có trang K12027, LD K12027, 6 trang đội và báo cáo tháng BC K12027", bk.Trang.Count == 9 && bk.Trang[8].Ten == "BC K12027" && bk.Trang[0].Ten == "K12027" && bk.Trang[1].Ten == "LD K12027" && bk.LuuBytes().Length > 20000);
+                Dung("Sổ phát ra: công suất cho phép tự SX toàn công ty = 46.795 m³/ngđ (như file mẫu)", sp.DongHo.Where(x => !x.An && !x.MuaSi).Sum(x => x.CongSuat) == 46795);
+                var tkBc = XuatSoPhatRa.Tinh(ngay, sp.TongCty);
+                Dung("Sổ phát ra: báo cáo tháng toàn công ty 30 ngày, bình quân 57.673, cao nhất 59.645 ngày 14/12", tkBc.SoNgay == 30 && Math.Round(tkBc.BinhQuan.Value) == 57673 && tkBc.Max == 59645 && tkBc.NgayMax == new DateTime(2026, 12, 14));
                 var ct = new DongHoSo { Ma = "X", Ten = "X", CachTinh = CachTinhDH.CongThuc, CongThuc = "X - TPT" };
                 Dung("Sổ phát ra: phát hiện công thức vòng lặp", SoPhatRa.KiemTraCongThuc(sp.DongHo.Concat(new[] { ct }).ToList(), ct) != null);
             }

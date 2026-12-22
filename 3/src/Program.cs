@@ -210,6 +210,7 @@ namespace BaoCaoSXKD
             string f = System.IO.Path.Combine(a[1], XuatSoPhatRa.TenFile(nam, ky) + ".xlsx");
             so.Luu(f);
             Console.WriteLine(f);
+            XuatSoPhatRa.TaoSo(kho.Dl, nam, ky, "BC").Luu(System.IO.Path.Combine(a[1], XuatSoPhatRa.TenFileBC(nam, ky) + ".xlsx"));
             for (int i = 0; i < so.Trang.Count; i++)
                 XemTruocForm.LuuAnh(so.Trang[i], System.IO.Path.Combine(a[1], "so-pr-" + (i + 1) + ".png"), 1.2f);
             return 0;

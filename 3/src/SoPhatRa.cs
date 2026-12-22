@@ -449,6 +449,8 @@ namespace BaoCaoSXKD
         public static string TenTrangK(int nam, int ky) { return "K" + ky + nam; }
         public static string TenTrangLD(int nam, int ky) { return "LD K" + ky + nam; }
         public static string TenTrangDv(SoPhatRa s, int dv) { return TT.XSo.TenTrangHopLe(s.TenDonVi(dv)); }
+        public static string TenTrangBC(int nam, int ky) { return "BC K" + ky + nam; }
+        public static string TenFileBC(int nam, int ky) { return "Bao cao thang nuoc phat ra ky " + ky + "-" + nam; }
         public static string TenFile(int nam, int ky) { return "So theo doi nuoc phat ra ky " + ky + "-" + nam; }
 
         static TT.XKieu Am(TT.XKieu k, double? v) { return v.HasValue && v.Value < 0 ? k.Voi(x => x.Mau = "FFFF0000") : k; }
@@ -492,6 +494,7 @@ namespace BaoCaoSXKD
             foreach (var dv in s.DonVi)
                 if (caSo || trang == "DV" + dv.Id) TrangDonVi(so.Them(TenTrangDv(s, dv.Id)), s, dv.Id, nam, ky, ngay, vt, r0Dv, caSo);
             if (tk != null) TongHop(tk, s, nam, ky, ngay, caSo ? vt : null, r0Dv);
+            if (caSo || trang == "BC") BaoCaoThang(so.Them(TenTrangBC(nam, ky)), s, nam, ky);
             return so;
         }
 
@@ -555,7 +558,7 @@ namespace BaoCaoSXKD
                 }
                 for (int i = 0; i < cot.Count; i++)
                 {
-                    if (cot[i].CongSuat > 0) { t.GopO(5, col + i, 6, col + i, cot[i].CongSuat, OSo.Voi(k => k.Ngang = "center")); csCo.Add(O(5, col + i)); }
+                    if (cot[i].CongSuat > 0) { t.GopO(5, col + i, 6, col + i, cot[i].CongSuat, OSo.Voi(k => k.Ngang = "center")); if (!cot[i].MuaSi) csCo.Add(O(5, col + i)); }
                     else t.GopO(5, col + i, 6, col + i, "", OSo);
                 }
                 t.GopO(5, cotDv[g], 6, cotDv[g], "", OSo);
@@ -564,7 +567,7 @@ namespace BaoCaoSXKD
             }
             t.GopO(5, cCty, 6, cCty, "", OSo);
             t.GopO(7, cCty, 10, cCty, "TOÀN CÔNG TY", DauTong);
-            t.CongThuc(6, cCs, csCo.Count > 0 ? string.Join("+", csCo) : "0", nhom.SelectMany(kv => kv.Value).Sum(m => m.CongSuat), OSo.Voi(k => k.Dam = true));
+            t.CongThuc(6, cCs, csCo.Count > 0 ? string.Join("+", csCo) : "0", nhom.SelectMany(kv => kv.Value).Where(m => !m.MuaSi).Sum(m => m.CongSuat), OSo.Voi(k => k.Dam = true));
 
             int r = R0K;
             foreach (DateTime d in ngay)
@@ -634,6 +637,162 @@ namespace BaoCaoSXKD
                     if (!string.IsNullOrEmpty(g)) ds.Add("- Ngày " + d.ToString("dd/MM") + " " + m.Ten + " (" + s.TenDonVi(m.DonVi) + "): " + g);
                 }
             return ds;
+        }
+
+
+        // ---------------- Báo cáo tháng (kỳ): tổng hợp từ sổ hàng ngày ----------------
+        public class ThongKe
+        {
+            public int SoNgay; public double Tong; public double? Max, Min; public DateTime NgayMax, NgayMin;
+            public double? BinhQuan { get { return SoNgay > 0 ? Tong / SoNgay : (double?)null; } }
+        }
+
+        public static ThongKe Tinh(List<DateTime> ngay, Func<DateTime, double?> lay)
+        {
+            var k = new ThongKe();
+            foreach (var d in ngay)
+            {
+                double? v = lay(d);
+                if (v == null) continue;
+                k.SoNgay++; k.Tong += v.Value;
+                if (k.Max == null || v.Value > k.Max.Value) { k.Max = v; k.NgayMax = d; }
+                if (k.Min == null || v.Value < k.Min.Value) { k.Min = v; k.NgayMin = d; }
+            }
+            return k;
+        }
+
+        public static void KyTruoc(int nam, int ky, out int n, out int k)
+        {
+            n = ky == 1 ? nam - 1 : nam; k = ky == 1 ? 12 : ky - 1;
+        }
+
+        static void BaoCaoThang(TT.XTrang t, SoPhatRa s, int nam, int ky)
+        {
+            var ngay = s.NgayCuaKy(nam, ky);
+            int nt, kt;
+            KyTruoc(nam, ky, out nt, out kt);
+            var ngayTruoc = s.NgayCuaKy(nt, kt);
+            const int N = 15;
+            t.Ngang = true;
+            double[] rong = { 5, 30, 8, 10, 7, 13, 11, 10, 7, 10, 7, 9, 13, 11, 9 };
+            for (int i = 0; i < N; i++) t.RongCot[i + 1] = rong[i];
+            var tieuDe = new TT.XKieu { Co = 15, Dam = true, Ngang = "center" };
+            t.GopO(1, 1, 1, N, "BÁO CÁO SẢN LƯỢNG NƯỚC PHÁT RA KỲ " + ky + "/" + nam, tieuDe);
+            t.GopO(2, 1, 2, N, s.Cty, tieuDe.Voi(k => k.Co = 13));
+            t.GopO(3, 1, 3, N, "Từ ngày " + ngay[0].ToString("dd/MM/yyyy") + " đến ngày " + ngay[ngay.Count - 1].ToString("dd/MM/yyyy") + " (" + ngay.Count + " ngày)",
+                new TT.XKieu { Co = 12, Nghieng = true, Ngang = "center" });
+            t.CaoDong[5] = 30; t.CaoDong[6] = 30;
+            string[] dau = { "STT", "Đơn vị / nguồn nước", "Loại", "CS cho phép (m3/ngđ)", "Số ngày có SL", "Tổng sản lượng kỳ (m3)", "Bình quân (m3/ngày)" };
+            for (int i = 0; i < dau.Length; i++) t.GopO(5, i + 1, 6, i + 1, dau[i], Dau);
+            t.GopO(5, 8, 5, 9, "Cao nhất", Dau); t.Dat(6, 8, "m3", Dau); t.Dat(6, 9, "Ngày", Dau);
+            t.GopO(5, 10, 5, 11, "Thấp nhất", Dau); t.Dat(6, 10, "m3", Dau); t.Dat(6, 11, "Ngày", Dau);
+            t.GopO(5, 12, 6, 12, "% công suất (BQ/CS)", Dau);
+            t.GopO(5, 13, 5, 15, "So kỳ trước (" + kt + "/" + nt + ")", DauTong);
+            t.Dat(6, 13, "BQ kỳ trước (m3/ngày)", DauTong); t.Dat(6, 14, "Tăng/giảm BQ (m3/ngày)", DauTong); t.Dat(6, 15, "Tăng/giảm (%)", DauTong);
+            for (int i = 1; i <= N; i++) t.Dat(7, i, i, Dau.Voi(k => { k.Dam = false; k.Nghieng = true; k.Co = 10; k.Nen = null; }));
+
+            var chu = new TT.XKieu { Co = Co, Khung = true, XuongDong = true };
+            var giua = chu.Voi(k => k.Ngang = "center");
+            var tl = OSo.Voi(k => k.DinhDang = "0.0");
+            int r = 8;
+            Action<int, string, string, string, double, ThongKe, ThongKe, bool, string> dong = (stt, ten, loai, _x, cs, a, b, dam, nen) =>
+            {
+                Func<TT.XKieu, TT.XKieu> kk = k => k.Voi(x => { x.Dam = dam; if (nen != null) x.Nen = nen; });
+                t.Dat(r, 1, stt > 0 ? (object)stt : _x, kk(giua));
+                t.Dat(r, 2, ten, kk(chu));
+                t.Dat(r, 3, loai, kk(giua));
+                if (cs > 0) t.Dat(r, 4, cs, kk(OSo.Voi(x => x.Nghieng = dam))); else t.Kieu(r, 4, kk(OSo));
+                t.Dat(r, 5, a.SoNgay, kk(giua));
+                if (a.SoNgay > 0)
+                {
+                    t.Dat(r, 6, a.Tong, kk(Am(OSo, a.Tong)));
+                    t.Dat(r, 7, a.BinhQuan.Value, kk(OSo));
+                    t.Dat(r, 8, a.Max.Value, kk(OSo)); t.Dat(r, 9, a.NgayMax.ToString("dd/MM"), kk(giua));
+                    t.Dat(r, 10, a.Min.Value, kk(Am(OSo, a.Min))); t.Dat(r, 11, a.NgayMin.ToString("dd/MM"), kk(giua));
+                    if (cs > 0 && !dam) t.Dat(r, 12, a.BinhQuan.Value / cs * 100, kk(a.BinhQuan.Value > cs ? tl.Voi(x => x.Mau = "FFFF0000") : tl)); else t.Kieu(r, 12, kk(tl));
+                }
+                else for (int c = 6; c <= 12; c++) t.Kieu(r, c, kk(c == 9 || c == 11 ? giua : OSo));
+                if (b.SoNgay > 0)
+                {
+                    t.Dat(r, 13, b.BinhQuan.Value, kk(OSo));
+                    if (a.SoNgay > 0)
+                    {
+                        double ch = a.BinhQuan.Value - b.BinhQuan.Value;
+                        t.Dat(r, 14, ch, kk(Am(OSo, ch)));
+                        if (b.BinhQuan.Value != 0) t.Dat(r, 15, ch / b.BinhQuan.Value * 100, kk(Am(tl.Voi(x => x.DinhDang = "0.00"), ch))); else t.Kieu(r, 15, kk(tl));
+                    }
+                    else { t.Kieu(r, 14, kk(OSo)); t.Kieu(r, 15, kk(tl)); }
+                }
+                else for (int c = 13; c <= 15; c++) t.Kieu(r, c, kk(OSo));
+                r++;
+            };
+            int stt0 = 0;
+            string[] la = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII" };
+            int g = 0;
+            foreach (var dv in s.DonVi)
+            {
+                var cot = s.CotDonVi(dv.Id);
+                if (cot.Count == 0) continue;
+                int id = dv.Id;
+                dong(0, s.TenDaiDonVi(id).ToUpper(), "", g < la.Length ? la[g] : (g + 1).ToString(), cot.Where(m => !m.MuaSi).Sum(m => m.CongSuat),
+                    Tinh(ngay, d => s.TongDonVi(id, d)), Tinh(ngayTruoc, d => s.TongDonVi(id, d)), true, "FFDDEBF7");
+                g++;
+                int so = 0;
+                foreach (var m in cot)
+                {
+                    var mm = m;
+                    so++; stt0++;
+                    dong(so, (string.IsNullOrEmpty(m.NhomNguon) ? "" : m.NhomNguon + " - ") + m.Ten + (m.KhongCong ? " (không cộng tổng)" : ""), m.MuaSi ? "Mua sỉ" : "Tự SX", null, m.CongSuat,
+                        Tinh(ngay, d => s.SanLuong(mm, d)), Tinh(ngayTruoc, d => s.SanLuong(mm, d)), false, null);
+                }
+            }
+            var tongCs = s.DonVi.SelectMany(d => s.CotDonVi(d.Id)).Where(m => !m.MuaSi).Sum(m => m.CongSuat);
+            dong(0, "TOÀN CÔNG TY", "", "", tongCs, Tinh(ngay, s.TongCty), Tinh(ngayTruoc, s.TongCty), true, "FFBDD7EE");
+            Func<bool, DateTime, double?> theoLoai = (mua, d) =>
+            {
+                double? tg = null;
+                foreach (var dv in s.DonVi) foreach (var m in s.CotDonVi(dv.Id)) if (!m.KhongCong && m.MuaSi == mua) { double? v = s.SanLuong(m, d); if (v != null) tg = (tg ?? 0) + v.Value; }
+                return tg;
+            };
+            dong(0, "   Trong đó: tự sản xuất", "Tự SX", "", 0, Tinh(ngay, d => theoLoai(false, d)), Tinh(ngayTruoc, d => theoLoai(false, d)), false, "FFF2F6FB");
+            dong(0, "   Trong đó: mua sỉ", "Mua sỉ", "", 0, Tinh(ngay, d => theoLoai(true, d)), Tinh(ngayTruoc, d => theoLoai(true, d)), false, "FFF2F6FB");
+            var tc = Tinh(ngay, s.TongCty); var tm = Tinh(ngay, d => theoLoai(true, d));
+            var tct = Tinh(ngayTruoc, s.TongCty); var tmt = Tinh(ngayTruoc, d => theoLoai(true, d));
+            t.Dat(r, 1, "", giua); t.GopO(r, 2, r, 5, "Tỷ lệ mua nước sỉ / tổng nước phát ra (%)", chu.Voi(k => k.Dam = true));
+            if (tc.Tong != 0) t.Dat(r, 6, tm.Tong / tc.Tong * 100, tl.Voi(k => { k.Dam = true; k.DinhDang = "0.00"; })); else t.Kieu(r, 6, tl);
+            for (int c = 7; c <= 12; c++) t.Kieu(r, c, OSo);
+            if (tct.Tong != 0) t.Dat(r, 13, tmt.Tong / tct.Tong * 100, tl.Voi(k => k.DinhDang = "0.00")); else t.Kieu(r, 13, OSo);
+            t.Kieu(r, 14, OSo); t.Kieu(r, 15, OSo);
+            r += 2;
+
+            // nước mua sỉ theo liên doanh
+            var nhom = s.NhomMua();
+            if (nhom.Count > 0)
+            {
+                t.GopO(r, 1, r, N, "NƯỚC MUA SỈ THEO ĐƠN VỊ BÁN SỈ", new TT.XKieu { Co = 12, Dam = true, Ngang = "left" });
+                r++;
+                int i = 0;
+                foreach (var gm in nhom)
+                {
+                    var ds = gm;
+                    i++;
+                    dong(i, gm[0].NguonMua.Trim().ToUpper() + " (" + string.Join(", ", gm.Select(m => m.TenMuaHien)) + ")", "Mua sỉ", null, gm.Sum(m => m.CongSuat),
+                        Tinh(ngay, d => { double? x = null; foreach (var m in ds) { double? v = s.SanLuong(m, d); if (v != null) x = (x ?? 0) + v.Value; } return x; }),
+                        Tinh(ngayTruoc, d => { double? x = null; foreach (var m in ds) { double? v = s.SanLuong(m, d); if (v != null) x = (x ?? 0) + v.Value; } return x; }), false, null);
+                }
+                r++;
+            }
+            var gc = GhiChuKy(s, nam, ky, ngay);
+            t.Dat(r++, 1, "Ghi chú:", new TT.XKieu { Co = Co, Dam = true, GachChan = true });
+            t.Dat(r++, 1, "- Kỳ " + ky + "/" + nam + " tính từ ngày " + ngay[0].ToString("dd/MM/yyyy") + " đến " + ngay[ngay.Count - 1].ToString("dd/MM/yyyy") + "; sản lượng ngày = chỉ số ngày đó − chỉ số ngày trước. % công suất = bình quân ngày / sản lượng cho phép khai thác. So kỳ trước theo bình quân ngày (kỳ đang nhập dở vẫn so được).", new TT.XKieu { Co = Co - 1, Nghieng = true });
+            foreach (string l in gc) t.Dat(r++, 1, l, new TT.XKieu { Co = Co - 1, Nghieng = true });
+            r++;
+            t.GopO(r, 10, r, N, "Hậu Giang, ngày ...... tháng ...... năm ........", new TT.XKieu { Co = Co, Nghieng = true, Ngang = "center" });
+            r++;
+            t.GopO(r, 1, r, 5, "NGƯỜI LẬP BIỂU", new TT.XKieu { Co = Co, Dam = true, Ngang = "center" });
+            t.GopO(r, 10, r, N, "LÃNH ĐẠO DUYỆT", new TT.XKieu { Co = Co, Dam = true, Ngang = "center" });
+            t.CoDinhDong = 7;
+            t.LapTu = 5; t.LapDen = 7;
         }
 
         // ---------------- Trang LD: nước mua sỉ ----------------

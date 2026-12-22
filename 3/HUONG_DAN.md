@@ -116,6 +116,7 @@ Theo file "THEO DÕI NƯỚC PHÁT RA TOÀN CTY _ 2027.xlsx". Sổ này **không
 - *Nhóm tiêu đề* gộp tên các cột liền nhau (Nhà máy Tám Ngàn: Hướng 931, 61C). Đồng hồ mua sỉ ghi *Liên doanh bán sỉ* để vào bảng nước mua sỉ.
 
 **Sổ theo dõi theo kỳ**: kỳ tính từ ngày 20 tháng trước đến ngày 19 (kỳ 1/2027 = 20/11 – 19/12/2026, kỳ 2/2027 = 20/12/2026 – 19/01/2027). Kỳ mới tự có khi nhập ngày thuộc kỳ đó. Xem từng trang ngay trên màn hình, "Xem trước / in cả sổ", "Xuất Excel cả sổ" hoặc chỉ trang đang xem, "Ghi chú kỳ…". File Excel gồm:
+- **Báo cáo tháng** (nút "Xuất báo cáo tháng…", trang BC K{kỳ}{năm}): từng đội và từng nguồn nước: công suất cho phép, số ngày có số liệu, tổng sản lượng kỳ, bình quân ngày, ngày cao nhất / thấp nhất, % công suất, so với kỳ trước theo bình quân ngày (m³/ngày và %); toàn công ty, trong đó tự sản xuất / mua sỉ, tỷ lệ mua nước; nước mua sỉ theo từng liên doanh; ghi chú và chỗ ký.
 - **K{kỳ}{năm}** (vd K12027): Nhật ký sản lượng nước phát ra toàn công ty: công suất cho phép, các đội (tự SX / mua sỉ / tổng đội), toàn công ty, trung bình, tổng cộng, ghi chú.
 - **LD K{kỳ}{năm}**: nước mua sỉ theo liên doanh (Tám Ngàn, Long Mỹ, Miền Nam, Ngã Bảy, AquaOne), tổng mua nước, tỷ lệ mua nước (%).
 - **ĐCNS 1 … ĐCNS 6**: sổ chỉ số đồng hồ từng ngày của đội: chỉ số cũ, chỉ số mới, sản lượng, so ngày trước, tổng đội, ghi chú.
