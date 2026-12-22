@@ -34,7 +34,7 @@ namespace BaoCaoSXKD
             Font = Ui.Base;
             Label sub;
             var header = Ui.PageHeader("Nhập chỉ số đồng hồ hàng ngày",
-                "Sổ riêng, không liên kết với số liệu SXKD hay thất thoát DMA. Mỗi ngày gõ chỉ số đồng hồ lúc chốt (ô vàng); sản lượng = chỉ số hôm nay − chỉ số hôm trước. Đồng hồ hỏng / thay đồng hồ thì gõ thẳng sản lượng (ô cam = nhập tay, xoá đi để tính lại theo chỉ số).", out sub);
+                "Sổ riêng, không liên kết với số liệu SXKD hay thất thoát DMA. Mỗi ngày gõ chỉ số đồng hồ lúc chốt (ô vàng, ô cam nhạt là còn thiếu); sản lượng = chỉ số hôm nay − chỉ số hôm trước. Nguồn chưa có đồng hồ thì gõ thẳng sản lượng. Đồng hồ hỏng / thay đồng hồ cũng gõ thẳng sản lượng (ô cam đậm = nhập tay, xoá đi để tính lại theo chỉ số).", out sub);
             sub.MaximumSize = new Size(Ui.S(1100), 0);
 
             var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, Padding = Ui.Pad(0, 2, 0, 8) };
@@ -143,7 +143,7 @@ namespace BaoCaoSXKD
         static string TenCach(DongHoSo m)
         {
             if (m.CachTinh == CachTinhDH.ChiSo) return "Theo chỉ số" + (m.HeSo != 1 ? " × " + So.Hien(m.HeSo, 3) : "");
-            if (m.CachTinh == CachTinhDH.SanLuong) return "Nhập sản lượng";
+            if (m.CachTinh == CachTinhDH.SanLuong) return "Sản lượng hoặc chỉ số";
             return "= " + m.CongThuc;
         }
 
@@ -168,8 +168,8 @@ namespace BaoCaoSXKD
                 {
                     var m = x.Dh;
                     sl = Dl.SanLuong(m, d); slTruoc = Dl.SanLuong(m, h);
-                    row.Cells[CCsTruoc].Value = m.CachTinh == CachTinhDH.ChiSo ? So.Hien(Dl.ChiSo(m.Id, h), 0) : "";
-                    row.Cells[CCs].Value = m.CachTinh == CachTinhDH.ChiSo ? So.Hien(Dl.ChiSo(m.Id, d), 0) : "";
+                    row.Cells[CCsTruoc].Value = m.CachTinh != CachTinhDH.CongThuc ? So.Hien(Dl.ChiSo(m.Id, h), 0) : "";
+                    row.Cells[CCs].Value = m.CachTinh != CachTinhDH.CongThuc ? So.Hien(Dl.ChiSo(m.Id, d), 0) : "";
                     row.Cells[CCongSuat].Value = m.CongSuat > 0 ? So.Hien(m.CongSuat, 0) : "";
                     row.Cells[CPt].Value = m.CongSuat > 0 && sl.HasValue ? So.Hien(sl.Value / m.CongSuat * 100, 1) + "%" : "";
                     row.Cells[CGhi].Value = Dl.GhiChuNgay(m.Id, d) ?? "";
@@ -189,7 +189,7 @@ namespace BaoCaoSXKD
             if (r < 0 || r >= dong.Count) return false;
             var m = dong[r].Dh;
             if (m == null) return false;
-            if (c == CCs || c == CCsTruoc) return m.CachTinh == CachTinhDH.ChiSo;
+            if (c == CCs || c == CCsTruoc) return m.CachTinh != CachTinhDH.CongThuc;
             return c == CSl || c == CGhi;
         }
 
@@ -266,14 +266,14 @@ namespace BaoCaoSXKD
                 if (e.ColumnIndex == CSl)
                 {
                     if (m.CachTinh != CachTinhDH.SanLuong && Dl.SlNhap(m.Id, Ngay) != null) e.CellStyle.BackColor = Color.FromArgb(0xFC, 0xD5, 0xB4);
-                    else if (m.CachTinh == CachTinhDH.SanLuong) e.CellStyle.BackColor = Dl.SlNhap(m.Id, Ngay) == null ? Ui.Missing : Ui.Input;
+                    else if (m.CachTinh == CachTinhDH.SanLuong) e.CellStyle.BackColor = Dl.SanLuong(m, Ngay) == null ? Ui.Missing : Dl.SlNhap(m.Id, Ngay) != null ? Ui.Input : Ui.Computed;
                     else e.CellStyle.BackColor = Ui.Computed;
                     e.CellStyle.Font = Ui.BaseBold;
                 }
                 else if (e.ColumnIndex == CCs && sua)
                     e.CellStyle.BackColor = Dl.ChiSo(m.Id, Ngay) == null && Dl.SlNhap(m.Id, Ngay) == null ? Ui.Missing : Ui.Input;
                 else if (e.ColumnIndex == CCsTruoc && sua)
-                    e.CellStyle.BackColor = Dl.ChiSo(m.Id, Ngay.AddDays(-1)) == null ? Ui.Missing : Ui.Input;
+                    e.CellStyle.BackColor = Dl.ChiSo(m.Id, Ngay.AddDays(-1)) == null && Dl.SlNhap(m.Id, Ngay) == null ? Ui.Missing : Ui.Input;
                 else if (e.ColumnIndex == CGhi) e.CellStyle.BackColor = Ui.Surface;
                 if (m.An) e.CellStyle.ForeColor = Ui.Muted;
                 if (e.ColumnIndex == CPt && m.CongSuat > 0)
@@ -434,7 +434,7 @@ namespace BaoCaoSXKD
         readonly List<DonViSo> donVi;
         DataGridViewComboBoxColumn cotDv;
         static readonly string[] TenNhom = { "Tự SX", "Mua sỉ" };
-        static readonly string[] TenCach = { "Theo chỉ số", "Nhập sản lượng", "Công thức" };
+        static readonly string[] TenCach = { "Theo chỉ số", "Sản lượng hoặc chỉ số", "Công thức" };
         const int KDv = 0, KMa = 1, KTen = 2, KNhom = 3, KNguon = 4, KCs = 5, KCach = 6, KCt = 7, KHs = 8, KAn = 9, KKc = 10, KLd = 11, KTenMua = 12, KTtMua = 13, KGhi = 14;
 
         public static bool Sua(IWin32Window owner, PhienLam p)
@@ -521,7 +521,7 @@ namespace BaoCaoSXKD
             nut.Controls.Add(huy);
             CancelButton = huy;
 
-            var ghi = Ui.MakeLabel("Mỗi dòng là một đồng hồ hoặc một nguồn nước. Cách tính: \"Theo chỉ số\" (SL = chỉ số hôm nay − hôm trước, nhân hệ số), \"Nhập sản lượng\" (gõ thẳng m³), \"Công thức\" (theo mã đồng hồ khác, vd: TN931 - TN931MN). " +
+            var ghi = Ui.MakeLabel("Mỗi dòng là một đồng hồ hoặc một nguồn nước. Cách tính: \"Theo chỉ số\" (SL = chỉ số hôm nay − hôm trước, nhân hệ số), \"Sản lượng hoặc chỉ số\" (gõ thẳng m³, hoặc gõ chỉ số 2 ngày thì tự tính), \"Công thức\" (theo mã đồng hồ khác, vd: TN931 - TN931MN). " +
                 "\"Nhóm tiêu đề\" gộp tên các cột liền nhau trên bảng tổng hợp (vd Nhà máy Tám Ngàn: Hướng 931, 61C). \"Chỉ theo dõi\": có chỉ số trong sổ đội nhưng không thành cột bảng toàn công ty. \"Không cộng tổng\": có cột nhưng không cộng vào tổng đội (vd Tăng áp). " +
                 "Đồng hồ mua sỉ ghi tên liên doanh bán sỉ để vào bảng Nước mua sỉ.", Ui.Small, Ui.Muted);
             ghi.Dock = DockStyle.Top;

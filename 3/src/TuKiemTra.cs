@@ -204,6 +204,14 @@ namespace BaoCaoSXKD
                 bool tay = sp.SanLuong(tpt, n21) == 7000 && sp.LaNhapTay(tpt, n21);
                 sp.DatSl(tpt.Id, n21, null);
                 Dung("Sổ phát ra: sản lượng nhập tay đè chỉ số, xoá thì tính lại", tay && sp.SanLuong(tpt, n21) == 6705);
+                DongHoSo mn = sp.TimMa("MN");
+                DateTime n1 = new DateTime(2027, 1, 5);
+                sp.DatChiSo(mn.Id, n1.AddDays(-1), 1000); sp.DatChiSo(mn.Id, n1, 1700);
+                bool csMn = sp.SanLuong(mn, n1) == 700;
+                sp.DatSl(mn.Id, n1, 650);
+                csMn = csMn && sp.SanLuong(mn, n1) == 650;
+                sp.DatSl(mn.Id, n1, null); sp.DatChiSo(mn.Id, n1, null); sp.DatChiSo(mn.Id, n1.AddDays(-1), null);
+                Dung("Sổ phát ra: nguồn gõ sản lượng (Một Ngàn) nhập được chỉ số, sản lượng gõ thẳng vẫn ưu tiên", csMn && sp.SanLuong(mn, n1) == null);
                 var sp2 = SoPhatRa.DocXml(sp.GhiXml());
                 Dung("Sổ phát ra: ghi rồi đọc lại XML giữ nguyên", sp2.DongHo.Count == 23 && Math.Abs(sp2.NgayCuaKy(2027, 1).Sum(x => sp2.TongCty(x) ?? 0) - 1730193) < 0.5 && sp2.TimMa("TA4").KhongCong);
                 var bk = XuatSoPhatRa.TaoSo(sp, 2027, 1);

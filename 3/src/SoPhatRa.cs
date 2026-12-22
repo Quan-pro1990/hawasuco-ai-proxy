@@ -145,6 +145,7 @@ namespace BaoCaoSXKD
             switch (m.CachTinh)
             {
                 case CachTinhDH.ChiSo:
+                case CachTinhDH.SanLuong:   // nguồn gõ sản lượng: nếu không gõ mà có chỉ số 2 ngày thì tính theo chỉ số
                     double? a = ChiSo(m.Id, d), b = ChiSo(m.Id, d.AddDays(-1));
                     if (a == null || b == null) return null;
                     return Math.Round((a.Value - b.Value) * (m.HeSo == 0 ? 1 : m.HeSo), 3);
@@ -160,9 +161,8 @@ namespace BaoCaoSXKD
                         tong += p.Dau * p.So * v.Value;
                     }
                     return tong;
-                default:
-                    return null;
             }
+            return null;
         }
 
         public double? TongDonVi(int dv, DateTime d)
@@ -482,7 +482,7 @@ namespace BaoCaoSXKD
                 int c = 3;
                 foreach (var m in s.CuaDonVi(dv.Id))
                 {
-                    if (m.CachTinh == CachTinhDH.ChiSo) c += 2;
+                    if (m.CachTinh != CachTinhDH.CongThuc) c += 2;
                     vt[m.Id] = new ViTri { Trang = TenTrangDv(s, dv.Id), Cot = c };
                     c += 2;
                 }
@@ -928,7 +928,7 @@ namespace BaoCaoSXKD
             var cotSl = new Dictionary<int, int>();
             foreach (var m in ds)
             {
-                if (m.CachTinh == CachTinhDH.ChiSo) { t.RongCot[c] = 12.5; t.RongCot[c + 1] = 12.5; c += 2; }
+                if (m.CachTinh != CachTinhDH.CongThuc) { t.RongCot[c] = 12.5; t.RongCot[c + 1] = 12.5; c += 2; }
                 cotSl[m.Id] = c;
                 t.RongCot[c] = 10.5; t.RongCot[c + 1] = 9.5;
                 c += 2;
@@ -945,14 +945,14 @@ namespace BaoCaoSXKD
             c = 3;
             foreach (var m in ds)
             {
-                int w = m.CachTinh == CachTinhDH.ChiSo ? 4 : 2;
+                int w = m.CachTinh != CachTinhDH.CongThuc ? 4 : 2;
                 string ten = m.Ten + (m.An ? " (theo dõi)" : m.KhongCong ? " (không cộng tổng)" : "");
                 t.GopO(4, c, 4, c + w - 1, ten, m.An ? Dau.Voi(k => k.Nen = "FFEDEDED") : Dau);
                 string phu = (m.MuaSi ? "Mua sỉ" : "Tự SX") + (m.CongSuat > 0 ? " - CS cho phép " + So.Hien(m.CongSuat, 0) + " m3/ng.đ" : "");
                 if (m.CachTinh == CachTinhDH.CongThuc) phu = "= " + m.CongThuc.Trim();
                 else if (m.HeSo != 1) phu += " - hệ số " + m.HeSo.ToString(CultureInfo.InvariantCulture);
                 t.GopO(5, c, 5, c + w - 1, phu, Dau.Voi(k => { k.Dam = false; k.Nghieng = true; k.Co = 10; k.Nen = null; }));
-                if (m.CachTinh == CachTinhDH.ChiSo)
+                if (m.CachTinh != CachTinhDH.CongThuc)
                 {
                     t.Dat(6, c, "Chỉ số cũ", Dau.Voi(k => k.Dam = false));
                     t.Dat(6, c + 1, "Chỉ số mới", Dau.Voi(k => k.Dam = false));
@@ -980,13 +980,15 @@ namespace BaoCaoSXKD
                     double? sl = s.SanLuong(m, d);
                     bool tay = s.LaNhapTay(m, d);
                     int cs = cotSl[m.Id];
-                    if (m.CachTinh == CachTinhDH.ChiSo)
+                    if (m.CachTinh != CachTinhDH.CongThuc)
                     {
+                        bool goSl = m.CachTinh == CachTinhDH.SanLuong && s.SlNhap(m.Id, d) != null;
                         double? cu = s.ChiSo(m.Id, d.AddDays(-1)), moi = s.ChiSo(m.Id, d);
                         if (r > r0 && caSo) t.CongThuc(r, c, "IF(" + O(r - 1, c + 1) + "=\"\",\"\"," + O(r - 1, c + 1) + ")", cu.HasValue ? (object)cu.Value : "", OCs);
                         else if (cu.HasValue) t.Dat(r, c, cu.Value, OCs); else t.Kieu(r, c, OCs);
                         if (moi.HasValue) t.Dat(r, c + 1, moi.Value, OCs.Voi(k => k.Nen = "FFFFFCEB")); else t.Kieu(r, c + 1, OCs.Voi(k => k.Nen = "FFFFFCEB"));
-                        if (tay || !caSo)
+                        if (goSl) t.Dat(r, cs, sl.Value, Am(OSo.Voi(x => x.Nen = "FFFFFCEB"), sl));
+                        else if (tay || !caSo)
                         {
                             if (sl.HasValue) t.Dat(r, cs, sl.Value, Am(tay ? OTay : OSo, sl)); else t.Kieu(r, cs, OSo);
                         }
