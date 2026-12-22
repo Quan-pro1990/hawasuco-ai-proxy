@@ -325,7 +325,7 @@ namespace BaoCaoSXKD
             for (int ky = 1; ky <= 12; ky++)
             {
                 cboKy.Items.Add(new MucChon<int>(ky, FileDma.TenKy(Nam, ky) + " (tháng " + FileDma.TenThang(Nam, ky) + ")"));
-                if (vung.Any(v => phien.Dma.Dl.Lay(v.Id, Nam, ky) != null)) cuoi = ky;
+                if (phien.Dma.Dl.CoKy(Doi, Nam, ky)) cuoi = ky;
             }
             int muon = giu > 0 ? giu : cuoi;
             cboKy.SelectedIndex = muon - 1;

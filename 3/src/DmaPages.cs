@@ -55,6 +55,7 @@ namespace BaoCaoSXKD
         readonly ComboBox cboDoi, cboNam, cboXem;
         readonly LuoiNhap grid;
         readonly Label lblTom;
+        readonly Button bTaoKy;
         List<VungDmaSx> dong = new List<VungDmaSx>();
         bool dangNap;
 
@@ -81,8 +82,19 @@ namespace BaoCaoSXKD
             bar.Controls.Add(cboDoi);
             bar.Controls.Add(cboNam);
             bar.Controls.Add(cboXem);
-            var bVung = Ui.MakeButton("Thông tin vùng / thêm dòng…", true);
-            bVung.Click += (s, e) => SuaVung();
+            bTaoKy = Ui.MakeButton("+ Tạo kỳ mới", true);
+            bTaoKy.Margin = Ui.Pad(0, 2, 8, 0);
+            bTaoKy.Click += (s, e) => TaoKy();
+            bar.Controls.Add(bTaoKy);
+            var bVung = Ui.MakeButton("Thêm / sửa vùng…", false);
+            var menuVung = new ContextMenuStrip { Font = Ui.Base };
+            menuVung.Items.Add("Thêm DMZ vào vùng DMA của dòng đang chọn", null, (s, e) => ThemDmz());
+            menuVung.Items.Add("Thêm vùng DMA mới…", null, (s, e) => ThemVungMoi());
+            menuVung.Items.Add("Sửa tên / số hộ / thông tin dòng đang chọn…", null, (s, e) => SuaDongChon());
+            menuVung.Items.Add("Xoá dòng đang chọn…", null, (s, e) => XoaDongChon());
+            menuVung.Items.Add(new ToolStripSeparator());
+            menuVung.Items.Add("Bảng thông tin tất cả vùng (thêm, xoá, đổi thứ tự)…", null, (s, e) => SuaVung());
+            bVung.Click += (s, e) => menuVung.Show(bVung, new Point(0, bVung.Height));
             var bGc = Ui.MakeButton("Ghi chú báo cáo…", false);
             bGc.Click += (s, e) => SuaGhiChu();
             var bNhap = Ui.MakeButton("Nhập từ Excel…", false);
@@ -103,6 +115,12 @@ namespace BaoCaoSXKD
             grid.CellEndEdit += (s, e) => NapGiaTri();
             grid.CellFormatting += Grid_CellFormatting;
             grid.DataError += (s, e) => { e.ThrowException = false; };
+            grid.CellMouseDown += (s, e) =>
+            {
+                if (e.Button == MouseButtons.Right && e.RowIndex >= 0 && e.ColumnIndex >= 0)
+                    try { grid.CurrentCell = grid.Rows[e.RowIndex].Cells[e.ColumnIndex]; } catch (Exception) { }
+            };
+            grid.ContextMenuStrip = menuVung;
 
             lblTom = Ui.MakeLabel("", Ui.Small, Ui.Muted);
             lblTom.Dock = DockStyle.Bottom;
@@ -142,7 +160,7 @@ namespace BaoCaoSXKD
             for (int ky = 1; ky <= 12; ky++)
             {
                 cboXem.Items.Add(new MucChon<int>(ky, "Nhập theo kỳ: " + FileDma.TenKy(Nam, ky) + " (tháng " + FileDma.TenThang(Nam, ky) + ")"));
-                foreach (var v in vung) if (Dl.Lay(v.Id, Nam, ky) != null) { kyCuoi = ky; break; }
+                if (Dl.CoKy(Doi, Nam, ky)) kyCuoi = ky;
             }
             foreach (var v in vung)
                 cboXem.Items.Add(new MucChon<int>(-v.Id, "Cả năm một vùng: " + (v.Loai == LoaiVungDma.TongDoi ? FileDma.TenDoiDai(phien.Dl, Doi) : v.TenHien)));
@@ -153,6 +171,41 @@ namespace BaoCaoSXKD
         }
 
         bool TheoKy { get { return Xem > 0; } }
+
+        /// <summary>Kỳ kế tiếp sau kỳ cuối đã có số / đã tạo của đội (qua kỳ 12 thì sang kỳ 01 năm sau).</summary>
+        void KyKeTiep(out int nam, out int ky)
+        {
+            Dl.KyCuoi(Doi, out nam, out ky);
+            if (nam == 0) { nam = phien.KyChon != null ? phien.KyChon.Nam : DateTime.Today.Year; ky = 1; return; }
+            if (++ky > 12) { ky = 1; nam++; }
+        }
+
+        void CapNhatNutTaoKy()
+        {
+            if (Doi == 0) { bTaoKy.Enabled = false; return; }
+            int nam, ky;
+            KyKeTiep(out nam, out ky);
+            bTaoKy.Enabled = true;
+            bTaoKy.Text = "+ Tạo " + FileDma.TenKy(nam, ky) + " (tháng " + FileDma.TenThang(nam, ky) + ")";
+        }
+
+        void TaoKy()
+        {
+            if (Doi == 0) return;
+            KetThucSua();
+            int nam, ky;
+            KyKeTiep(out nam, out ky);
+            Dl.MoKy(Doi, nam, ky);
+            Luu();
+            dangNap = true;
+            ChonDma.NapNam(phien, cboNam, Doi, nam);
+            NapXem(ky);
+            dangNap = false;
+            NapLuoi();
+            Ui.Info(FindForm(), "Đã tạo " + FileDma.TenKy(nam, ky) + " (sản lượng tháng " + FileDma.TenThang(nam, ky) + ") cho " + FileDma.TenDoiDai(phien.Dl, Doi)
+                + ".\nNhập SL cấp vào vùng và SL chuẩn thu vào các ô nền vàng; Enter xuống ô kế tiếp, Ctrl+V dán khối số từ Excel."
+                + (ky == 1 ? "\nKỳ 01 là kỳ đầu năm " + nam + " (sản lượng tháng 12/" + (nam - 1) + "); luỹ kế năm " + nam + " cộng từ kỳ 02." : ""));
+        }
 
         void NapLuoi()
         {
@@ -195,6 +248,7 @@ namespace BaoCaoSXKD
                 grid.Rows.Add("Luỹ kế năm " + Nam, "");
             }
             grid.ResumeLayout();
+            CapNhatNutTaoKy();
             NapGiaTri();
             if (grid.RowCount > 0) grid.DenONhap(0, TheoKy ? 3 : 2);
         }
@@ -219,7 +273,23 @@ namespace BaoCaoSXKD
             return true;
         }
 
+        /// <summary>Ô tên (cột Vùng DMA ở dòng đầu nhóm, cột DMZ) và số hộ sửa thẳng trên lưới (chế độ nhập theo kỳ).</summary>
+        bool SuaTen(int r, int c)
+        {
+            if (!TheoKy || r < 0 || r >= dong.Count) return false;
+            var v = dong[r];
+            if (v.Loai == LoaiVungDma.TongDoi) return c == 2;
+            if (c == 0) return r == 0 || dong[r - 1].Dma != v.Dma;
+            return c == 1 || c == 2;
+        }
+
         bool CoTheSua(int r, int c)
+        {
+            if (SuaTen(r, c)) return true;
+            return CoTheSuaSo(r, c);
+        }
+
+        bool CoTheSuaSo(int r, int c)
         {
             VungDmaSx v; int ky, truong;
             if (!Muc(r, c, out v, out ky, out truong) || truong < 0) return false;
@@ -230,6 +300,12 @@ namespace BaoCaoSXKD
 
         bool GhiSo(int r, int c, double? val)
         {
+            if (SuaTen(r, c))
+            {
+                if (c != 2) return false;
+                dong[r].SoHo = val;
+                return true;
+            }
             VungDmaSx v; int ky, truong;
             if (!Muc(r, c, out v, out ky, out truong) || truong < 0) return false;
             SoDma s = Dl.LayHoacTao(v.Id, Nam, ky);
@@ -249,6 +325,19 @@ namespace BaoCaoSXKD
         void Grid_CellParsing(object sender, DataGridViewCellParsingEventArgs e)
         {
             string text = e.Value == null ? "" : e.Value.ToString();
+            if (SuaTen(e.RowIndex, e.ColumnIndex) && e.ColumnIndex < 2)
+            {
+                var vu = dong[e.RowIndex];
+                string ten = text.Trim();
+                if (ten.Length == 0) { grid.GiuO = true; Ui.Error(FindForm(), "Tên không được để trống."); e.Value = e.ColumnIndex == 0 ? vu.Dma : vu.Dmz; e.ParsingApplied = true; return; }
+                if (e.ColumnIndex == 0) { string cu = vu.Dma; foreach (var x in Dl.CuaDoi(Doi)) if (x.Dma == cu && x.Loai != LoaiVungDma.TongDoi) x.Dma = ten; }
+                else vu.Dmz = ten;
+                Luu();
+                e.Value = ten;
+                e.ParsingApplied = true;
+                BeginInvoke(new Action(() => { dangNap = true; NapXem(Xem); dangNap = false; }));
+                return;
+            }
             double? v;
             if (!So.TryDoc(text, out v))
             {
@@ -326,7 +415,7 @@ namespace BaoCaoSXKD
             if (!TheoKy && r == 12) lk = true;
             if (tong || lk) e.CellStyle.BackColor = doi || lk ? Ui.GroupRow : Ui.AreaRow;
             if (tong || lk) e.CellStyle.Font = Ui.BaseBold;
-            if (CoTheSua(r, c)) e.CellStyle.BackColor = Ui.Input;
+            if (CoTheSuaSo(r, c)) e.CellStyle.BackColor = Ui.Input;
             object tag = grid.Rows[r].Cells[c].Tag;
             if (tag is double && (double)tag < 0) e.CellStyle.ForeColor = Ui.Danger;
             if (TheoKy && c == 8 && tag is double) e.CellStyle.ForeColor = (double)tag > 0 ? Ui.Danger : Ui.Success;
@@ -347,6 +436,125 @@ namespace BaoCaoSXKD
                 dangNap = false;
                 NapLuoi();
             }
+        }
+
+        VungDmaSx DongChon
+        {
+            get
+            {
+                if (!TheoKy) return Dl.Vung.FirstOrDefault(x => x.Id == -Xem);
+                if (grid.CurrentCell == null || grid.CurrentCell.RowIndex >= dong.Count) return null;
+                return dong[grid.CurrentCell.RowIndex];
+            }
+        }
+
+        void SauKhiDoiVung(VungDmaSx chon)
+        {
+            Luu();
+            dangNap = true;
+            NapXem(Xem);
+            dangNap = false;
+            NapLuoi();
+            if (chon != null && TheoKy)
+            {
+                int r = dong.IndexOf(chon);
+                if (r >= 0) try { grid.CurrentCell = grid.Rows[r].Cells[1]; } catch (Exception) { }
+            }
+        }
+
+        /// <summary>Chèn [v] vào danh sách vùng của đội ngay sau [sau] (null = trước dòng tổng đội / cuối).</summary>
+        void Chen(VungDmaSx v, VungDmaSx sau)
+        {
+            v.Id = Dl.CapId();
+            v.DoiId = Doi;
+            int i;
+            if (sau != null) i = Dl.Vung.IndexOf(sau) + 1;
+            else
+            {
+                var td = Dl.CuaDoi(Doi).FirstOrDefault(x => x.Loai == LoaiVungDma.TongDoi);
+                i = td != null ? Dl.Vung.IndexOf(td) : Dl.Vung.FindLastIndex(x => x.DoiId == Doi) + 1;
+                if (i <= 0) i = Dl.Vung.Count;
+            }
+            Dl.Vung.Insert(Math.Max(0, Math.Min(i, Dl.Vung.Count)), v);
+        }
+
+        static bool HopThoaiVung(IWin32Window owner, string tieuDe, VungDmaSx v, bool suaDma)
+        {
+            var f = new HopThoai(tieuDe, 380);
+            var tDma = f.Them("Vùng DMA", HopThoai.O(v.Dma));
+            tDma.Enabled = suaDma;
+            var tDmz = f.Them("DMZ / đồng hồ", HopThoai.O(v.Dmz));
+            var tHo = f.Them("Số hộ KH", HopThoai.O(v.SoHo.HasValue ? So.Hien(v.SoHo, 0) : ""));
+            var tKc = f.Them("Kích cỡ TLK", HopThoai.O(v.KichCo));
+            var tVt = f.Them("Vị trí lắp", HopThoai.O(v.ViTri));
+            var tGc = f.Them("Ghi chú", HopThoai.O(v.GhiChu));
+            var cLoai = f.Them("Loại dòng", HopThoai.Chon("Vùng (DMZ)", "Tổng DMA (đồng hồ tổng của vùng)"));
+            cLoai.SelectedIndex = v.Loai == LoaiVungDma.TongDma ? 1 : 0;
+            cLoai.Enabled = v.Loai != LoaiVungDma.TongDoi;
+            double? ho = null;
+            f.KiemTra = () =>
+            {
+                if (tDma.Text.Trim().Length == 0 && tDmz.Text.Trim().Length == 0) return "Nhập tên vùng DMA hoặc DMZ.";
+                if (!So.TryDoc(tHo.Text, out ho)) return "Số hộ không phải là số.";
+                return null;
+            };
+            using (f) if (f.ShowDialog(owner) != DialogResult.OK) return false;
+            v.Dma = tDma.Text.Trim().Length == 0 ? tDmz.Text.Trim() : tDma.Text.Trim();
+            v.Dmz = tDmz.Text.Trim();
+            v.SoHo = ho;
+            v.KichCo = tKc.Text.Trim(); v.ViTri = tVt.Text.Trim(); v.GhiChu = tGc.Text.Trim();
+            if (v.Loai != LoaiVungDma.TongDoi) v.Loai = cLoai.SelectedIndex == 1 ? LoaiVungDma.TongDma : LoaiVungDma.Vung;
+            return true;
+        }
+
+        void ThemDmz()
+        {
+            if (Doi == 0) return;
+            KetThucSua();
+            VungDmaSx c = DongChon;
+            if (c == null || c.Loai == LoaiVungDma.TongDoi) { ThemVungMoi(); return; }
+            var v = new VungDmaSx { Dma = c.Dma };
+            if (!HopThoaiVung(FindForm(), "Thêm DMZ vào " + c.Dma, v, false)) return;
+            // đặt trước dòng "Tổng DMA" của vùng (nếu dòng đang chọn là dòng tổng)
+            var nhom = Dl.CuaDoi(Doi).Where(x => x.Dma == c.Dma && x.Loai != LoaiVungDma.TongDoi).ToList();
+            VungDmaSx sau = c.Loai == LoaiVungDma.TongDma ? (nhom.IndexOf(c) > 0 ? nhom[nhom.IndexOf(c) - 1] : null) : c;
+            if (sau == null) { v.Id = Dl.CapId(); v.DoiId = Doi; Dl.Vung.Insert(Dl.Vung.IndexOf(c), v); }
+            else Chen(v, sau);
+            SauKhiDoiVung(v);
+        }
+
+        void ThemVungMoi()
+        {
+            if (Doi == 0) return;
+            KetThucSua();
+            int so = Dl.NhomDma(Doi).Count + 1;
+            var v = new VungDmaSx { Dma = so + ". ", Dmz = "" };
+            if (!HopThoaiVung(FindForm(), "Thêm vùng DMA mới - " + FileDma.TenDoiDai(phien.Dl, Doi), v, true)) return;
+            if (v.Dmz.Length == 0) v.Dmz = v.Dma;
+            Chen(v, null);
+            SauKhiDoiVung(v);
+        }
+
+        void SuaDongChon()
+        {
+            KetThucSua();
+            VungDmaSx c = DongChon;
+            if (c == null) return;
+            string cu = c.Dma;
+            if (!HopThoaiVung(FindForm(), "Sửa dòng " + c.TenHien, c, c.Loai != LoaiVungDma.TongDoi)) return;
+            if (c.Dma != cu && c.Loai != LoaiVungDma.TongDoi)
+                foreach (var x in Dl.CuaDoi(Doi)) if (x.Dma == cu && x.Loai != LoaiVungDma.TongDoi) x.Dma = c.Dma;
+            SauKhiDoiVung(c);
+        }
+
+        void XoaDongChon()
+        {
+            KetThucSua();
+            VungDmaSx c = DongChon;
+            if (c == null) return;
+            if (!Ui.Confirm(FindForm(), "Xoá dòng \"" + c.TenHien + "\" (" + c.Dma + ") cùng toàn bộ số liệu các kỳ của dòng này?")) return;
+            Dl.XoaVung(c.Id);
+            SauKhiDoiVung(null);
         }
 
         void SuaGhiChu()

@@ -76,7 +76,10 @@ Bố cục theo file "Thất thoát Đ1". Phần mềm có sẵn số Đội 1 n
   - Chỉ nhập 2 cột nền vàng: SL cấp vào vùng và SL chuẩn thu. SL thất thoát, TL TT, so kỳ trước và luỹ kế tự tính.
   - Kỳ chỉ có tỷ lệ thì gõ thẳng vào cột TL TT. Ctrl+V dán khối số từ Excel.
   - Luỹ kế năm cộng kỳ 02 đến kỳ 12 (tháng 1 đến 11), như file gốc.
-- **Thông tin vùng / thêm dòng…**: thêm, xoá, đổi thứ tự vùng DMA / DMZ. Ở đây cũng sửa số hộ, kích cỡ TLK, vị trí lắp và ghi chú.
+- **+ Tạo kỳ …**: tạo kỳ kế tiếp sau kỳ cuối đã có số. Qua kỳ 12 thì sang kỳ 01 năm sau (sản lượng tháng 12). Kỳ vừa tạo được chọn sẵn để nhập.
+- **Sửa tên vùng ngay trên lưới** (khi nhập theo kỳ): gõ đè vào ô Vùng DMA (đổi tên cả vùng), ô DMZ hoặc ô Số hộ.
+- **Thêm / sửa vùng…** (hoặc bấm chuột phải trên lưới): thêm DMZ vào vùng đang chọn, thêm vùng DMA mới, sửa tên, số hộ và thông tin dòng, xoá dòng, mở bảng thông tin tất cả vùng.
+- **Bảng thông tin tất cả vùng**: thêm, xoá, đổi thứ tự vùng DMA / DMZ. Ở đây cũng sửa số hộ, kích cỡ TLK, vị trí lắp và ghi chú.
   - Loại dòng "Tổng DMA" là đồng hồ tổng của vùng: in đậm, nền xanh.
   - Loại "Tổng đội" là toàn đội (SL phát ra). Số hộ để trống thì tự cộng.
 - **Ghi chú báo cáo…**: các dòng ghi chú in ở cuối báo cáo tổng hợp.

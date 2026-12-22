@@ -51,7 +51,37 @@ namespace BaoCaoSXKD
         public readonly List<VungDmaSx> Vung = new List<VungDmaSx>();
         public readonly Dictionary<string, SoDma> So = new Dictionary<string, SoDma>();
         public readonly Dictionary<string, List<string>> GhiChu = new Dictionary<string, List<string>>();
+        /// <summary>Kỳ đã tạo để nhập (chưa chắc đã có số): "đội|năm|kỳ".</summary>
+        public readonly HashSet<string> KyMo = new HashSet<string>();
         int maxId;
+
+        public void MoKy(int doi, int nam, int ky) { KyMo.Add(doi + "|" + nam + "|" + ky); }
+
+        /// <summary>Kỳ cuối đã có số hoặc đã tạo của đội; (0, 0) nếu chưa có.</summary>
+        public void KyCuoi(int doiId, out int nam, out int ky)
+        {
+            int best = 0;
+            var ids = new HashSet<int>(CuaDoi(doiId).Select(v => v.Id));
+            foreach (string k in So.Keys)
+            {
+                string[] p = k.Split('|');
+                if (ids.Contains(int.Parse(p[0]))) best = Math.Max(best, int.Parse(p[1]) * 100 + int.Parse(p[2]));
+            }
+            foreach (string k in KyMo)
+            {
+                string[] p = k.Split('|');
+                if (int.Parse(p[0]) == doiId) best = Math.Max(best, int.Parse(p[1]) * 100 + int.Parse(p[2]));
+            }
+            nam = best / 100; ky = best % 100;
+        }
+
+        /// <summary>Kỳ có số hoặc đã tạo trong năm.</summary>
+        public bool CoKy(int doiId, int nam, int ky)
+        {
+            if (KyMo.Contains(doiId + "|" + nam + "|" + ky)) return true;
+            foreach (var v in CuaDoi(doiId)) if (Lay(v.Id, nam, ky) != null) return true;
+            return false;
+        }
 
         static string K(int vung, int nam, int ky) { return vung + "|" + nam + "|" + ky; }
         static string KG(int doi, int nam) { return doi + "|" + nam; }
@@ -107,6 +137,11 @@ namespace BaoCaoSXKD
             {
                 string[] p = k.Split('|');
                 if (ids.Contains(int.Parse(p[0]))) nam.Add(int.Parse(p[1]));
+            }
+            foreach (string k in KyMo)
+            {
+                string[] p = k.Split('|');
+                if (int.Parse(p[0]) == doiId) nam.Add(int.Parse(p[1]));
             }
             return nam.OrderBy(n => n).ToList();
         }
@@ -226,6 +261,13 @@ namespace BaoCaoSXKD
                 gc.Add(e);
             }
             root.Add(gc);
+            var km = new XElement("KyMo");
+            foreach (string k in KyMo.OrderBy(x => x, StringComparer.Ordinal))
+            {
+                string[] p = k.Split('|');
+                km.Add(new XElement("K", new XAttribute("Doi", p[0]), new XAttribute("Nam", p[1]), new XAttribute("Ky", p[2])));
+            }
+            root.Add(km);
             return new XDocument(root);
         }
 
@@ -259,6 +301,9 @@ namespace BaoCaoSXKD
             if (eg != null)
                 foreach (var e in eg.Elements("G"))
                     d.GhiChu[KG((int)e.Attribute("Doi"), (int)e.Attribute("Nam"))] = e.Elements("D").Select(z => z.Value).ToList();
+            var ek = root.Element("KyMo");
+            if (ek != null)
+                foreach (var e in ek.Elements("K")) d.MoKy((int)e.Attribute("Doi"), (int)e.Attribute("Nam"), (int)e.Attribute("Ky"));
             return d;
         }
     }
@@ -294,6 +339,7 @@ namespace BaoCaoSXKD
             using (mau) Dl = DuLieuDma.DocXml(XDocument.Load(mau));
             // bộ mẫu ghi đội theo số thứ tự (1..6) → đổi sang Id của đơn vị
             foreach (var v in Dl.Vung) v.DoiId = ganDoi(v.DoiId);
+            Dl.KyMo.Clear();
             var gc = Dl.GhiChu.ToList();
             Dl.GhiChu.Clear();
             foreach (var kv in gc)
