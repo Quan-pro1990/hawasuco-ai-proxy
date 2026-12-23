@@ -106,8 +106,8 @@ Các phụ lục 2a, 2b, 3, 4, 7 có dòng từng trạm (Vị Thanh, TX. Long M
   - Hoá chất, điện, định mức (PL8c): SX3 đến SX9; mức dùng PAC, clo, điện (SX10 - SX12) tự tính cho từng trạm.
   - Hoặc "Tất cả chỉ tiêu có dòng trạm".
 - Cột "Đạt % KH tháng" của phụ lục 5 chỉ có ở dòng đội (kế hoạch giao theo đội).
-- Gõ số tháng của từng trạm vào ô vàng (ô cam là còn trống). Số của đội giữ nguyên như đã nhập, không tự đổi theo trạm.
-- Dòng "Cộng các trạm (đối chiếu)" chữ đỏ khi cộng các trạm khác số đội; rê chuột vào ô để xem chênh lệch.
+- Gõ số tháng của từng trạm vào ô vàng (ô cam là còn trống). Khi đã nhập đủ mọi trạm của một đội, số đội tự cộng từ các trạm (ô đội chuyển xám, không gõ tay nữa). Đội còn trạm chưa nhập thì số đội giữ như đã nhập, không bị thay bằng tổng thiếu.
+- Ô đội chữ đỏ: số đội cũ khác tổng các trạm đã nhập đủ; rê chuột xem chênh lệch. Sửa một ô trạm của đội đó, hoặc bấm "Cập nhật số đội = tổng các trạm", để thay số đội bằng tổng.
 - Nút "Đội chỉ có 1 trạm: lấy số của đội" điền nhanh trạm Vị Thanh bằng số Đội 1 (chỉ điền ô còn trống).
 - Lũy kế của trạm trong phụ lục tự cộng các tháng đã nhập. Muốn nhập chỉ tiêu khác theo trạm thì chọn "Bảng đội và trạm cấp nước" ở ô chọn cách xem.
 

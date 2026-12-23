@@ -104,6 +104,20 @@ namespace BaoCaoSXKD
                     && bt.Thang(ma("SX1"), tx.Id, t12) == 12345 && bt.LuyKe(ma("SX1"), tx.Id, t12) == (lkTruoc ?? 0) + 12345);
                 dl.Dat(ma("SX1").Id, tx.Id, t12, null);
                 bt.XoaBoNho();
+                // Đội tự cộng khi đủ trạm, thiếu trạm thì giữ số đội
+                var tramD2 = dl.KhuVucCua(doi2.Id).Where(x => !x.Ngung).ToList();
+                ChiTieu k11 = ma("KD11");
+                var cu = tramD2.Select(x => dl.Lay(k11.Id, x.Id, t12)).ToList();
+                double? doiCu = dl.Lay(k11.Id, doi2.Id, t12);
+                foreach (DonVi x in tramD2) dl.Dat(k11.Id, x.Id, t12, null);
+                dl.Dat(k11.Id, tramD2[0].Id, t12, 7);
+                bool doiGiu = !NhapTramForm.CongVaoDoi(dl, k11, tramD2[0].Id, t12) && dl.Lay(k11.Id, doi2.Id, t12) == doiCu;
+                for (int q = 0; q < tramD2.Count; q++) { dl.Dat(k11.Id, tramD2[q].Id, t12, 7 + q); NhapTramForm.CongVaoDoi(dl, k11, tramD2[q].Id, t12); }
+                double tongMoi = Enumerable.Range(0, tramD2.Count).Sum(q => 7.0 + q);
+                Dung("nhập KD11 theo trạm: thiếu trạm giữ số đội, đủ " + tramD2.Count + " trạm thì đội = " + tongMoi, doiGiu && dl.Lay(k11.Id, doi2.Id, t12) == tongMoi);
+                for (int q = 0; q < tramD2.Count; q++) dl.Dat(k11.Id, tramD2[q].Id, t12, cu[q]);
+                dl.Dat(k11.Id, doi2.Id, t12, doiCu);
+                bt.XoaBoNho();
             }
 
             Console.WriteLine("Dashboard toàn màn hình:");

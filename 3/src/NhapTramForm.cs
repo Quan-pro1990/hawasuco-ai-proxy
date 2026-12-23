@@ -64,12 +64,11 @@ namespace BaoCaoSXKD
                 dong.Add(new Dong { Dv = d.Id, Loai = 0, Stt = i.ToString(), Ten = d.Ten.ToUpper() });
                 int j = 0;
                 foreach (DonVi kv in tram) dong.Add(new Dong { Dv = kv.Id, Loai = 1, Stt = i + "." + (++j), Ten = kv.Ten });
-                if (tram.Count > 0) dong.Add(new Dong { Dv = d.Id, Loai = 2, Stt = "", Ten = "Cộng các trạm (đối chiếu)" });
             }
             dong.Add(new Dong { Dv = DonVi.ToanCongTy, Loai = 3, Stt = "", Ten = "TOÀN CÔNG TY" });
 
             var ghi = Ui.MakeLabel("Nhập số tháng " + ky.Thang + "/" + ky.Nam + " của từng trạm (ô vàng, ô cam là còn trống) cho các chỉ tiêu mà bộ phụ lục tách theo trạm; chọn nhóm chỉ tiêu ở ô trên. Ô xám là chỉ tiêu tự tính (tổng, mức dùng). " +
-                "Số của đội giữ nguyên như đã nhập (sửa được ở dòng đội). Dòng \"Cộng các trạm\" chữ đỏ là cộng các trạm khác số đội. Lũy kế của trạm tự cộng các tháng đã nhập. Enter xuống ô kế tiếp, Ctrl+V dán từ Excel, Delete xoá.", Ui.Small, Ui.Muted);
+                "Số của đội tự cộng từ các trạm khi đã nhập đủ mọi trạm của đội (ô đội xám); trạm còn thiếu thì số đội giữ như đã nhập. Ô đội chữ đỏ là số đội cũ khác tổng các trạm (rê chuột xem). Lũy kế của trạm tự cộng các tháng đã nhập. Enter xuống ô kế tiếp, Ctrl+V dán từ Excel, Delete xoá.", Ui.Small, Ui.Muted);
             ghi.Dock = DockStyle.Top;
             ghi.MaximumSize = new Size(Ui.S(1280), 0);
             ghi.Padding = Ui.Pad(0, 0, 0, 8);
@@ -90,11 +89,15 @@ namespace BaoCaoSXKD
             lblTom.Padding = Ui.Pad(0, 6, 0, 0);
 
             var nut = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, Padding = Ui.Pad(0, 8, 0, 0) };
+            var bCong = Ui.MakeButton("Cập nhật số đội = tổng các trạm", false);
+            bCong.Click += (s, e) => CongTatCa();
+            new ToolTip().SetToolTip(bCong, "Ô đội chữ đỏ (số đội cũ khác tổng các trạm đã nhập đủ): thay bằng tổng các trạm");
             var bMot = Ui.MakeButton("Đội chỉ có 1 trạm: lấy số của đội", false);
             bMot.Click += (s, e) => LayDoiMotTram();
             new ToolTip().SetToolTip(bMot, "Đội chỉ có một trạm (vd Đội 1 - Vị Thanh): ô trạm còn trống thì lấy bằng số của đội");
             var dong2 = Ui.MakeButton("Đóng", true);
             dong2.Click += (s, e) => Close();
+            nut.Controls.Add(bCong);
             nut.Controls.Add(bMot);
             nut.Controls.Add(new Label { Width = Ui.S(40) });
             nut.Controls.Add(dong2);
@@ -155,7 +158,37 @@ namespace BaoCaoSXKD
             if (ky.Khoa || r < 0 || r >= dong.Count || c < C0 || c - C0 >= cot.Count) return false;
             var d = dong[r];
             if (d.Loai != 0 && d.Loai != 1) return false;
+            if (d.Loai == 0 && TongDuTram(phien.Dl, cot[c - C0], d.Dv, ky.SoThu).HasValue) return false;   // đủ trạm: đội tự cộng
             return NhapDuocO(cot[c - C0], d.Dv);
+        }
+
+        /// <summary>Tổng các trạm của đội khi mọi trạm đang dùng đều đã nhập (chỉ tiêu cộng theo đơn vị); thiếu trạm nào thì null.</summary>
+        public static double? TongDuTram(DuLieu dl, ChiTieu ct, int doi, int soThu)
+        {
+            if (ct.CachCong != CachCong.CongDonVi || !ct.NhapDuoc(doi)) return null;
+            var tram = dl.KhuVucCua(doi).Where(x => !x.Ngung).ToList();
+            if (tram.Count == 0) return null;
+            double s = 0;
+            foreach (DonVi kv in tram)
+            {
+                double? v = dl.Lay(ct.Id, kv.Id, soThu);
+                if (!v.HasValue) return null;
+                s += v.Value;
+            }
+            return s;
+        }
+
+        /// <summary>Sau khi nhập một trạm: nếu đủ trạm thì số đội = tổng các trạm. Trả về true nếu số đội đổi.</summary>
+        public static bool CongVaoDoi(DuLieu dl, ChiTieu ct, int tramId, int soThu)
+        {
+            DonVi kv = dl.KhuVuc.FirstOrDefault(x => x.Id == tramId);
+            if (kv == null || kv.ChaId == 0) return false;
+            double? t = TongDuTram(dl, ct, kv.ChaId, soThu);
+            if (!t.HasValue) return false;
+            double? cu = dl.Lay(ct.Id, kv.ChaId, soThu);
+            if (cu.HasValue && Math.Abs(cu.Value - t.Value) < 1e-9) return false;
+            dl.Dat(ct.Id, kv.ChaId, soThu, t.Value);
+            return true;
         }
 
         double? CongTram(ChiTieu ct, int doi, out int du, out int tong)
@@ -183,30 +216,26 @@ namespace BaoCaoSXKD
                     ChiTieu ct = cot[j];
                     var cell = grid.Rows[r].Cells[C0 + j];
                     double? v;
-                    if (d.Loai == 2)
+                    v = phien.Bt.Thang(ct, d.Dv, ky.SoThu);
+                    cell.Tag = v.HasValue ? (object)v.Value : null;
+                    cell.ToolTipText = "";
+                    if (d.Loai == 1 && NhapDuocO(ct, d.Dv) && !v.HasValue) thieu++;
+                    if (d.Loai == 0)
                     {
-                        int du, tong;
-                        v = CongTram(ct, d.Dv, out du, out tong);
-                        double? doi = phien.Bt.Thang(ct, d.Dv, ky.SoThu);
-                        bool khac = v.HasValue && doi.HasValue && du == tong && Math.Abs(v.Value - doi.Value) > 0.5;
-                        if (khac) lech++;
-                        cell.Tag = khac ? "lech" : null;
-                        cell.ToolTipText = v.HasValue && doi.HasValue && Math.Abs(v.Value - doi.Value) > 0.5
-                            ? "Cộng " + du + "/" + tong + " trạm = " + BoTinh.HienSo(ct, v) + "; số đội = " + BoTinh.HienSo(ct, doi) + "; chênh " + BoTinh.HienSo(ct, v.Value - doi.Value)
-                            : "";
-                    }
-                    else
-                    {
-                        v = phien.Bt.Thang(ct, d.Dv, ky.SoThu);
-                        cell.Tag = v.HasValue ? (object)v.Value : null;
-                        if (d.Loai == 1 && NhapDuocO(ct, d.Dv) && !v.HasValue) thieu++;
+                        double? t = TongDuTram(phien.Dl, ct, d.Dv, ky.SoThu);
+                        if (t.HasValue && v.HasValue && Math.Abs(t.Value - v.Value) > 0.5)
+                        {
+                            lech++;
+                            cell.Tag = "lech";
+                            cell.ToolTipText = "Số đội đang lưu " + BoTinh.HienSo(ct, v) + " khác tổng các trạm " + BoTinh.HienSo(ct, t) + " (chênh " + BoTinh.HienSo(ct, v.Value - t.Value) + "). Sửa một ô trạm hoặc bấm \"Cập nhật số đội = tổng các trạm\".";
+                        }
                     }
                     bool dangSua = grid.IsCurrentCellInEditMode && grid.CurrentCell != null && grid.CurrentCell.RowIndex == r && grid.CurrentCell.ColumnIndex == C0 + j;
                     cell.Value = dangSua ? (object)So.Nhap(v) : BoTinh.HienSo(ct, v);
                 }
             }
             lblTom.Text = "Tháng " + ky.Thang + "/" + ky.Nam + (ky.Khoa ? " đã khoá số, chỉ xem." : ": còn " + thieu + " ô trạm chưa nhập") +
-                (lech > 0 ? " · " + lech + " ô \"Cộng các trạm\" khác số đội (chữ đỏ, rê chuột để xem chênh lệch)." : ".");
+                (lech > 0 ? " · " + lech + " ô đội chữ đỏ: số đội cũ khác tổng các trạm (rê chuột để xem, bấm \"Cập nhật số đội = tổng các trạm\" để thay)." : ".");
             grid.Invalidate();
         }
 
@@ -214,6 +243,7 @@ namespace BaoCaoSXKD
         {
             if (!CoTheSua(r, c)) return false;
             phien.Dl.Dat(cot[c - C0].Id, dong[r].Dv, ky.SoThu, v);
+            if (dong[r].Loai == 1) CongVaoDoi(phien.Dl, cot[c - C0], dong[r].Dv, ky.SoThu);
             return true;
         }
 
@@ -235,6 +265,7 @@ namespace BaoCaoSXKD
                 return;
             }
             phien.Dl.Dat(ct.Id, dv, ky.SoThu, v);
+            if (dong[e.RowIndex].Loai == 1) CongVaoDoi(phien.Dl, ct, dv, ky.SoThu);
             Luu();
             e.Value = BoTinh.HienSo(ct, v);
             e.ParsingApplied = true;
@@ -245,12 +276,11 @@ namespace BaoCaoSXKD
             if (e.RowIndex < 0 || e.RowIndex >= dong.Count) return;
             var d = dong[e.RowIndex];
             if (d.Loai == 0 || d.Loai == 3) { e.CellStyle.Font = Ui.BaseBold; e.CellStyle.BackColor = d.Loai == 3 ? Ui.GroupRow : Ui.AreaRow; }
-            if (d.Loai == 2) { e.CellStyle.Font = Ui.BaseItalic; e.CellStyle.ForeColor = Ui.Muted; e.CellStyle.BackColor = Ui.Computed; }
             if (e.ColumnIndex < C0) return;
             if (CoTheSua(e.RowIndex, e.ColumnIndex))
                 e.CellStyle.BackColor = grid.Rows[e.RowIndex].Cells[e.ColumnIndex].Tag == null ? Ui.Missing : Ui.Input;
-            else if (d.Loai == 1) e.CellStyle.BackColor = Ui.Computed;
-            if (d.Loai == 2 && (grid.Rows[e.RowIndex].Cells[e.ColumnIndex].Tag as string) == "lech") { e.CellStyle.ForeColor = Ui.Danger; e.CellStyle.Font = Ui.BaseBold; }
+            else if (d.Loai == 1 || (d.Loai == 0 && grid.Rows[e.RowIndex].Cells[e.ColumnIndex].Tag != null)) e.CellStyle.BackColor = Ui.Computed;
+            if (d.Loai == 0 && (grid.Rows[e.RowIndex].Cells[e.ColumnIndex].Tag as string) == "lech") { e.CellStyle.ForeColor = Ui.Danger; e.CellStyle.Font = Ui.BaseBold; }
         }
 
         void LayDoiMotTram()
@@ -267,12 +297,31 @@ namespace BaoCaoSXKD
                     double? v = phien.Bt.Thang(ct, d.Id, ky.SoThu);
                     if (!v.HasValue) continue;
                     phien.Dl.Dat(ct.Id, tram[0].Id, ky.SoThu, v);
+                    CongVaoDoi(phien.Dl, ct, tram[0].Id, ky.SoThu);
                     n++;
                 }
             }
             if (n > 0) Luu();
             NapGiaTri();
             Ui.Info(this, n > 0 ? "Đã điền " + n + " ô trạm bằng số của đội (đội chỉ có một trạm)." : "Không có ô trạm trống nào của đội chỉ có một trạm.");
+        }
+
+        void CongTatCa()
+        {
+            if (grid.IsCurrentCellInEditMode) grid.EndEdit();
+            int n = 0;
+            foreach (DonVi d in phien.Dl.DonViDangDung)
+                foreach (ChiTieu ct in cot)
+                {
+                    double? t = TongDuTram(phien.Dl, ct, d.Id, ky.SoThu);
+                    double? cu = phien.Dl.Lay(ct.Id, d.Id, ky.SoThu);
+                    if (!t.HasValue || (cu.HasValue && Math.Abs(cu.Value - t.Value) <= 0.5)) continue;
+                    phien.Dl.Dat(ct.Id, d.Id, ky.SoThu, t.Value);
+                    n++;
+                }
+            if (n > 0) Luu();
+            NapGiaTri();
+            Ui.Info(this, n > 0 ? "Đã thay " + n + " ô số đội bằng tổng các trạm." : "Số đội đã khớp tổng các trạm ở mọi ô đủ trạm.");
         }
     }
 }
