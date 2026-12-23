@@ -13,7 +13,15 @@ namespace BaoCaoSXKD
     /// </summary>
     class NhapTramForm : Form
     {
-        public static readonly string[] MaTheoTram = { "SX1", "SX2", "KD1", "KD3", "KD5", "KD16" };
+        /// <summary>Nhóm chỉ tiêu theo phụ lục có dòng trạm.</summary>
+        public static readonly string[][] Nhom =
+        {
+            new[] { "Sản lượng, chuẩn thu, doanh thu, lắp đặt mới (PL2a, 2b, 3, 4)", "SX1", "SX2", "KD1", "KD3", "KD5" },
+            new[] { "Chăm sóc khách hàng (PL5a, 5b)", "KD11", "KD12", "KD7", "KD9", "KD10", "KD8", "KD6", "KD13", "KD14", "KD15" },
+            new[] { "Khách hàng theo đối tượng (PL7)", "KD17", "KD18", "KD19", "KD20", "KD16" },
+            new[] { "Hoá chất, điện, định mức (PL8c)", "SX3", "SX4", "SX5", "SX6", "SX8", "SX9", "SX10", "SX11", "SX12" },
+        };
+        public static string[] MaTheoTram { get { return Nhom.SelectMany(n => n.Skip(1)).Distinct().ToArray(); } }
 
         class Dong { public int Dv; public int Loai; public string Stt, Ten; }   // Loai: 0 đội, 1 trạm, 2 cộng trạm, 3 toàn công ty
 
@@ -23,6 +31,7 @@ namespace BaoCaoSXKD
         readonly Label lblTom;
         readonly List<Dong> dong = new List<Dong>();
         readonly List<ChiTieu> cot = new List<ChiTieu>();
+        readonly ComboBox cboNhom;
         const int C0 = 2;
 
         public static void Mo(IWin32Window owner, PhienLam p)
@@ -47,11 +56,6 @@ namespace BaoCaoSXKD
             Padding = Ui.Pad(14);
             KeyPreview = true;
 
-            foreach (string ma in MaTheoTram)
-            {
-                ChiTieu ct = p.Dl.TimChiTieu(ma);
-                if (ct != null && !ct.LaNhom) cot.Add(ct);
-            }
             int i = 0;
             foreach (DonVi d in p.Dl.DonViDangDung)
             {
@@ -64,28 +68,15 @@ namespace BaoCaoSXKD
             }
             dong.Add(new Dong { Dv = DonVi.ToanCongTy, Loai = 3, Stt = "", Ten = "TOÀN CÔNG TY" });
 
-            var ghi = Ui.MakeLabel("Nhập số tháng " + ky.Thang + "/" + ky.Nam + " của từng trạm (ô vàng, ô cam là còn trống) cho các chỉ tiêu mà phụ lục 2a, 2b, 3, 4, 7 tách theo trạm. " +
+            var ghi = Ui.MakeLabel("Nhập số tháng " + ky.Thang + "/" + ky.Nam + " của từng trạm (ô vàng, ô cam là còn trống) cho các chỉ tiêu mà bộ phụ lục tách theo trạm; chọn nhóm chỉ tiêu ở ô trên. Ô xám là chỉ tiêu tự tính (tổng, mức dùng). " +
                 "Số của đội giữ nguyên như đã nhập (sửa được ở dòng đội). Dòng \"Cộng các trạm\" chữ đỏ là cộng các trạm khác số đội. Lũy kế của trạm tự cộng các tháng đã nhập. Enter xuống ô kế tiếp, Ctrl+V dán từ Excel, Delete xoá.", Ui.Small, Ui.Muted);
             ghi.Dock = DockStyle.Top;
             ghi.MaximumSize = new Size(Ui.S(1280), 0);
             ghi.Padding = Ui.Pad(0, 0, 0, 8);
 
             grid = new LuoiNhap { Dock = DockStyle.Fill };
-            var cStt = Ui.Col("TT", 50, false);
-            cStt.Frozen = true;
-            grid.Columns.Add(cStt);
-            var cTen = Ui.Col("Đơn vị / trạm cấp nước", 250, false);
-            cTen.Frozen = true;
-            grid.Columns.Add(cTen);
-            foreach (ChiTieu ct in cot)
-            {
-                var c = Ui.Col(ct.Ma + "\n" + ct.Ten + " (" + ct.Dvt + ")", ct.Ma == "KD3" ? 175 : 150, true);
-                grid.Columns.Add(c);
-            }
-            foreach (DataGridViewColumn c in grid.Columns) { c.SortMode = DataGridViewColumnSortMode.NotSortable; c.HeaderCell.Style.WrapMode = DataGridViewTriState.True; }
             grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            grid.ColumnHeadersHeight = Ui.S(62);
-            foreach (var d in dong) grid.Rows.Add(d.Stt, d.Loai == 1 ? "      " + d.Ten : d.Ten);
+            grid.ColumnHeadersHeight = Ui.S(78);
             grid.CoTheSua = CoTheSua;
             grid.GhiO = (r, c, v) => Ghi(r, c, v);
             grid.XongNhieuO = () => { Luu(); NapGiaTri(); };
@@ -109,12 +100,48 @@ namespace BaoCaoSXKD
             nut.Controls.Add(dong2);
             CancelButton = dong2;
 
+            var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = Ui.Pad(0, 0, 0, 6) };
+            bar.Controls.Add(new Label { Text = "Nhóm chỉ tiêu:", AutoSize = true, Font = Ui.Base, Margin = Ui.Pad(0, 7, 8, 0) });
+            cboNhom = Ui.MakeCombo(470);
+            foreach (string[] n in Nhom) cboNhom.Items.Add(n[0]);
+            cboNhom.Items.Add("Tất cả chỉ tiêu có dòng trạm");
+            cboNhom.SelectedIndex = 0;
+            cboNhom.SelectedIndexChanged += (s, e) => { if (grid.IsCurrentCellInEditMode) grid.EndEdit(); NapCot(); };
+            bar.Controls.Add(cboNhom);
+
             Controls.Add(grid);
             Controls.Add(lblTom);
             Controls.Add(nut);
+            Controls.Add(bar);
             Controls.Add(ghi);
-            NapGiaTri();
+            NapCot();
             Shown += (s, e) => grid.DenONhap(0, C0);
+        }
+
+        void NapCot()
+        {
+            int n = cboNhom.SelectedIndex;
+            IEnumerable<string> ma = n >= 0 && n < Nhom.Length ? Nhom[n].Skip(1) : MaTheoTram;
+            cot.Clear();
+            foreach (string m in ma)
+            {
+                ChiTieu ct = phien.Dl.TimChiTieu(m);
+                if (ct != null && !ct.LaNhom) cot.Add(ct);
+            }
+            grid.Rows.Clear();
+            grid.Columns.Clear();
+            var cStt = Ui.Col("TT", 50, false);
+            cStt.Frozen = true;
+            grid.Columns.Add(cStt);
+            var cTen = Ui.Col("Đơn vị / trạm cấp nước", 230, false);
+            cTen.Frozen = true;
+            grid.Columns.Add(cTen);
+            foreach (ChiTieu ct in cot)
+                grid.Columns.Add(Ui.Col(ct.Ma + "\n" + ct.Ten + " (" + ct.Dvt + ")", ct.Ma == "KD3" ? 175 : cot.Count > 6 ? 118 : 150, true));
+            foreach (DataGridViewColumn c in grid.Columns) { c.SortMode = DataGridViewColumnSortMode.NotSortable; c.HeaderCell.Style.WrapMode = DataGridViewTriState.True; }
+            foreach (var d in dong) grid.Rows.Add(d.Stt, d.Loai == 1 ? "      " + d.Ten : d.Ten);
+            NapGiaTri();
+            if (IsHandleCreated) grid.DenONhap(0, C0);
         }
 
         bool NhapDuocO(ChiTieu ct, int dv)
@@ -136,6 +163,7 @@ namespace BaoCaoSXKD
             var tram = phien.Dl.KhuVucCua(doi).Where(x => !x.Ngung).ToList();
             double? s = null;
             du = 0; tong = tram.Count;
+            if (ct.CachCong != CachCong.CongDonVi) return null;   // tỷ lệ, mức dùng: không cộng các trạm
             foreach (DonVi kv in tram)
             {
                 double? v = phien.Bt.Thang(ct, kv.Id, ky.SoThu);

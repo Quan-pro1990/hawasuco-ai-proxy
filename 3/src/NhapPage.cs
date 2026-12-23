@@ -61,7 +61,7 @@ namespace BaoCaoSXKD
             var btnTram = Ui.MakeButton("Nhập theo trạm cấp nước…", false);
             btnTram.Margin = Ui.Pad(0, 4, 10, 0);
             btnTram.Click += (s, e) => { KetThucSua(); NhapTramForm.Mo(FindForm(), phien); NapLai(); };
-            tip.SetToolTip(btnTram, "Nhập số từng trạm (Vị Thanh, TX. Long Mỹ, Huyện Long Mỹ, Cây Dương…) cho các chỉ tiêu phụ lục tách theo trạm: SX1, SX2, KD1, KD3, KD5, KD16");
+            tip.SetToolTip(btnTram, "Nhập số từng trạm (Vị Thanh, TX. Long Mỹ, Huyện Long Mỹ, Cây Dương…) cho mọi chỉ tiêu phụ lục tách theo trạm: sản lượng, doanh thu, chăm sóc khách hàng, khách hàng theo đối tượng, hoá chất - điện");
             top.Controls.Add(btnTram);
             chkThieu = new CheckBox { Text = "Chỉ hiện ô còn thiếu", AutoSize = true, Font = Ui.Base, Margin = Ui.Pad(0, 10, 12, 0) };
             chkThieu.CheckedChanged += (s, e) => { if (!dangNap) NapLuoi(); };
