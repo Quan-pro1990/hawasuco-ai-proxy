@@ -88,6 +88,24 @@ namespace BaoCaoSXKD
                 Gan("PL3 tỷ lệ cùng kỳ (±)", pl3.So(dongTong, 8), -2.18, 0.01);
             }
 
+            Console.WriteLine("Nhập theo trạm cấp nước:");
+            {
+                var dl = kho.DuLieu;
+                Dung("đủ 6 chỉ tiêu phụ lục tách theo trạm", NhapTramForm.MaTheoTram.All(m => dl.TimChiTieu(m) != null));
+                DonVi doi2 = dl.DonVi.First(x => x.SoDoiThatThoat == 2);
+                DonVi tx = dl.KhuVucCua(doi2.Id).First();
+                int t12 = KyBaoCao.TinhSoThu(2026, 12);
+                if (dl.TimKy(t12) == null) dl.TaoKy(2026, 12);
+                double? doiTruoc = bt.Thang(ma("SX1"), doi2.Id, t12);
+                double? lkTruoc = bt.LuyKe(ma("SX1"), tx.Id, t12);
+                dl.Dat(ma("SX1").Id, tx.Id, t12, 12345);
+                bt.XoaBoNho();
+                Dung("nhập SX1 tháng 12 của trạm " + tx.Ten + ": số đội giữ nguyên, lũy kế trạm cộng thêm", bt.Thang(ma("SX1"), doi2.Id, t12) == doiTruoc
+                    && bt.Thang(ma("SX1"), tx.Id, t12) == 12345 && bt.LuyKe(ma("SX1"), tx.Id, t12) == (lkTruoc ?? 0) + 12345);
+                dl.Dat(ma("SX1").Id, tx.Id, t12, null);
+                bt.XoaBoNho();
+            }
+
             Console.WriteLine("Dashboard toàn màn hình:");
             p.ChonKy(kho.DuLieu.TimKy(t11));
             using (var db = new DashboardForm(p))

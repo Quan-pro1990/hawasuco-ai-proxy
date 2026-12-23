@@ -97,6 +97,14 @@ Bố cục theo file "Thất thoát Đ1". Phần mềm có sẵn số Đội 1 n
   - 3 biểu đồ cơ cấu số hộ, SL cấp vào, SL thất thoát: phần đã quản lý bằng các vùng DMA (đồng hồ tổng DMA hoặc vùng lẻ) so với phần chưa quản lý.
   - Biểu đồ tỷ trọng đóng góp thất thoát theo từng vùng DMA.
 
+## Nhập số liệu theo trạm cấp nước
+
+Các phụ lục 2a, 2b, 3, 4, 7 có dòng từng trạm (Vị Thanh, TX. Long Mỹ, Huyện Long Mỹ, Cây Dương, Tân Phước Hưng, Ngã Bảy, Tăng áp - Cái Tắc, Ngã Sáu, Đông Phú, Tân Bình, Một Ngàn). Ở trang **Nhập số liệu tháng** bấm **"Nhập theo trạm cấp nước…"**: bảng giống phụ lục, mỗi đội rồi các trạm, cột là SX1 phát ra, SX2 mua sỉ, KD1 chuẩn thu, KD3 doanh thu, KD5 lắp đặt TLK mới, KD16 tổng khách hàng.
+- Gõ số tháng của từng trạm vào ô vàng (ô cam là còn trống). Số của đội giữ nguyên như đã nhập, không tự đổi theo trạm.
+- Dòng "Cộng các trạm (đối chiếu)" chữ đỏ khi cộng các trạm khác số đội; rê chuột vào ô để xem chênh lệch.
+- Nút "Đội chỉ có 1 trạm: lấy số của đội" điền nhanh trạm Vị Thanh bằng số Đội 1 (chỉ điền ô còn trống).
+- Lũy kế của trạm trong phụ lục tự cộng các tháng đã nhập. Muốn nhập chỉ tiêu khác theo trạm thì chọn "Bảng đội và trạm cấp nước" ở ô chọn cách xem.
+
 ## Sổ theo dõi nước phát ra hàng ngày (sổ riêng)
 
 Theo file "THEO DÕI NƯỚC PHÁT RA TOÀN CTY _ 2027.xlsx". Sổ này **không liên kết** với số liệu SXKD hay thất thoát DMA: dữ liệu nằm riêng trong `DuLieu/so_phat_ra.xml` (có bản `.bak` mỗi lần lưu). Lần đầu mở bản cập nhật, phần mềm tự tạo sổ với danh mục 23 đồng hồ của 6 đội và số liệu kỳ 1/2027 (20/11 đến 20/12/2026) lấy từ file mẫu. Tổng cộng khớp file mẫu: 1.730.193 m³, nước mua sỉ 1.039.230 m³ (60,06%).

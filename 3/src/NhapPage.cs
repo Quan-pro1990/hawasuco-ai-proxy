@@ -58,6 +58,11 @@ namespace BaoCaoSXKD
             cboXem.SelectedIndexChanged += (s, e) => { if (!dangNap) NapLuoi(); };
             tip.SetToolTip(cboXem, "Xem / nhập một đơn vị, toàn công ty, hoặc bảng tất cả đơn vị");
             top.Controls.Add(cboXem);
+            var btnTram = Ui.MakeButton("Nhập theo trạm cấp nước…", false);
+            btnTram.Margin = Ui.Pad(0, 4, 10, 0);
+            btnTram.Click += (s, e) => { KetThucSua(); NhapTramForm.Mo(FindForm(), phien); NapLai(); };
+            tip.SetToolTip(btnTram, "Nhập số từng trạm (Vị Thanh, TX. Long Mỹ, Huyện Long Mỹ, Cây Dương…) cho các chỉ tiêu phụ lục tách theo trạm: SX1, SX2, KD1, KD3, KD5, KD16");
+            top.Controls.Add(btnTram);
             chkThieu = new CheckBox { Text = "Chỉ hiện ô còn thiếu", AutoSize = true, Font = Ui.Base, Margin = Ui.Pad(0, 10, 12, 0) };
             chkThieu.CheckedChanged += (s, e) => { if (!dangNap) NapLuoi(); };
             tip.SetToolTip(chkThieu, "Chỉ hiện các chỉ tiêu còn ô nhập để trống (nền cam) của tháng và đơn vị đang xem");
@@ -177,7 +182,7 @@ namespace BaoCaoSXKD
                 int xem = cboXem.Items.Count == 0 ? XemTatCa : DonViXem;
                 cboXem.Items.Clear();
                 cboXem.Items.Add(new MucChon<int>(XemTatCa, "Bảng tất cả đơn vị"));
-                if (phien.Dl.KhuVuc.Any(x => !x.Ngung)) cboXem.Items.Add(new MucChon<int>(XemTatCaKv, "Bảng đội và khu vực"));
+                if (phien.Dl.KhuVuc.Any(x => !x.Ngung)) cboXem.Items.Add(new MucChon<int>(XemTatCaKv, "Bảng đội và trạm cấp nước"));
                 cboXem.Items.Add(new MucChon<int>(DonVi.ToanCongTy, "Toàn công ty"));
                 foreach (DonVi d in phien.Dl.DonViDangDung)
                 {
