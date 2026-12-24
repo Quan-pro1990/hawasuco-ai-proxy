@@ -16,6 +16,9 @@ Google Photos / Thư viện vẫn xem được vị trí. Giờ trên ảnh lấ
    (gửi qua Zalo, cáp USB, hoặc tải từ GitHub: mở `https://github.com/Quan-pro1990/hawasuco-ai-proxy`
    → thư mục `CameraHawasuco` → tệp APK có số phiên bản lớn nhất → nút tải xuống).
    Các bản cũ được giữ lại cạnh đó; cài bản mới đè lên bản cũ, không cần gỡ.
+   **Riêng lần lên bản 2.3**: bản 2.3 ký bằng khoá mới (khoá cũ bị mất), nên máy đang dùng bản 2.2 trở về trước
+   phải **gỡ app cũ một lần** rồi mới cài được 2.3 và nhập lại nhân viên, đội; ảnh, video trong Thư viện không mất.
+   Từ 2.3 trở đi lại cài đè bình thường.
 2. Mở tệp APK. Lần đầu Android hỏi **"Cho phép cài ứng dụng không rõ nguồn gốc"** → bật cho ứng dụng đang mở tệp
    (Zalo / Chrome / Quản lý tệp) → quay lại bấm **Cài đặt**.
    Nếu Google Play Protect cảnh báo "ứng dụng chưa được xác minh" → **Thêm chi tiết → Vẫn cài đặt**.
