@@ -123,15 +123,25 @@ namespace BaoCaoSXKD
             var dv = new Dictionary<string, int>();
             dv["*"] = DonVi.ToanCongTy;
             foreach (DonVi x in DuLieu.DonVi.Concat(DuLieu.KhuVuc)) if (!dv.ContainsKey(DuLieu.TenDonVi(x.Id))) dv[DuLieu.TenDonVi(x.Id)] = x.Id;
-            int doi = 0;
+            int doi = 0, khoach = 0;
             foreach (string l in dong)
             {
                 string[] p = l.TrimEnd('\r').Split('|');
                 if (p.Length != 6) continue;
                 ChiTieu ct = DuLieu.TimChiTieu(p[1]);
                 int d, ky;
-                if (ct == null || !dv.TryGetValue(p[2], out d) || !int.TryParse(p[3], out ky) || DuLieu.TimKy(ky) == null) continue;
+                if (ct == null || !dv.TryGetValue(p[2], out d) || !int.TryParse(p[3], out ky)) continue;
                 double? cu = p[4].Length == 0 ? (double?)null : double.Parse(p[4], ci), moi = p[5].Length == 0 ? (double?)null : double.Parse(p[5], ci);
+                if (p[0] == "K")
+                {
+                    // kế hoạch năm [ky] (vd sản lượng phát ra từng đội theo QĐ 02/QĐ-CNHG): chỉ điền ô còn trống
+                    if (DuLieu.LayKeHoach(ct.Id, d, ky).HasValue != cu.HasValue) continue;
+                    if (cu.HasValue && Math.Abs(DuLieu.LayKeHoach(ct.Id, d, ky).Value - cu.Value) > 1e-6) continue;
+                    DuLieu.DatKeHoach(ct.Id, d, ky, moi);
+                    doi++; khoach++;
+                    continue;
+                }
+                if (DuLieu.TimKy(ky) == null) continue;
                 bool luyKe = p[0] == "L";
                 double? nay = luyKe ? DuLieu.LayLuyKeNhap(ct.Id, d, ky) : DuLieu.Lay(ct.Id, d, ky);
                 if (nay.HasValue != cu.HasValue || (nay.HasValue && Math.Abs(nay.Value - cu.Value) > 1e-6)) continue;
@@ -151,6 +161,7 @@ namespace BaoCaoSXKD
             ThongBaoKhiMo = (ThongBaoKhiMo == null ? "" : ThongBaoKhiMo + "\n\n")
                 + "Đã cập nhật " + doi + " ô số liệu năm 2026 theo file báo cáo: tỷ lệ thu hoá đơn tháng lấy theo trang \"Thu HĐ\" "
                 + "(bảng 6 các trang tháng là số lũy kế), lũy kế chăm sóc khách hàng (thay TLK…) theo mục b trang CSKH, số cùng kỳ toàn công ty theo trang tổng hợp."
+                + (khoach > 0 ? " Kế hoạch 2026 sản lượng nước phát ra của " + khoach + " đội theo QĐ 02/QĐ-CNHG." : "")
                 + (saoLuu != null ? "\nBản dữ liệu trước khi cập nhật: " + saoLuu : "");
         }
 
