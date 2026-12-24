@@ -167,7 +167,7 @@ namespace BaoCaoSXKD
             ThongBaoKhiMo = (ThongBaoKhiMo == null ? "" : ThongBaoKhiMo + "\n\n")
                 + "Đã cập nhật " + doi + " ô số liệu năm 2026 theo file báo cáo: tỷ lệ thu hoá đơn tháng lấy theo trang \"Thu HĐ\" "
                 + "(bảng 6 các trang tháng là số lũy kế), lũy kế chăm sóc khách hàng (thay TLK…) theo mục b trang CSKH, số cùng kỳ toàn công ty theo trang tổng hợp."
-                + (khoach > 0 ? " Kế hoạch 2026 sản lượng nước phát ra của " + khoach + " đội theo QĐ 02/QĐ-CNHG." : "")
+                + (khoach > 0 ? " Kế hoạch 2026 nước phát ra, mua nước liên doanh (" + khoach + " ô) theo QĐ 02/QĐ-CNHG." : "")
                 + (cungKy > 0 ? " Cùng kỳ thay thủy lượng kế tháng 12/2025 và lũy kế năm 2025 theo phụ lục 5a, 5b năm 2025 (" + cungKy + " ô)." : "")
                 + (saoLuu != null ? "\nBản dữ liệu trước khi cập nhật: " + saoLuu : "");
         }

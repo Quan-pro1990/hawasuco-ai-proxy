@@ -813,17 +813,20 @@ namespace BaoCaoSXKD
             tr.Dat(4, 1, "Cùng kỳ chưa có số thì để 0 và cột so cùng kỳ ghi \"-\".", k.Voi(x => { x.Nghieng = true; x.Co = 10; x.Mau = "FF666666"; }));
 
             // số liệu: [đơn vị][chỉ tiêu] — 0 phát ra, 1 tiêu thụ, 2 thất thoát, 3 lắp đặt, 4 thay TLK, 5 thu hoá đơn, 6 doanh thu (1.000đ)
-            const int PR = 0, TTh = 1, TL = 2, THD = 5, DT = 6, NCT = 7;
-            string[] ma = { "SX1", "KD1", "KD2", "KD5", "KD6", "TH6", "KD3" };
-            string[] ten = { "Sản lượng nước phát ra", "Sản lượng nước tiêu thụ", "Tỷ lệ thất thoát", "Lắp đặt thủy lượng kế", "Thay thủy lượng kế", "Tỷ lệ thu hóa đơn nước", "Doanh thu tiền nước" };
-            string[] dvt = { "m3", "m3", "%", "Cái", "Cái", "%", "1.000đ" };
-            double[] chia = { 1, 1, 1, 1, 1, 1, 1000 };
+            // 1.1 tự sản xuất = phát ra - mua LD (không có mã riêng); 1.1, 1.2 là thành phần của phát ra nên không tính vào xét thi đua
+            const int PR = 0, TSX = 1, MUA = 2, TTh = 3, TL = 4, THD = 7, DT = 8, NCT = 9, NTD = 7;
+            string[] ma = { "SX1", "", "SX2", "KD1", "KD2", "KD5", "KD6", "TH6", "KD3" };
+            string[] ten = { "Sản lượng nước phát ra", "Trong đó: Nước công ty sản xuất", "Trong đó: Mua nước liên doanh", "Sản lượng nước tiêu thụ", "Tỷ lệ thất thoát", "Lắp đặt thủy lượng kế", "Thay thủy lượng kế", "Tỷ lệ thu hóa đơn nước", "Doanh thu tiền nước" };
+            string[] stt = { "1", "1.1", "1.2", "2", "3", "4", "5", "6", "7" };
+            string[] dvt = { "m3", "m3", "m3", "m3", "%", "Cái", "Cái", "%", "1.000đ" };
+            double[] chia = { 1, 1, 1, 1, 1, 1, 1, 1, 1000 };
             List<DonVi> doi = d.DonViDangDung.Take(6).ToList();
             int nDoi = doi.Count;
             var D = new double[nDoi + 1, NCT]; var Ev = new double[nDoi + 1, NCT]; var Hv = new double[nDoi + 1, NCT]; var Mv = new double[nDoi + 1, NCT]; var Nv = new double[nDoi + 1, NCT];
             for (int i = 0; i < nDoi; i++)
                 for (int j = 0; j < NCT; j++)
                 {
+                    if (j == TSX) continue;
                     int dv = doi[i].Id;
                     double? kh = Kh(ma[j], dv);
                     if (!kh.HasValue && j == THD) kh = Kh(ma[j], 0);
@@ -833,10 +836,12 @@ namespace BaoCaoSXKD
                     Mv[i + 1, j] = (V(ma[j], dv, s - 12) ?? 0) / chia[j];
                     Nv[i + 1, j] = (Lk(ma[j], dv, s - 12) ?? 0) / chia[j];
                 }
+            foreach (var A in new[] { D, Ev, Hv, Mv, Nv })
+                for (int i = 1; i <= nDoi; i++) A[i, TSX] = (A == Mv || A == Nv) && A[i, MUA] == 0 ? 0 : A[i, PR] - A[i, MUA];
             // khối toàn công ty: cộng các đội; tỷ lệ bình quân theo sản lượng / doanh thu như mẫu
             foreach (var A in new[] { D, Ev, Hv, Mv, Nv })
             {
-                foreach (int j in new[] { PR, TTh, 3, 4, DT }) { double t = 0; for (int i = 1; i <= nDoi; i++) t += A[i, j]; A[0, j] = t; }
+                foreach (int j in new[] { PR, TSX, MUA, TTh, 5, 6, DT }) { double t = 0; for (int i = 1; i <= nDoi; i++) t += A[i, j]; A[0, j] = t; }
                 if (A == D) continue;
                 double tu = 0, tu2 = 0, tb = 0;
                 for (int i = 1; i <= nDoi; i++) { tu += A[i, TTh] * A[i, TL]; tu2 += A[i, DT] * A[i, THD]; tb += A[i, THD]; }
@@ -847,7 +852,7 @@ namespace BaoCaoSXKD
             D[0, THD] = Kh("TH6", 0) ?? 0;
 
             int[] dongDau = new int[nDoi + 1];
-            for (int b = 0; b <= nDoi; b++) dongDau[b] = b == 0 ? 5 : 17 + 12 * (b - 1);
+            for (int b = 0; b <= nDoi; b++) dongDau[b] = 5 + (NCT + 5) * b;
             string chuCai = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
             for (int b = 0; b <= nDoi; b++)
             {
@@ -883,8 +888,9 @@ namespace BaoCaoSXKD
                     tr.CaoDong[r] = 21;
                     bool tl = j == TL || j == THD;
                     string ddSo = tl ? "#,##0.00" : "#,##0";
-                    tr.Dat(r, 1, (double)(j + 1), kKhung.Voi(x => { x.Dam = cty; x.Ngang = "center"; }));
-                    tr.Dat(r, 2, ten[j], kKhung.Voi(x => { x.Dam = cty; x.Ngang = "left"; }));
+                    bool con = j == TSX || j == MUA;
+                    tr.Dat(r, 1, stt[j], kKhung.Voi(x => { x.Dam = cty && !con; x.Ngang = "center"; x.Nghieng = con; }));
+                    tr.Dat(r, 2, ten[j], kKhung.Voi(x => { x.Dam = cty && !con; x.Ngang = "left"; x.Nghieng = con; }));
                     tr.Dat(r, 3, dvt[j], kKhung.Voi(x => { x.Dam = cty; x.Ngang = "center"; }));
                     double dD = D[b, j], e = Ev[b, j], h = Hv[b, j], m = Mv[b, j], n = Nv[b, j];
                     string R = r.ToString();
@@ -903,6 +909,17 @@ namespace BaoCaoSXKD
                         tr.CongThuc(r, 8, tl ? tyLe("H") : cong("H", j), h, kSo.Voi(x => x.DinhDang = ddSo));
                         tr.CongThuc(r, 13, tl ? tyLe("M") : cong("M", j), m, kSo.Voi(x => x.DinhDang = ddSo));
                         tr.CongThuc(r, 14, tl ? tyLe("N") : cong("N", j), n, kSo.Voi(x => x.DinhDang = ddSo));
+                    }
+                    else if (j == TSX)
+                    {
+                        // tự sản xuất = phát ra - mua liên doanh (công thức trong Excel)
+                        var kTinh = kSo.Voi(x => x.DinhDang = ddSo);
+                        foreach (var cv in new[] { Tuple.Create(4, dD), Tuple.Create(5, e), Tuple.Create(8, h), Tuple.Create(13, m), Tuple.Create(14, n) })
+                        {
+                            string cc = "ABCDEFGHIJKLMN".Substring(cv.Item1 - 1, 1);
+                            bool ck = cv.Item1 >= 13;   // cùng kỳ chưa có số mua liên doanh thì không tách được
+                            tr.CongThuc(r, cv.Item1, ck ? "IF(" + cc + (r + 1) + "=0,0," + cc + (r - 1) + "-" + cc + (r + 1) + ")" : cc + (r - 1) + "-" + cc + (r + 1), cv.Item2, kTinh);
+                        }
                     }
                     else
                     {
@@ -939,6 +956,11 @@ namespace BaoCaoSXKD
                         jv = n != 0 ? (h - n) / n * 100 : 0; fj = "IFERROR(((H" + R + "-N" + R + ")/N" + R + ")*100, 0)";
                         dat = h >= dD; fk = "IF(H" + R + ">=D" + R + ",\"Đạt\",\"Chưa đạt\")";
                     }
+                    if (j == MUA)
+                    {
+                        // mua nước qua đồng hồ tổng: kế hoạch là mức tối đa (ghi chú QĐ 02) — không vượt KH là Đạt
+                        dat = h <= dD; fk = "IF(H" + R + "<=D" + R + ",\"Đạt\",\"Chưa đạt\")";
+                    }
                     var kPt = kSo.Voi(x => x.DinhDang = "#,##0.00");
                     var kSs = kSo.Voi(x => x.DinhDang = "#,##0.00;(#,##0.00);\"-\"");
                     tr.CongThuc(r, 6, ff, f, kPt);
@@ -946,17 +968,18 @@ namespace BaoCaoSXKD
                     tr.CongThuc(r, 9, fi, i2, kPt);
                     tr.CongThuc(r, 10, fj, jv, kSs);
                     tr.CongThuc(r, 11, fk, dat ? "Đạt" : "Chưa đạt", kKhung.Voi(x => { x.Dam = true; x.Ngang = "center"; x.Mau = dat ? "FF375623" : "FFC00000"; }));
-                    if (dat) soDat[b]++;
+                    if (dat && !con) soDat[b]++;
                     if (j == TL) datTT[b] = dat;
                 }
                 int rt = r0 + 4 + NCT;
                 tr.CaoDong[rt] = 22;
                 tr.GopO(rt, 1, rt, 3, "Tổng hợp xét thi đua:", kXam);
-                string kTu = "K" + (r0 + 4), kDen = "K" + (r0 + 3 + NCT), kTT = "K" + (r0 + 4 + TL);
+                string kTu = "K" + (r0 + 4 + TTh), kDen = "K" + (r0 + 3 + NCT), kTT = "K" + (r0 + 4 + TL), kPR = "K" + (r0 + 4 + PR);
+                string demDat = "(COUNTIF(" + kPR + ",\"Đạt\")+COUNTIF(" + kTu + ":" + kDen + ",\"Đạt\"))";
                 tr.GopO(rt, 4, rt, 10, null, kXam.Voi(x => x.Ngang = "left"));
-                tr.CongThuc(rt, 4, "\"Số chỉ tiêu đạt: \"&COUNTIF(" + kTu + ":" + kDen + ",\"Đạt\")&\"/" + NCT + " chỉ tiêu (Thất thoát: \"&IF(" + kTT + "=\"Đạt\",\"Đạt <= KH\",\"Vượt KH\")&\")\"",
-                    "Số chỉ tiêu đạt: " + soDat[b] + "/" + NCT + " chỉ tiêu (Thất thoát: " + (datTT[b] ? "Đạt <= KH" : "Vượt KH") + ")", kXam.Voi(x => x.Ngang = "left"));
-                tr.CongThuc(rt, 11, "COUNTIF(" + kTu + ":" + kDen + ",\"Đạt\")&\"/" + NCT + " đạt\"", soDat[b] + "/" + NCT + " đạt", kXam);
+                tr.CongThuc(rt, 4, "\"Số chỉ tiêu đạt: \"&" + demDat + "&\"/" + NTD + " chỉ tiêu (Thất thoát: \"&IF(" + kTT + "=\"Đạt\",\"Đạt <= KH\",\"Vượt KH\")&\")\"",
+                    "Số chỉ tiêu đạt: " + soDat[b] + "/" + NTD + " chỉ tiêu (Thất thoát: " + (datTT[b] ? "Đạt <= KH" : "Vượt KH") + ")", kXam.Voi(x => x.Ngang = "left"));
+                tr.CongThuc(rt, 11, demDat + "&\"/" + NTD + " đạt\"", soDat[b] + "/" + NTD + " đạt", kXam);
             }
             return pl;
         }
