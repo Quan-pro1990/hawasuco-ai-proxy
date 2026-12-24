@@ -123,7 +123,7 @@ namespace BaoCaoSXKD
             var dv = new Dictionary<string, int>();
             dv["*"] = DonVi.ToanCongTy;
             foreach (DonVi x in DuLieu.DonVi.Concat(DuLieu.KhuVuc)) if (!dv.ContainsKey(DuLieu.TenDonVi(x.Id))) dv[DuLieu.TenDonVi(x.Id)] = x.Id;
-            int doi = 0, khoach = 0;
+            int doi = 0, khoach = 0, cungKy = 0;
             foreach (string l in dong)
             {
                 string[] p = l.TrimEnd('\r').Split('|');
@@ -141,12 +141,18 @@ namespace BaoCaoSXKD
                     doi++; khoach++;
                     continue;
                 }
-                if (DuLieu.TimKy(ky) == null) continue;
+                if (DuLieu.TimKy(ky) == null)
+                {
+                    // cùng kỳ năm trước (vd thay TLK tháng 12/2025 theo phụ lục 5a, 5b): tạo tháng nếu chưa có
+                    if (KyBaoCao.NamCua(ky) >= 2026) continue;
+                    DuLieu.TaoKy(KyBaoCao.NamCua(ky), KyBaoCao.ThangCua(ky));
+                }
                 bool luyKe = p[0] == "L";
                 double? nay = luyKe ? DuLieu.LayLuyKeNhap(ct.Id, d, ky) : DuLieu.Lay(ct.Id, d, ky);
                 if (nay.HasValue != cu.HasValue || (nay.HasValue && Math.Abs(nay.Value - cu.Value) > 1e-6)) continue;
                 if (luyKe) DuLieu.DatLuyKeNhap(ct.Id, d, ky, moi); else DuLieu.Dat(ct.Id, d, ky, moi);
                 doi++;
+                if (KyBaoCao.NamCua(ky) < 2026) cungKy++;
             }
             if (doi == 0) return;
             string saoLuu = null;
@@ -162,6 +168,7 @@ namespace BaoCaoSXKD
                 + "Đã cập nhật " + doi + " ô số liệu năm 2026 theo file báo cáo: tỷ lệ thu hoá đơn tháng lấy theo trang \"Thu HĐ\" "
                 + "(bảng 6 các trang tháng là số lũy kế), lũy kế chăm sóc khách hàng (thay TLK…) theo mục b trang CSKH, số cùng kỳ toàn công ty theo trang tổng hợp."
                 + (khoach > 0 ? " Kế hoạch 2026 sản lượng nước phát ra của " + khoach + " đội theo QĐ 02/QĐ-CNHG." : "")
+                + (cungKy > 0 ? " Cùng kỳ thay thủy lượng kế tháng 12/2025 và lũy kế năm 2025 theo phụ lục 5a, 5b năm 2025 (" + cungKy + " ô)." : "")
                 + (saoLuu != null ? "\nBản dữ liệu trước khi cập nhật: " + saoLuu : "");
         }
 
