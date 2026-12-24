@@ -719,7 +719,7 @@ namespace BaoCaoSXKD
                     {
                         double ch = a.BinhQuan.Value - b.BinhQuan.Value;
                         t.Dat(r, 14, ch, kk(Am(OSo, ch)));
-                        if (b.BinhQuan.Value != 0) t.Dat(r, 15, ch / b.BinhQuan.Value * 100, kk(Am(tl.Voi(x => x.DinhDang = "0.00"), ch))); else t.Kieu(r, 15, kk(tl));
+                        if (b.BinhQuan.Value != 0) t.Dat(r, 15, ch / b.BinhQuan.Value * 100, kk(Am(tl.Voi(x => x.DinhDang = "#,##0.00"), ch))); else t.Kieu(r, 15, kk(tl));
                     }
                     else { t.Kieu(r, 14, kk(OSo)); t.Kieu(r, 15, kk(tl)); }
                 }
@@ -759,9 +759,9 @@ namespace BaoCaoSXKD
             var tc = Tinh(ngay, s.TongCty); var tm = Tinh(ngay, d => theoLoai(true, d));
             var tct = Tinh(ngayTruoc, s.TongCty); var tmt = Tinh(ngayTruoc, d => theoLoai(true, d));
             t.Dat(r, 1, "", giua); t.GopO(r, 2, r, 5, "Tỷ lệ mua nước sỉ / tổng nước phát ra (%)", chu.Voi(k => k.Dam = true));
-            if (tc.Tong != 0) t.Dat(r, 6, tm.Tong / tc.Tong * 100, tl.Voi(k => { k.Dam = true; k.DinhDang = "0.00"; })); else t.Kieu(r, 6, tl);
+            if (tc.Tong != 0) t.Dat(r, 6, tm.Tong / tc.Tong * 100, tl.Voi(k => { k.Dam = true; k.DinhDang = "#,##0.00"; })); else t.Kieu(r, 6, tl);
             for (int c = 7; c <= 12; c++) t.Kieu(r, c, OSo);
-            if (tct.Tong != 0) t.Dat(r, 13, tmt.Tong / tct.Tong * 100, tl.Voi(k => k.DinhDang = "0.00")); else t.Kieu(r, 13, OSo);
+            if (tct.Tong != 0) t.Dat(r, 13, tmt.Tong / tct.Tong * 100, tl.Voi(k => k.DinhDang = "#,##0.00")); else t.Kieu(r, 13, OSo);
             t.Kieu(r, 14, OSo); t.Kieu(r, 15, OSo);
             r += 2;
 
@@ -886,8 +886,8 @@ namespace BaoCaoSXKD
                 double? cty = s.TongCty(d);
                 double? tl = tm.HasValue && cty.HasValue && cty.Value != 0 ? tm.Value / cty.Value * 100 : (double?)null;
                 string mau = caSo ? Ref(tk, rk, cCtyK) : null;
-                if (caSo) t.CongThuc(r, cTl, "IF(OR(" + O(r, cTong) + "=\"\"," + mau + "=\"\"," + mau + "=0),\"\"," + O(r, cTong) + "/" + mau + "*100)", tl.HasValue ? (object)tl.Value : "", OTong.Voi(k => k.DinhDang = "0.00"));
-                else if (tl.HasValue) t.Dat(r, cTl, tl.Value, OTong.Voi(k => k.DinhDang = "0.00")); else t.Kieu(r, cTl, OTong);
+                if (caSo) t.CongThuc(r, cTl, "IF(OR(" + O(r, cTong) + "=\"\"," + mau + "=\"\"," + mau + "=0),\"\"," + O(r, cTong) + "/" + mau + "*100)", tl.HasValue ? (object)tl.Value : "", OTong.Voi(k => k.DinhDang = "#,##0.00"));
+                else if (tl.HasValue) t.Dat(r, cTl, tl.Value, OTong.Voi(k => k.DinhDang = "#,##0.00")); else t.Kieu(r, cTl, OTong);
                 r++;
             }
             int rCuoi = r - 1;
@@ -902,7 +902,7 @@ namespace BaoCaoSXKD
                     if (gv != null) vals.Add(gv.Value);
                 }
                 string vung = O(9, cc) + ":" + O(rCuoi, cc);
-                var k1 = OCuoi.Voi(k => k.DinhDang = cc == cTl ? "0.00" : "#,##0");
+                var k1 = OCuoi.Voi(k => k.DinhDang = cc == cTl ? "#,##0.00" : "#,##0");
                 t.CongThuc(r, cc, "IF(COUNT(" + vung + ")=0,\"\",AVERAGE(" + vung + "))", vals.Count > 0 ? (object)vals.Average() : "", k1);
                 if (cc == cTl)
                 {

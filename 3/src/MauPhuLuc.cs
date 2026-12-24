@@ -881,7 +881,7 @@ namespace BaoCaoSXKD
                     int r = r0 + 4 + j;
                     tr.CaoDong[r] = 21;
                     bool tl = j == 1 || j == 4;
-                    string ddSo = tl ? "0.00" : "#,##0";
+                    string ddSo = tl ? "#,##0.00" : "#,##0";
                     tr.Dat(r, 1, (double)(j + 1), kKhung.Voi(x => { x.Dam = cty; x.Ngang = "center"; }));
                     tr.Dat(r, 2, ten[j], kKhung.Voi(x => { x.Dam = cty; x.Ngang = "left"; }));
                     tr.Dat(r, 3, dvt[j], kKhung.Voi(x => { x.Dam = cty; x.Ngang = "center"; }));
@@ -938,8 +938,8 @@ namespace BaoCaoSXKD
                         jv = n != 0 ? (h - n) / n * 100 : 0; fj = "IFERROR(((H" + R + "-N" + R + ")/N" + R + ")*100, 0)";
                         dat = h >= dD; fk = "IF(H" + R + ">=D" + R + ",\"Đạt\",\"Chưa đạt\")";
                     }
-                    var kPt = kSo.Voi(x => x.DinhDang = "0.00");
-                    var kSs = kSo.Voi(x => x.DinhDang = "0.00;(0.00);\"-\"");
+                    var kPt = kSo.Voi(x => x.DinhDang = "#,##0.00");
+                    var kSs = kSo.Voi(x => x.DinhDang = "#,##0.00;(#,##0.00);\"-\"");
                     tr.CongThuc(r, 6, ff, f, kPt);
                     tr.CongThuc(r, 7, fg, g, kSs);
                     tr.CongThuc(r, 9, fi, i2, kPt);

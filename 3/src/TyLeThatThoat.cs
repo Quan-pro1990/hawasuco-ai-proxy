@@ -82,7 +82,7 @@ namespace BaoCaoSXKD
         static readonly TT.XKieu TieuDe = new TT.XKieu { Co = 13, Dam = true, Ngang = "center", Khung = true };
         static readonly TT.XKieu Dau = new TT.XKieu { Co = 13, Dam = true, Ngang = "center", Khung = true, XuongDong = true };
         static readonly TT.XKieu Nhan = new TT.XKieu { Co = 13, Dam = true, Ngang = "center", Khung = true, XuongDong = true };
-        static readonly TT.XKieu So = new TT.XKieu { Co = 13, Ngang = "center", Khung = true, DinhDang = "0.00" };
+        static readonly TT.XKieu So = new TT.XKieu { Co = 13, Ngang = "center", Khung = true, DinhDang = "#,##0.00" };
         static readonly TT.XKieu KhChu = new TT.XKieu { Co = 11, Phong = "Calibri" };
         static readonly TT.XKieu KhSo = new TT.XKieu { Co = 11, Phong = "Calibri", Ngang = "right", DinhDang = "0.0#" };
 
@@ -147,7 +147,7 @@ namespace BaoCaoSXKD
             sl.RongCot[1] = 16; sl.RongCot[2] = 12; sl.RongCot[3] = 14;
             var dau = new TT.XKieu { Co = 11, Dam = true, Ngang = "center", Khung = true, XuongDong = true, Nen = "FFDDEBF7" };
             var o = new TT.XKieu { Co = 11, Ngang = "center", Khung = true };
-            var oSo = o.Voi(k => k.DinhDang = "0.00");
+            var oSo = o.Voi(k => k.DinhDang = "#,##0.00");
             var cot = t.DongBieuDo();
             var nhom = t.NhomBieuDo();
             var dsBd = new List<BieuDoExcel.BieuDo>();

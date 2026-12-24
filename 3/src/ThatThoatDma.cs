@@ -683,12 +683,12 @@ namespace BaoCaoSXKD
             TT.XKieu tenNen = tenThuong.Voi(k => k.Nen = "FFDDEBF7");
             TT.XKieu oChu = new TT.XKieu { Co = 14, Ngang = "center", Khung = true };
             TT.XKieu soN = new TT.XKieu { Co = 14, Ngang = "right", Khung = true, DinhDang = "#,##0" };
-            TT.XKieu tlN = soN.Voi(k => { k.DinhDang = "0.00"; k.Dam = true; });
+            TT.XKieu tlN = soN.Voi(k => { k.DinhDang = "#,##0.00"; k.Dam = true; });
             TT.XKieu soNhap = soN.Voi(k => k.Nen = "FFFFF2CC");
             TT.XKieu tlNhap = tlN.Voi(k => k.Nen = "FFFFF2CC");
             TT.XKieu lk = new TT.XKieu { Co = 14, Dam = true, Ngang = "center", Khung = true, Nen = "FFBDD7EE" };
             TT.XKieu lkSo = lk.Voi(k => { k.Ngang = "right"; k.DinhDang = "#,##0"; });
-            TT.XKieu lkTl = lk.Voi(k => { k.Ngang = "right"; k.DinhDang = "0.00"; });
+            TT.XKieu lkTl = lk.Voi(k => { k.Ngang = "right"; k.DinhDang = "#,##0.00"; });
             Func<TT.XKieu, double?, TT.XKieu> am = (k, v) => v.HasValue && v.Value < 0 ? k.Voi(x => x.Mau = "FFFF0000") : k;
 
             t.CaoDong[r0] = 37.5; t.CaoDong[r0 + 1] = 37.5; t.CaoDong[r0 + 2] = 56.25;
@@ -787,10 +787,10 @@ namespace BaoCaoSXKD
             var dauNen = dau.Voi(k => k.Nen = "FFDDEBF7");
             var dauTong = dau.Voi(k => k.Nen = "FFBDD7EE");
             var tenNen = dauNen.Voi(k => k.Dam = false);
-            var oSo = new TT.XKieu { Co = Co, Ngang = "center", Khung = true, XuongDong = true, DinhDang = "0.00" };
+            var oSo = new TT.XKieu { Co = Co, Ngang = "center", Khung = true, XuongDong = true, DinhDang = "#,##0.00" };
             var oHo = oSo.Voi(k => k.DinhDang = "#,##0");
             var oChu = oSo.Voi(k => k.DinhDang = null);
-            var lk = dauTong.Voi(k => k.DinhDang = "0.00");
+            var lk = dauTong.Voi(k => k.DinhDang = "#,##0.00");
             Func<TT.XKieu, double?, TT.XKieu> am = (k, v) => v.HasValue && v.Value < 0 ? k.Voi(x => x.Mau = "FFFF0000") : k;
 
             var nhom = dl.NhomDma(doiId);
