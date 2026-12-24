@@ -241,6 +241,30 @@ final class PhotoSaver {
         }
     }
 
+    /** Khung hình đầu của video, thu nhỏ để cạnh dài không quá maxSide; null nếu video không còn. */
+    static Bitmap loadVideoFrame(Context ctx, Uri uri, int maxSide) {
+        android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
+        try {
+            r.setDataSource(ctx, uri);
+            Bitmap b = r.getFrameAtTime(0);
+            if (b == null) return null;
+            float s = Math.min(1f, (float) maxSide / Math.max(b.getWidth(), b.getHeight()));
+            if (s >= 1f) return b;
+            Bitmap small = Bitmap.createScaledBitmap(b, Math.round(b.getWidth() * s), Math.round(b.getHeight() * s), true);
+            if (small != b) b.recycle();
+            return small;
+        } catch (RuntimeException e) {
+            return null;
+        } catch (OutOfMemoryError e) {
+            return null;
+        } finally {
+            try {
+                r.release();
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
     /** Đọc ảnh đã lưu, thu nhỏ để cạnh dài khoảng maxSide; null nếu ảnh không còn. */
     static Bitmap loadScaled(Context ctx, Uri uri, int maxSide) {
         try {

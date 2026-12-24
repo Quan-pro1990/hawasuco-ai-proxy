@@ -36,6 +36,10 @@ final class Prefs {
     int flashMode = FLASH_OFF;
     boolean frontCamera;
     String lastPhoto = "";
+    /** Tấm cuối là video (không phải ảnh). */
+    boolean lastIsVideo;
+    /** Tọa độ "vĩ độ,kinh độ" của tấm cuối, rỗng nếu không có GPS (để dẫn đường Google Maps). */
+    String lastLocation = "";
     boolean introShown;
 
     static Prefs load(Context ctx) {
@@ -65,6 +69,8 @@ final class Prefs {
         p.flashMode = sp.getInt("flashMode", p.flashMode);
         p.frontCamera = sp.getBoolean("frontCamera", p.frontCamera);
         p.lastPhoto = sp.getString("lastPhoto", p.lastPhoto);
+        p.lastIsVideo = sp.getBoolean("lastIsVideo", p.lastIsVideo);
+        p.lastLocation = sp.getString("lastLocation", p.lastLocation);
         p.introShown = sp.getBoolean("introShown", p.introShown);
         // Bản 1.0 chưa có ô "Đội": ai đã gõ đội vào ô "Nơi làm việc" thì chuyển sang ô "Đội".
         String wp = p.workplace.trim().toLowerCase(java.util.Locale.ROOT);
@@ -101,6 +107,8 @@ final class Prefs {
                 .putInt("flashMode", flashMode)
                 .putBoolean("frontCamera", frontCamera)
                 .putString("lastPhoto", lastPhoto)
+                .putBoolean("lastIsVideo", lastIsVideo)
+                .putString("lastLocation", lastLocation)
                 .putBoolean("introShown", introShown)
                 .apply();
     }
@@ -132,6 +140,8 @@ final class Prefs {
         p.flashMode = flashMode;
         p.frontCamera = frontCamera;
         p.lastPhoto = lastPhoto;
+        p.lastIsVideo = lastIsVideo;
+        p.lastLocation = lastLocation;
         p.introShown = introShown;
         return p;
     }

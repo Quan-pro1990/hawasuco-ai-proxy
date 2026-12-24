@@ -400,50 +400,79 @@ final class Dialogs {
         void onDeleted();
     }
 
-    static void review(final Activity a, final Uri uri, final ReviewCallback cb) {
+    /**
+     * Xem lại tấm cuối (ảnh hoặc video). location: "vĩ độ,kinh độ" hoặc rỗng; có thì hiện nút Dẫn đường
+     * và khi chia sẻ gửi kèm đường link Google Maps.
+     */
+    static void review(final Activity a, final Uri uri, final boolean isVideo, final String location,
+                       final ReviewCallback cb) {
         final Dialog dlg = new Dialog(a, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         FrameLayout root = new FrameLayout(a);
         root.setBackgroundColor(Color.BLACK);
         final ImageView iv = new ImageView(a);
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
         root.addView(iv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        final String mime = isVideo ? "video/mp4" : "image/jpeg";
+        final String what = isVideo ? "video" : "ảnh";
+        final double[] ll = parseLocation(location);
+
+        if (isVideo) {
+            TextView play = new TextView(a);
+            play.setText("▶");
+            play.setTextColor(Color.WHITE);
+            play.setTextSize(TypedValue.COMPLEX_UNIT_SP, 44);
+            play.setGravity(Gravity.CENTER);
+            GradientDrawable circle = new GradientDrawable();
+            circle.setShape(GradientDrawable.OVAL);
+            circle.setColor(0x99000000);
+            play.setBackground(circle);
+            play.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    openMedia(a, uri, mime);
+                }
+            });
+            root.addView(play, new FrameLayout.LayoutParams(dp(a, 96), dp(a, 96), Gravity.CENTER));
+        }
 
         LinearLayout bar = new LinearLayout(a);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setBackgroundColor(0xCC000000);
-        bar.setPadding(dp(a, 6), dp(a, 6), dp(a, 6), dp(a, 6));
+        bar.setPadding(dp(a, 4), dp(a, 6), dp(a, 4), dp(a, 6));
         bar.addView(button(a, "Chia sẻ", new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 Intent i = new Intent(Intent.ACTION_SEND);
-                i.setType("image/jpeg");
+                i.setType(mime);
                 i.putExtra(Intent.EXTRA_STREAM, uri);
+                if (ll != null) i.putExtra(Intent.EXTRA_TEXT, "Vị trí (bấm để dẫn đường): " + mapsLink(ll[0], ll[1]));
                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 try {
-                    a.startActivity(Intent.createChooser(i, "Chia sẻ ảnh"));
+                    a.startActivity(Intent.createChooser(i, "Chia sẻ " + what));
                 } catch (ActivityNotFoundException e) {
                     toast(a, "Không có ứng dụng để chia sẻ");
                 }
             }
         }));
-        bar.addView(button(a, "Thư viện", new View.OnClickListener() {
+        if (ll != null) {
+            bar.addView(button(a, "Dẫn đường", new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    navigate(a, ll[0], ll[1]);
+                }
+            }));
+        }
+        bar.addView(button(a, isVideo ? "Phát" : "Thư viện", new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Intent i = new Intent(Intent.ACTION_VIEW);
-                i.setDataAndType(uri, "image/jpeg");
-                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                try {
-                    a.startActivity(i);
-                } catch (ActivityNotFoundException e) {
-                    toast(a, "Không mở được Thư viện ảnh");
-                }
+                openMedia(a, uri, mime);
             }
         }));
         bar.addView(button(a, "Xoá", new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 new AlertDialog.Builder(a, android.R.style.Theme_Material_Light_Dialog_Alert)
-                        .setMessage("Xoá ảnh này khỏi máy?")
+                        .setMessage("Xoá " + what + " này khỏi máy?")
                         .setNegativeButton("Không", null)
                         .setPositiveButton("Xoá", new DialogInterface.OnClickListener() {
                             @Override
@@ -457,9 +486,9 @@ final class Dialogs {
                                 if (n > 0) {
                                     cb.onDeleted();
                                     dlg.dismiss();
-                                    toast(a, "Đã xoá ảnh");
+                                    toast(a, "Đã xoá " + what);
                                 } else {
-                                    toast(a, "Không xoá được ảnh này, hãy xoá trong ứng dụng Thư viện");
+                                    toast(a, "Không xoá được, hãy xoá trong ứng dụng Thư viện");
                                 }
                             }
                         })
@@ -482,23 +511,74 @@ final class Dialogs {
         new Thread(new Runnable() {
             @Override
             public void run() {
-                final Bitmap b = PhotoSaver.loadScaled(a, uri, side);
+                final Bitmap b = isVideo ? PhotoSaver.loadVideoFrame(a, uri, side) : PhotoSaver.loadScaled(a, uri, side);
                 a.runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
                         if (b != null) iv.setImageBitmap(b);
-                        else toast(a, "Không đọc được ảnh (có thể đã bị xoá)");
+                        else toast(a, "Không đọc được " + what + " (có thể đã bị xoá)");
                     }
                 });
             }
         }).start();
     }
 
+    private static void openMedia(Activity a, Uri uri, String mime) {
+        Intent i = new Intent(Intent.ACTION_VIEW);
+        i.setDataAndType(uri, mime);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            a.startActivity(i);
+        } catch (ActivityNotFoundException e) {
+            toast(a, "Không có ứng dụng để mở");
+        }
+    }
+
+    // ----- Google Maps
+
+    /** Đường link mở Google Maps chỉ đường tới tọa độ (bấm được trong Zalo, tin nhắn...). */
+    static String mapsLink(double lat, double lon) {
+        return String.format(java.util.Locale.US,
+                "https://www.google.com/maps/dir/?api=1&destination=%.6f,%.6f", lat, lon);
+    }
+
+    /** Mở Google Maps dẫn đường tới tọa độ; máy không có Google Maps thì mở bằng trình duyệt. */
+    static void navigate(Activity a, double lat, double lon) {
+        Uri u = Uri.parse(mapsLink(lat, lon));
+        Intent i = new Intent(Intent.ACTION_VIEW, u);
+        i.setPackage("com.google.android.apps.maps");
+        try {
+            a.startActivity(i);
+            return;
+        } catch (ActivityNotFoundException ignored) {
+        }
+        try {
+            a.startActivity(new Intent(Intent.ACTION_VIEW, u));
+        } catch (ActivityNotFoundException e) {
+            toast(a, "Không mở được Google Maps");
+        }
+    }
+
+    static String formatLocation(double lat, double lon) {
+        return String.format(java.util.Locale.US, "%.6f,%.6f", lat, lon);
+    }
+
+    private static double[] parseLocation(String s) {
+        if (s == null) return null;
+        String[] parts = s.split(",");
+        if (parts.length != 2) return null;
+        try {
+            return new double[]{Double.parseDouble(parts[0].trim()), Double.parseDouble(parts[1].trim())};
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
     private static View button(Activity a, String label, View.OnClickListener l) {
         TextView t = new TextView(a);
         t.setText(label);
         t.setTextColor(Color.WHITE);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setGravity(Gravity.CENTER);
         t.setPadding(0, dp(a, 14), 0, dp(a, 14));

@@ -28,6 +28,7 @@ final class Watermark {
     private static final String[] THU = {"Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"};
     private static final Locale VI = new Locale("vi", "VN");
     private static final int SHADOW = 0xE6000000;
+    private static final String COORDS = "Tọa độ: ";
     /** Màu tên nhân viên và tên đội. */
     private static final int VALUE_BLUE = 0xFF2196F3;
     /** Màu nội dung công việc. */
@@ -47,6 +48,9 @@ final class Watermark {
 
     /** Vùng băng rôn + chữ của lần vẽ gần nhất (pixel), để bấm vào đó mở phần sửa thông tin. */
     final RectF infoBounds = new RectF();
+    /** Vùng bản đồ nhỏ và dòng tọa độ (pixel) của lần vẽ gần nhất; rỗng nếu chưa có vị trí. Chạm để mở Google Maps. */
+    final RectF mapBounds = new RectF();
+    final RectF coordsBounds = new RectF();
 
     Watermark(Bitmap logo) {
         this.logo = logo;
@@ -59,6 +63,8 @@ final class Watermark {
         p.setStyle(Paint.Style.FILL);
         p.setShader(null);
         noShadow();
+        mapBounds.setEmpty();
+        coordsBounds.setEmpty();
 
         if (s.showMap) drawMap(c, m, m, 262 * u, u, d, preview);
 
@@ -128,7 +134,12 @@ final class Watermark {
             } else {
                 c.drawText(line.text, textX, y, p);
             }
-            textRight = Math.max(textRight, textX + p.measureText(line.text));
+            float lineW = p.measureText(line.text);
+            textRight = Math.max(textRight, textX + lineW);
+            if (d.hasLocation && line.start && line.text.startsWith(COORDS)) {
+                float sz = size(line.strong, u);
+                coordsBounds.set(textX - 12 * u, y - sz - 8 * u, textX + lineW + 12 * u, y + sz * 0.35f + 8 * u);
+            }
         }
         noShadow();
         infoBounds.set(m, bannerTop - 40 * u, Math.max(bannerRight, textRight), lastBase + 12 * u);
@@ -197,7 +208,7 @@ final class Watermark {
             else if (preview) add(out, d.hasLocation ? "Đang lấy địa chỉ…" : "Đang chờ vị trí GPS…");
         }
         if (s.showCoords) {
-            if (d.hasLocation) add(out, String.format(Locale.US, "Tọa độ: %.6f, %.6f", d.lat, d.lon));
+            if (d.hasLocation) add(out, COORDS + String.format(Locale.US, "%.6f, %.6f", d.lat, d.lon));
             else if (preview && !s.showAddress) add(out, "Tọa độ: đang chờ GPS…");
         }
         if (s.showEmployee) addField(out, "Nhân viên: ", s.employee, preview);
@@ -422,6 +433,7 @@ final class Watermark {
         if (d.hasLocation) {
             if (!Float.isNaN(d.heading)) drawCone(c, mx, my, inner.width() * 0.34f, d.heading);
             drawPin(c, mx, my, 40 * u, u);
+            mapBounds.set(x, y, x + size, y + size);
         }
         c.restore();
 

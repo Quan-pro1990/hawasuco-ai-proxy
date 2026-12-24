@@ -45,6 +45,11 @@ final class CameraController {
         void onCaptureFailed();
     }
 
+    /** Nơi nhận hình cho quay video (bộ dựng hình OpenGL): trả về Surface cỡ w×h, null nếu không có. */
+    interface VideoInput {
+        Surface inputSurface(int w, int h);
+    }
+
     private static final int IDLE = 0, PREVIEW = 1, WAIT_LOCK = 2, WAIT_PRECAPTURE = 3,
             WAIT_NON_PRECAPTURE = 4, TAKEN = 5;
 
@@ -59,8 +64,10 @@ final class CameraController {
     private ImageReader reader;
     private Surface previewSurface;
     private CaptureRequest.Builder preview;
+    /** Chế độ quay video: Surface nhận hình của bộ dựng hình (không thuộc lớp này, không giải phóng ở đây). */
+    private volatile Surface videoSurface;
 
-    private boolean front;
+    private volatile boolean front;
     private int sensorOrientation;
     private boolean flashAvailable;
     private boolean canAutoFocus;
@@ -94,12 +101,19 @@ final class CameraController {
         return ready && !busy;
     }
 
-    void open(final SurfaceTexture st, final boolean wantFront, final boolean largePhoto, final int flash) {
+    /** Camera đang mở là camera trước (selfie). */
+    boolean isFront() {
+        return front;
+    }
+
+    /** Mở camera; video != null: chế độ quay video (không chụp ảnh được). */
+    void open(final SurfaceTexture st, final boolean wantFront, final boolean largePhoto, final int flash,
+              final VideoInput video) {
         bg.post(new Runnable() {
             @Override
             public void run() {
                 doClose();
-                openInternal(st, wantFront, largePhoto, flash);
+                openInternal(st, wantFront, largePhoto, flash, video);
             }
         });
     }
@@ -142,10 +156,11 @@ final class CameraController {
             previewSurface.release();
             previewSurface = null;
         }
+        videoSurface = null;
         preview = null;
     }
 
-    private void openInternal(SurfaceTexture st, boolean wantFront, boolean largePhoto, int flash) {
+    private void openInternal(SurfaceTexture st, boolean wantFront, boolean largePhoto, int flash, VideoInput video) {
         final int gen = generation;
         try {
             String id = pickCamera(wantFront);
@@ -178,7 +193,9 @@ final class CameraController {
             Float minFocus = ch.get(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE);
             boolean focusable = minFocus != null && minFocus > 0;
             canAutoFocus = focusable && contains(afModes, CaptureRequest.CONTROL_AF_MODE_AUTO);
-            if (focusable && contains(afModes, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE)) {
+            if (video != null && focusable && contains(afModes, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO)) {
+                defaultAfMode = CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO;
+            } else if (focusable && contains(afModes, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE)) {
                 defaultAfMode = CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE;
             } else if (canAutoFocus) {
                 defaultAfMode = CaptureRequest.CONTROL_AF_MODE_AUTO;
@@ -191,8 +208,16 @@ final class CameraController {
             maxAfRegions = ra == null ? 0 : ra;
             maxAeRegions = re == null ? 0 : re;
 
-            reader = ImageReader.newInstance(jpeg.getWidth(), jpeg.getHeight(), ImageFormat.JPEG, 2);
-            reader.setOnImageAvailableListener(imageListener, bg);
+            if (video != null) {
+                videoSurface = video.inputSurface(prev.getWidth(), prev.getHeight());
+                if (videoSurface == null) {
+                    listener.onCameraError("Máy không hỗ trợ quay video có watermark");
+                    return;
+                }
+            } else {
+                reader = ImageReader.newInstance(jpeg.getWidth(), jpeg.getHeight(), ImageFormat.JPEG, 2);
+                reader.setOnImageAvailableListener(imageListener, bg);
+            }
             st.setDefaultBufferSize(prev.getWidth(), prev.getHeight());
             previewSurface = new Surface(st);
 
@@ -239,9 +264,12 @@ final class CameraController {
 
     private void createSession(final int gen, final int pw, final int ph) {
         try {
-            preview = device.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW);
+            Surface second = videoSurface != null ? videoSurface : reader.getSurface();
+            preview = device.createCaptureRequest(videoSurface != null
+                    ? CameraDevice.TEMPLATE_RECORD : CameraDevice.TEMPLATE_PREVIEW);
             preview.addTarget(previewSurface);
-            device.createCaptureSession(Arrays.asList(previewSurface, reader.getSurface()),
+            if (videoSurface != null) preview.addTarget(videoSurface);
+            device.createCaptureSession(Arrays.asList(previewSurface, second),
                     new CameraCaptureSession.StateCallback() {
                         @Override
                         public void onConfigured(CameraCaptureSession s) {
@@ -274,7 +302,12 @@ final class CameraController {
     private void applyCommon(CaptureRequest.Builder b) {
         b.set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_AUTO);
         b.set(CaptureRequest.CONTROL_AF_MODE, afMode);
-        if (!flashAvailable || flashMode == Prefs.FLASH_OFF) {
+        if (videoSurface != null) {
+            // quay video: "bật đèn" = đèn sáng liên tục
+            b.set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_ON);
+            b.set(CaptureRequest.FLASH_MODE, flashAvailable && flashMode == Prefs.FLASH_ON
+                    ? CaptureRequest.FLASH_MODE_TORCH : CaptureRequest.FLASH_MODE_OFF);
+        } else if (!flashAvailable || flashMode == Prefs.FLASH_OFF) {
             b.set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_ON);
             b.set(CaptureRequest.FLASH_MODE, CaptureRequest.FLASH_MODE_OFF);
         } else if (flashMode == Prefs.FLASH_AUTO) {
@@ -301,7 +334,7 @@ final class CameraController {
 
     /** Bắt đầu chụp. Trả về false nếu camera chưa sẵn sàng hoặc đang chụp tấm trước. */
     boolean takePicture(final int deviceOrientation) {
-        if (!ready || busy) return false;
+        if (!ready || busy || videoSurface != null) return false;
         busy = true;
         bg.post(new Runnable() {
             @Override

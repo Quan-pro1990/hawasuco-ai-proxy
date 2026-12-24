@@ -45,10 +45,11 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Màn hình chụp ảnh: khung ngắm có watermark, nút chụp, flash, đổi camera, cài đặt. */
+/** Màn hình chụp ảnh / quay video: khung ngắm có watermark, nút chụp, flash, đổi camera, cài đặt. */
 public final class MainActivity extends Activity
         implements CameraController.Listener, LocationTracker.Listener, Views.OverlayView.Source {
     private static final int REQ_PERMS = 7;
+    private static final int REQ_AUDIO = 8;
     /** Dòng ghi công tác giả, cố định trong mã (không có trong cài đặt nên người dùng không sửa được). */
     static final String DEVELOPER = "App Developer by Hoang Quan";
     private static final int GREEN = 0xE01E9E4A, ORANGE = 0xE0E08A00, RED = 0xE0D33A2C;
@@ -57,6 +58,7 @@ public final class MainActivity extends Activity
     private final ExecutorService saver = Executors.newSingleThreadExecutor();
 
     private Prefs prefs;
+    private Bitmap logo;
     private Watermark saveMark;
     private CameraController camera;
     private LocationTracker tracker;
@@ -69,7 +71,8 @@ public final class MainActivity extends Activity
     private Views.OverlayView overlay;
     private View flashFx;
     private TextView gpsChip, zoomChip, message;
-    private Views.IconView btnFlash, btnSwitch;
+    private Views.IconView btnFlash, btnSwitch, btnSettings;
+    private TextView tabPhoto, tabVideo, recChip;
     private Views.ShutterView shutter;
     private Views.ThumbView thumb;
     private Runnable messageAction;
@@ -81,6 +84,14 @@ public final class MainActivity extends Activity
     private int saving;
     private Uri lastUri;
 
+    /** Quay video: chế độ video đang bật, đang quay, đã hỏi quyền micro. */
+    private boolean videoMode, recording, askedAudio;
+    private VideoRenderer renderer;
+    private VideoRecorder recorder;
+    private String videoId;
+    /** Tọa độ lúc bắt đầu quay ("vĩ độ,kinh độ" hoặc rỗng), để dẫn đường từ video. */
+    private String videoLocation = "";
+
     private MapTiles.MapImage map;
     private boolean mapBusy;
     private long mapRetryAt;
@@ -90,6 +101,13 @@ public final class MainActivity extends Activity
         public void run() {
             overlay.invalidate();
             updateGpsChip();
+            if (recording && recorder != null && recorder.isActive()) {
+                long sec = recorder.elapsedMs() / 1000;
+                recChip.setText(String.format(Locale.US, "● %02d:%02d", sec / 60, sec % 60));
+                StampData d = stamp();
+                d.photoId = videoId;
+                renderer.updateStamp(d, prefs.copy());
+            }
             main.postDelayed(this, 1000 - System.currentTimeMillis() % 1000);
         }
     };
@@ -99,7 +117,7 @@ public final class MainActivity extends Activity
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         prefs = Prefs.load(this);
-        Bitmap logo = BitmapFactory.decodeResource(getResources(), R.drawable.logo);
+        logo = BitmapFactory.decodeResource(getResources(), R.drawable.logo);
         saveMark = new Watermark(logo);
         camera = new CameraController(this, this);
         tracker = new LocationTracker(this, this);
@@ -107,6 +125,8 @@ public final class MainActivity extends Activity
         maps = new MapTiles(this);
         sound = new MediaActionSound();
         sound.load(MediaActionSound.SHUTTER_CLICK);
+        sound.load(MediaActionSound.START_VIDEO_RECORDING);
+        sound.load(MediaActionSound.STOP_VIDEO_RECORDING);
         orientation = new OrientationEventListener(this) {
             @Override
             public void onOrientationChanged(int o) {
@@ -135,7 +155,7 @@ public final class MainActivity extends Activity
         mid.addView(gpsChip, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         top.addView(mid, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-        Views.IconView btnSettings = new Views.IconView(this, Views.IconView.GEAR);
+        btnSettings = new Views.IconView(this, Views.IconView.GEAR);
         top.addView(btnSettings, new LinearLayout.LayoutParams(dp(42), dp(42)));
 
         FrameLayout frame = new FrameLayout(this);
@@ -154,6 +174,13 @@ public final class MainActivity extends Activity
         zl.topMargin = dp(14);
         zl.rightMargin = dp(14);
         frame.addView(zoomChip, zl);
+        recChip = chip();
+        setChipColor(recChip, 0xE0D32F2F);
+        recChip.setVisibility(View.GONE);
+        FrameLayout.LayoutParams rl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        rl.topMargin = dp(14);
+        frame.addView(recChip, rl);
         message = new TextView(this);
         message.setTextColor(Color.WHITE);
         message.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
@@ -186,18 +213,47 @@ public final class MainActivity extends Activity
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         cl.bottomMargin = dp(6);
         bottom.addView(credit, cl);
+        LinearLayout tabs = new LinearLayout(this);
+        tabs.setOrientation(LinearLayout.HORIZONTAL);
+        tabPhoto = tab("ẢNH");
+        tabVideo = tab("VIDEO");
+        tabs.addView(tabPhoto);
+        tabs.addView(tabVideo);
+        FrameLayout.LayoutParams tbl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        tbl.topMargin = dp(4);
+        bottom.addView(tabs, tbl);
+        tabPhoto.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                setVideoMode(false);
+            }
+        });
+        tabVideo.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                setVideoMode(true);
+            }
+        });
+        updateModeUi();
 
-        root.setParts(top, frame, bottom, dp(56), dp(120));
+        root.setParts(top, frame, bottom, dp(56), dp(170));
         setContentView(root);
 
         btnFlash.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                prefs.flashMode = (prefs.flashMode + 1) % 3;
+                if (videoMode) {
+                    // quay video: chỉ tắt / bật đèn sáng liên tục
+                    prefs.flashMode = prefs.flashMode == Prefs.FLASH_ON ? Prefs.FLASH_OFF : Prefs.FLASH_ON;
+                } else {
+                    prefs.flashMode = (prefs.flashMode + 1) % 3;
+                }
                 prefs.save(MainActivity.this);
                 btnFlash.setState(prefs.flashMode);
                 camera.setFlash(prefs.flashMode);
-                String[] names = {"Tắt đèn flash", "Đèn flash tự động", "Luôn bật đèn flash"};
+                String[] names = videoMode ? new String[]{"Tắt đèn", "Tắt đèn", "Bật đèn liên tục"}
+                        : new String[]{"Tắt đèn flash", "Đèn flash tự động", "Luôn bật đèn flash"};
                 Dialogs.toast(MainActivity.this, names[prefs.flashMode]);
             }
         });
@@ -286,6 +342,31 @@ public final class MainActivity extends Activity
         });
     }
 
+    private TextView tab(String label) {
+        TextView t = new TextView(this);
+        t.setText(label);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setPadding(dp(16), dp(8), dp(16), dp(8));
+        return t;
+    }
+
+    /** Màu nút ẢNH / VIDEO, kiểu nút chụp và các nút bị khoá khi đang quay. */
+    private void updateModeUi() {
+        tabPhoto.setTextColor(videoMode ? 0xB3FFFFFF : 0xFFFFD54F);
+        tabVideo.setTextColor(videoMode ? 0xFFFFD54F : 0xB3FFFFFF);
+        shutter.setMode(!videoMode ? Views.ShutterView.PHOTO
+                : recording ? Views.ShutterView.RECORDING : Views.ShutterView.VIDEO);
+        tabPhoto.setEnabled(!recording);
+        tabVideo.setEnabled(!recording);
+        tabPhoto.setAlpha(recording ? 0.4f : 1f);
+        tabVideo.setAlpha(recording ? 0.4f : 1f);
+        btnSwitch.setEnabled(!recording);
+        btnSettings.setEnabled(!recording);
+        thumb.setEnabled(!recording);
+        recChip.setVisibility(recording ? View.VISIBLE : View.GONE);
+    }
+
     private TextView chip() {
         TextView t = new TextView(this);
         t.setTextColor(Color.WHITE);
@@ -343,6 +424,7 @@ public final class MainActivity extends Activity
 
     @Override
     protected void onPause() {
+        if (recording) stopVideo();
         resumed = false;
         cameraReady = false;
         shutter.setEnabled(false);
@@ -356,6 +438,7 @@ public final class MainActivity extends Activity
     @Override
     protected void onDestroy() {
         camera.release();
+        if (renderer != null) renderer.release();
         saver.shutdown();
         sound.release();
         super.onDestroy();
@@ -378,6 +461,12 @@ public final class MainActivity extends Activity
 
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        if (requestCode == REQ_AUDIO) {
+            if (!granted(Manifest.permission.RECORD_AUDIO)) {
+                Dialogs.toast(this, "Chưa cấp quyền Micro: video sẽ không có tiếng");
+            }
+            return;
+        }
         if (requestCode != REQ_PERMS) return;
         if (granted(Manifest.permission.CAMERA)) {
             message.setVisibility(View.GONE);
@@ -419,7 +508,8 @@ public final class MainActivity extends Activity
         if (!resumed || !granted(Manifest.permission.CAMERA) || !texture.isAvailable()) return;
         cameraReady = false;
         shutter.setEnabled(false);
-        camera.open(texture.getSurfaceTexture(), prefs.frontCamera, prefs.photoSize == Prefs.SIZE_LARGE, prefs.flashMode);
+        camera.open(texture.getSurfaceTexture(), prefs.frontCamera, prefs.photoSize == Prefs.SIZE_LARGE, prefs.flashMode,
+                videoMode ? renderer : null);
     }
 
     @Override
@@ -493,6 +583,7 @@ public final class MainActivity extends Activity
     }
 
     private void switchCamera() {
+        if (recording) return;
         prefs.frontCamera = !prefs.frontCamera;
         prefs.save(this);
         tracker.frontCamera = prefs.frontCamera;
@@ -511,7 +602,12 @@ public final class MainActivity extends Activity
     }
 
     private void onPreviewTap(float x, float y) {
-        if (overlay.infoBounds().contains(x, y)) {
+        if (!recording && (overlay.mapBounds().contains(x, y) || overlay.coordsBounds().contains(x, y))) {
+            Location loc = tracker.best();
+            if (loc != null) Dialogs.navigate(this, loc.getLatitude(), loc.getLongitude());
+            return;
+        }
+        if (!recording && overlay.infoBounds().contains(x, y)) {
             showSettings();
             return;
         }
@@ -533,6 +629,11 @@ public final class MainActivity extends Activity
     // ----- Chụp & lưu
 
     private void shoot() {
+        if (videoMode) {
+            if (recording) stopVideo();
+            else startVideo();
+            return;
+        }
         if (!cameraReady) {
             Dialogs.toast(this, "Camera chưa sẵn sàng");
             return;
@@ -551,6 +652,87 @@ public final class MainActivity extends Activity
         flashFx.setAlpha(0.85f);
         flashFx.animate().alpha(0f).setDuration(220).start();
     }
+
+    // ----- Quay video
+
+    /** Chuyển chế độ ẢNH / VIDEO (mở lại camera với luồng hình cho bộ quay). */
+    private void setVideoMode(boolean video) {
+        if (recording || video == videoMode) return;
+        if (video) {
+            if (renderer == null) {
+                VideoRenderer r = new VideoRenderer(logo);
+                if (!r.isOk()) {
+                    r.release();
+                    Dialogs.toast(this, "Máy này không hỗ trợ quay video có watermark");
+                    return;
+                }
+                renderer = r;
+                recorder = new VideoRecorder(this, renderer);
+            }
+            if (!granted(Manifest.permission.RECORD_AUDIO) && !askedAudio) {
+                askedAudio = true;
+                requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_AUDIO);
+            }
+            if (prefs.flashMode == Prefs.FLASH_AUTO) prefs.flashMode = Prefs.FLASH_OFF;
+        }
+        videoMode = video;
+        btnFlash.setState(prefs.flashMode);
+        zoom = 1f;
+        zoomChip.setVisibility(View.GONE);
+        updateModeUi();
+        startCameraIfPossible();
+    }
+
+    private void startVideo() {
+        if (!cameraReady || recorder == null || recorder.isActive()) {
+            if (!cameraReady) Dialogs.toast(this, "Camera chưa sẵn sàng");
+            return;
+        }
+        // xoay theo cách cầm máy lúc bắt đầu quay: dọc → video dọc, ngang → video ngang
+        int rotation = ((deviceOrientation + 45) / 90 * 90) % 360;
+        StampData d = stamp();
+        videoId = d.photoId;
+        videoLocation = d.hasLocation ? Dialogs.formatLocation(d.lat, d.lon) : "";
+        recording = true;
+        recChip.setText("● 00:00");
+        updateModeUi();
+        if (prefs.shutterSound) sound.play(MediaActionSound.START_VIDEO_RECORDING);
+        recorder.start(rotation, camera.isFront(), granted(Manifest.permission.RECORD_AUDIO), d, prefs.copy(), videoCallback);
+    }
+
+    private void stopVideo() {
+        if (recorder == null || !recording) return;
+        if (prefs.shutterSound) sound.play(MediaActionSound.STOP_VIDEO_RECORDING);
+        recChip.setText("Đang lưu video…");
+        thumb.setBusy(true);
+        recorder.stop(videoCallback);
+    }
+
+    private final VideoRecorder.Callback videoCallback = new VideoRecorder.Callback() {
+        @Override
+        public void onStarted() {
+            if (!resumed) stopVideo();
+        }
+
+        @Override
+        public void onFinished(Uri uri, Bitmap thumbBitmap, String error) {
+            recording = false;
+            thumb.setBusy(saving > 0);
+            updateModeUi();
+            if (uri != null) {
+                lastUri = uri;
+                thumb.setImage(thumbBitmap);
+                thumb.setVideo(true);
+                prefs.lastPhoto = uri.toString();
+                prefs.lastIsVideo = true;
+                prefs.lastLocation = videoLocation;
+                prefs.save(MainActivity.this);
+                Dialogs.toast(MainActivity.this, "Đã lưu video vào Thư viện (DCIM/HAWASUCO)");
+            } else if (error != null) {
+                Dialogs.toast(MainActivity.this, error);
+            }
+        }
+    };
 
     @Override
     public void onPhoto(final byte[] jpeg) {
@@ -584,7 +766,7 @@ public final class MainActivity extends Activity
         });
     }
 
-    private void processPhoto(byte[] jpeg, StampData d, Prefs snapshot) {
+    private void processPhoto(byte[] jpeg, final StampData d, Prefs snapshot) {
         PhotoSaver.Result r = null;
         String err = null;
         try {
@@ -602,7 +784,10 @@ public final class MainActivity extends Activity
                 if (result != null) {
                     lastUri = result.uri;
                     thumb.setImage(result.thumb);
+                    thumb.setVideo(false);
                     prefs.lastPhoto = result.uri.toString();
+                    prefs.lastIsVideo = false;
+                    prefs.lastLocation = d.hasLocation ? Dialogs.formatLocation(d.lat, d.lon) : "";
                     prefs.save(MainActivity.this);
                     Dialogs.toast(MainActivity.this, "Đã lưu ảnh vào Thư viện (DCIM/HAWASUCO)");
                 } else {
@@ -615,16 +800,19 @@ public final class MainActivity extends Activity
     private void restoreLastPhoto() {
         if (prefs.lastPhoto == null || prefs.lastPhoto.isEmpty()) return;
         final Uri uri = Uri.parse(prefs.lastPhoto);
+        final boolean isVideo = prefs.lastIsVideo;
         saver.execute(new Runnable() {
             @Override
             public void run() {
-                final Bitmap b = PhotoSaver.loadScaled(MainActivity.this, uri, 200);
+                final Bitmap b = isVideo ? PhotoSaver.loadVideoFrame(MainActivity.this, uri, 200)
+                        : PhotoSaver.loadScaled(MainActivity.this, uri, 200);
                 main.post(new Runnable() {
                     @Override
                     public void run() {
                         if (b != null) {
                             lastUri = uri;
                             thumb.setImage(b);
+                            thumb.setVideo(isVideo);
                         } else {
                             prefs.lastPhoto = "";
                             prefs.save(MainActivity.this);
@@ -640,13 +828,15 @@ public final class MainActivity extends Activity
             Dialogs.toast(this, "Chưa có ảnh nào");
             return;
         }
-        Dialogs.review(this, lastUri, new Dialogs.ReviewCallback() {
+        Dialogs.review(this, lastUri, prefs.lastIsVideo, prefs.lastLocation, new Dialogs.ReviewCallback() {
             @Override
             public void onDeleted() {
                 lastUri = null;
                 prefs.lastPhoto = "";
+                prefs.lastLocation = "";
                 prefs.save(MainActivity.this);
                 thumb.setImage(null);
+                thumb.setVideo(false);
             }
         });
     }

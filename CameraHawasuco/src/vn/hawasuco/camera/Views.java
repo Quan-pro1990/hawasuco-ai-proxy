@@ -135,11 +135,20 @@ final class Views {
 
     /** Nút chụp tròn trắng. */
     static final class ShutterView extends View {
+        static final int PHOTO = 0, VIDEO = 1, RECORDING = 2;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rf = new RectF();
+        private int mode = PHOTO;
 
         ShutterView(Context c) {
             super(c);
             setClickable(true);
+        }
+
+        /** PHOTO: tròn trắng; VIDEO: tròn đỏ; RECORDING: ô vuông đỏ (bấm để dừng). */
+        void setMode(int m) {
+            mode = m;
+            invalidate();
         }
 
         @Override
@@ -165,9 +174,20 @@ final class Views {
             p.setAlpha(alpha);
             c.drawCircle(cx, cy, r - 2 * d, p);
             p.setStyle(Paint.Style.FILL);
-            p.setColor(isPressed() ? 0xFFBDBDBD : Color.WHITE);
-            p.setAlpha(alpha);
-            c.drawCircle(cx, cy, r - (isPressed() ? 12 : 9) * d, p);
+            if (mode == PHOTO) {
+                p.setColor(isPressed() ? 0xFFBDBDBD : Color.WHITE);
+                p.setAlpha(alpha);
+                c.drawCircle(cx, cy, r - (isPressed() ? 12 : 9) * d, p);
+            } else if (mode == VIDEO) {
+                p.setColor(isPressed() ? 0xFFB71C1C : 0xFFE53935);
+                p.setAlpha(alpha);
+                c.drawCircle(cx, cy, r - (isPressed() ? 12 : 9) * d, p);
+            } else {
+                float half = r * 0.42f;
+                p.setColor(isPressed() ? 0xFFB71C1C : 0xFFE53935);
+                rf.set(cx - half, cy - half, cx + half, cy + half);
+                c.drawRoundRect(rf, 6 * d, 6 * d, p);
+            }
         }
     }
 
@@ -189,6 +209,15 @@ final class Views {
         void setImage(Bitmap b) {
             bmp = b;
             shader = b == null ? null : new BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+            invalidate();
+        }
+
+        private boolean video;
+        private final Path play = new Path();
+
+        /** Ảnh nhỏ là của video: vẽ thêm dấu ▶. */
+        void setVideo(boolean v) {
+            video = v;
             invalidate();
         }
 
@@ -217,6 +246,19 @@ final class Views {
             sp.setStrokeWidth(2 * d);
             sp.setColor(Color.WHITE);
             c.drawRoundRect(rf, rad, rad, sp);
+            if (video && shader != null && !busy) {
+                float cx = rf.centerX(), cy = rf.centerY(), r = Math.min(rf.width(), rf.height()) * 0.2f;
+                sp.setStyle(Paint.Style.FILL);
+                sp.setColor(0x99000000);
+                c.drawCircle(cx, cy, r * 1.35f, sp);
+                play.reset();
+                play.moveTo(cx - r * 0.5f, cy - r * 0.8f);
+                play.lineTo(cx + r * 0.85f, cy);
+                play.lineTo(cx - r * 0.5f, cy + r * 0.8f);
+                play.close();
+                sp.setColor(Color.WHITE);
+                c.drawPath(play, sp);
+            }
             if (busy) {
                 sp.setStyle(Paint.Style.FILL);
                 sp.setColor(0x80000000);
@@ -257,6 +299,15 @@ final class Views {
 
         RectF infoBounds() {
             return mark.infoBounds;
+        }
+
+        /** Vùng bản đồ nhỏ / dòng tọa độ (rỗng nếu chưa có vị trí). */
+        RectF mapBounds() {
+            return mark.mapBounds;
+        }
+
+        RectF coordsBounds() {
+            return mark.coordsBounds;
         }
 
         void showFocus(float x, float y) {
