@@ -102,7 +102,7 @@ Bố cục theo file "Thất thoát Đ1". Phần mềm có sẵn số Đội 1 n
 ## Nhập số liệu theo trạm cấp nước
 
 Các phụ lục 2a, 2b, 3, 4, 7 có dòng từng trạm (Vị Thanh, TX. Long Mỹ, Huyện Long Mỹ, Cây Dương, Tân Phước Hưng, Ngã Bảy, Tăng áp - Cái Tắc, Ngã Sáu, Đông Phú, Tân Bình, Một Ngàn). Ở trang **Nhập số liệu tháng** bấm **"Nhập theo trạm cấp nước…"**: bảng giống phụ lục, mỗi đội rồi các trạm. Chọn nhóm chỉ tiêu ở ô trên cùng:
-  - Sản lượng, chuẩn thu, doanh thu, lắp đặt mới (PL2a, 2b, 3, 4): SX1 phát ra, SX13 nước súc xả, SX2 mua sỉ, KD1, KD3, KD5.
+  - Sản lượng, chuẩn thu, doanh thu, lắp đặt mới (PL2a, 2b, 3, 4): SX1 phát ra, SX2 mua sỉ, KD1, KD3, KD5. Mỗi đội có thêm dòng "Súc xả mạng lưới đường ống" (SX13 của đội, gõ ở cột SX1): phát ra của đội = tổng các trạm - súc xả, như phần mềm thất thoát.
   - Chăm sóc khách hàng (PL5a, 5b): kiểm tra, bấm chì, thay TLK hư / nâng dời / bồi hoàn / hết kiểm định, sửa chữa, cúp nước, mở nước (tổng thay TLK tự cộng).
   - Khách hàng theo đối tượng (PL7): KD17 đến KD20, KD16 tổng khách hàng.
   - Hoá chất, điện, dầu, định mức (PL8c): SX3 đến SX9 (có SX7 dầu); mức dùng PAC, clo, điện (SX10 - SX12) tự tính cho từng trạm.

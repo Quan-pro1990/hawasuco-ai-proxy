@@ -16,14 +16,14 @@ namespace BaoCaoSXKD
         /// <summary>Nhóm chỉ tiêu theo phụ lục có dòng trạm.</summary>
         public static readonly string[][] Nhom =
         {
-            new[] { "Sản lượng (phát ra, súc xả, mua sỉ), chuẩn thu, doanh thu, lắp đặt mới (PL2a, 2b, 3, 4)", "SX1", "SX13", "SX2", "KD1", "KD3", "KD5" },
+            new[] { "Sản lượng (phát ra, mua sỉ), chuẩn thu, doanh thu, lắp đặt mới (PL2a, 2b, 3, 4)", "SX1", "SX2", "KD1", "KD3", "KD5" },
             new[] { "Chăm sóc khách hàng (PL5a, 5b)", "KD11", "KD12", "KD7", "KD9", "KD10", "KD8", "KD6", "KD13", "KD14", "KD15" },
             new[] { "Khách hàng theo đối tượng (PL7)", "KD17", "KD18", "KD19", "KD20", "KD16" },
             new[] { "Hoá chất, điện, dầu, định mức (PL8c)", "SX3", "SX4", "SX5", "SX6", "SX7", "SX8", "SX9", "SX10", "SX11", "SX12" },
         };
         public static string[] MaTheoTram { get { return Nhom.SelectMany(n => n.Skip(1)).Distinct().ToArray(); } }
 
-        class Dong { public int Dv; public int Loai; public string Stt, Ten; }   // Loai: 0 đội, 1 trạm, 2 cộng trạm, 3 toàn công ty
+        class Dong { public int Dv; public int Loai; public string Stt, Ten; }   // Loai: 0 đội, 1 trạm, 3 toàn công ty, 4 súc xả mạng lưới của đội (SX13, nhập ở cột SX1)
 
         readonly PhienLam phien;
         readonly KyBaoCao ky;
@@ -64,6 +64,7 @@ namespace BaoCaoSXKD
                 dong.Add(new Dong { Dv = d.Id, Loai = 0, Stt = i.ToString(), Ten = d.Ten.ToUpper() });
                 int j = 0;
                 foreach (DonVi kv in tram) dong.Add(new Dong { Dv = kv.Id, Loai = 1, Stt = i + "." + (++j), Ten = kv.Ten });
+                if (tram.Count > 0 && p.Dl.TimChiTieu("SX13") != null) dong.Add(new Dong { Dv = d.Id, Loai = 4, Stt = i + "." + (++j), Ten = "Súc xả mạng lưới đường ống" });
             }
             dong.Add(new Dong { Dv = DonVi.ToanCongTy, Loai = 3, Stt = "", Ten = "TOÀN CÔNG TY" });
 
@@ -142,7 +143,7 @@ namespace BaoCaoSXKD
             foreach (ChiTieu ct in cot)
                 grid.Columns.Add(Ui.Col(ct.Ma + "\n" + ct.Ten + " (" + ct.Dvt + ")", ct.Ma == "KD3" ? 175 : cot.Count > 6 ? 118 : 150, true));
             foreach (DataGridViewColumn c in grid.Columns) { c.SortMode = DataGridViewColumnSortMode.NotSortable; c.HeaderCell.Style.WrapMode = DataGridViewTriState.True; }
-            foreach (var d in dong) grid.Rows.Add(d.Stt, d.Loai == 1 ? "      " + d.Ten : d.Ten);
+            foreach (var d in dong) grid.Rows.Add(d.Stt, d.Loai == 1 || d.Loai == 4 ? "      " + d.Ten : d.Ten);
             NapGiaTri();
             if (IsHandleCreated) grid.DenONhap(0, C0);
         }
@@ -157,12 +158,31 @@ namespace BaoCaoSXKD
         {
             if (ky.Khoa || r < 0 || r >= dong.Count || c < C0 || c - C0 >= cot.Count) return false;
             var d = dong[r];
+            if (d.Loai == 4) { ChiTieu sx = CtO(r, c); return sx != null && NhapDuocO(sx, d.Dv); }
             if (d.Loai != 0 && d.Loai != 1) return false;
             if (d.Loai == 0 && TongDuTram(phien.Dl, cot[c - C0], d.Dv, ky.SoThu).HasValue) return false;   // đủ trạm: đội tự cộng
             return NhapDuocO(cot[c - C0], d.Dv);
         }
 
-        /// <summary>Tổng các trạm của đội khi mọi trạm đang dùng đều đã nhập (chỉ tiêu cộng theo đơn vị); thiếu trạm nào thì null.</summary>
+        /// <summary>Chỉ tiêu thật của ô: dòng súc xả chỉ có ô ở cột SX1, ghi vào SX13 của đội.</summary>
+        ChiTieu CtO(int r, int c)
+        {
+            if (r < 0 || r >= dong.Count || c < C0 || c - C0 >= cot.Count) return null;
+            ChiTieu ct = cot[c - C0];
+            if (dong[r].Loai != 4) return ct;
+            return ct.Ma == "SX1" ? phien.Dl.TimChiTieu("SX13") : null;
+        }
+
+        /// <summary>Sau khi ghi ô (r, c): trạm hoặc súc xả đổi thì cộng lại số đội.</summary>
+        void SauKhiGhi(int r, int c)
+        {
+            var d = dong[r];
+            if (d.Loai == 1) CongVaoDoi(phien.Dl, cot[c - C0], d.Dv, ky.SoThu);
+            else if (d.Loai == 4) CongDoi(phien.Dl, phien.Dl.TimChiTieu("SX1"), d.Dv, ky.SoThu);
+        }
+
+        /// <summary>Tổng các trạm của đội khi mọi trạm đang dùng đều đã nhập (chỉ tiêu cộng theo đơn vị); thiếu trạm nào thì null.
+        /// Nước phát ra (SX1) của đội = tổng các trạm - nước súc xả mạng lưới (SX13 của đội), như phần mềm thất thoát.</summary>
         public static double? TongDuTram(DuLieu dl, ChiTieu ct, int doi, int soThu)
         {
             if (ct.CachCong != CachCong.CongDonVi || !ct.NhapDuoc(doi)) return null;
@@ -175,6 +195,12 @@ namespace BaoCaoSXKD
                 if (!v.HasValue) return null;
                 s += v.Value;
             }
+            if (ct.Ma == "SX1")
+            {
+                ChiTieu sx = dl.TimChiTieu("SX13");
+                double? x = sx == null ? null : dl.Lay(sx.Id, doi, soThu);
+                if (x.HasValue) s -= x.Value;
+            }
             return s;
         }
 
@@ -183,11 +209,18 @@ namespace BaoCaoSXKD
         {
             DonVi kv = dl.KhuVuc.FirstOrDefault(x => x.Id == tramId);
             if (kv == null || kv.ChaId == 0) return false;
-            double? t = TongDuTram(dl, ct, kv.ChaId, soThu);
+            return CongDoi(dl, ct, kv.ChaId, soThu);
+        }
+
+        /// <summary>Đủ trạm thì số đội = tổng các trạm (SX1: trừ súc xả). Trả về true nếu số đội đổi.</summary>
+        public static bool CongDoi(DuLieu dl, ChiTieu ct, int doi, int soThu)
+        {
+            if (ct == null) return false;
+            double? t = TongDuTram(dl, ct, doi, soThu);
             if (!t.HasValue) return false;
-            double? cu = dl.Lay(ct.Id, kv.ChaId, soThu);
+            double? cu = dl.Lay(ct.Id, doi, soThu);
             if (cu.HasValue && Math.Abs(cu.Value - t.Value) < 1e-9) return false;
-            dl.Dat(ct.Id, kv.ChaId, soThu, t.Value);
+            dl.Dat(ct.Id, doi, soThu, t.Value);
             return true;
         }
 
@@ -216,6 +249,15 @@ namespace BaoCaoSXKD
                     ChiTieu ct = cot[j];
                     var cell = grid.Rows[r].Cells[C0 + j];
                     double? v;
+                    if (d.Loai == 4)
+                    {
+                        ChiTieu sx = CtO(r, C0 + j);
+                        v = sx == null ? null : phien.Bt.Thang(sx, d.Dv, ky.SoThu);
+                        cell.Tag = v.HasValue ? (object)v.Value : null;
+                        cell.ToolTipText = sx == null ? "" : "SX13 nước súc xả mạng lưới của đội (ghi ở cột phát ra). Phát ra của đội = tổng các trạm - súc xả.";
+                        cell.Value = sx == null ? "" : BoTinh.HienSo(sx, v);
+                        continue;
+                    }
                     v = phien.Bt.Thang(ct, d.Dv, ky.SoThu);
                     cell.Tag = v.HasValue ? (object)v.Value : null;
                     cell.ToolTipText = "";
@@ -242,8 +284,8 @@ namespace BaoCaoSXKD
         bool Ghi(int r, int c, double? v)
         {
             if (!CoTheSua(r, c)) return false;
-            phien.Dl.Dat(cot[c - C0].Id, dong[r].Dv, ky.SoThu, v);
-            if (dong[r].Loai == 1) CongVaoDoi(phien.Dl, cot[c - C0], dong[r].Dv, ky.SoThu);
+            phien.Dl.Dat(CtO(r, c).Id, dong[r].Dv, ky.SoThu, v);
+            SauKhiGhi(r, c);
             return true;
         }
 
@@ -252,7 +294,7 @@ namespace BaoCaoSXKD
         void Grid_CellParsing(object sender, DataGridViewCellParsingEventArgs e)
         {
             if (!CoTheSua(e.RowIndex, e.ColumnIndex)) return;
-            ChiTieu ct = cot[e.ColumnIndex - C0];
+            ChiTieu ct = CtO(e.RowIndex, e.ColumnIndex);
             int dv = dong[e.RowIndex].Dv;
             string text = e.Value == null ? "" : e.Value.ToString();
             double? v;
@@ -265,7 +307,7 @@ namespace BaoCaoSXKD
                 return;
             }
             phien.Dl.Dat(ct.Id, dv, ky.SoThu, v);
-            if (dong[e.RowIndex].Loai == 1) CongVaoDoi(phien.Dl, ct, dv, ky.SoThu);
+            SauKhiGhi(e.RowIndex, e.ColumnIndex);
             Luu();
             e.Value = BoTinh.HienSo(ct, v);
             e.ParsingApplied = true;
@@ -276,10 +318,11 @@ namespace BaoCaoSXKD
             if (e.RowIndex < 0 || e.RowIndex >= dong.Count) return;
             var d = dong[e.RowIndex];
             if (d.Loai == 0 || d.Loai == 3) { e.CellStyle.Font = Ui.BaseBold; e.CellStyle.BackColor = d.Loai == 3 ? Ui.GroupRow : Ui.AreaRow; }
+            if (d.Loai == 4) e.CellStyle.Font = Ui.BaseItalic;
             if (e.ColumnIndex < C0) return;
             if (CoTheSua(e.RowIndex, e.ColumnIndex))
                 e.CellStyle.BackColor = grid.Rows[e.RowIndex].Cells[e.ColumnIndex].Tag == null ? Ui.Missing : Ui.Input;
-            else if (d.Loai == 1 || (d.Loai == 0 && grid.Rows[e.RowIndex].Cells[e.ColumnIndex].Tag != null)) e.CellStyle.BackColor = Ui.Computed;
+            else if (d.Loai == 1 || d.Loai == 4 || (d.Loai == 0 && grid.Rows[e.RowIndex].Cells[e.ColumnIndex].Tag != null)) e.CellStyle.BackColor = Ui.Computed;
             if (d.Loai == 0 && (grid.Rows[e.RowIndex].Cells[e.ColumnIndex].Tag as string) == "lech") { e.CellStyle.ForeColor = Ui.Danger; e.CellStyle.Font = Ui.BaseBold; }
         }
 
@@ -296,6 +339,13 @@ namespace BaoCaoSXKD
                     if (!NhapDuocO(ct, tram[0].Id) || phien.Bt.Thang(ct, tram[0].Id, ky.SoThu).HasValue) continue;
                     double? v = phien.Bt.Thang(ct, d.Id, ky.SoThu);
                     if (!v.HasValue) continue;
+                    if (ct.Ma == "SX1")
+                    {
+                        // trạm = phát ra của đội + súc xả (phát ra đội đã trừ súc xả)
+                        ChiTieu sx = phien.Dl.TimChiTieu("SX13");
+                        double? x = sx == null ? null : phien.Dl.Lay(sx.Id, d.Id, ky.SoThu);
+                        if (x.HasValue) v = v.Value + x.Value;
+                    }
                     phien.Dl.Dat(ct.Id, tram[0].Id, ky.SoThu, v);
                     CongVaoDoi(phien.Dl, ct, tram[0].Id, ky.SoThu);
                     n++;

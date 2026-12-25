@@ -91,7 +91,7 @@ namespace BaoCaoSXKD
             Console.WriteLine("Nhập theo trạm cấp nước:");
             {
                 var dl = kho.DuLieu;
-                Dung("đủ " + NhapTramForm.MaTheoTram.Length + " chỉ tiêu phụ lục tách theo trạm (PL2a, 2b, 3, 4, 5, 7, 8c)", NhapTramForm.MaTheoTram.Length == 31 && NhapTramForm.MaTheoTram.All(m => dl.TimChiTieu(m) != null));
+                Dung("đủ " + NhapTramForm.MaTheoTram.Length + " chỉ tiêu phụ lục tách theo trạm (PL2a, 2b, 3, 4, 5, 7, 8c)", NhapTramForm.MaTheoTram.Length == 30 && NhapTramForm.MaTheoTram.All(m => dl.TimChiTieu(m) != null));
                 DonVi doi2 = dl.DonVi.First(x => x.SoDoiThatThoat == 2);
                 DonVi tx = dl.KhuVucCua(doi2.Id).First();
                 int t12 = KyBaoCao.TinhSoThu(2026, 12);
@@ -115,6 +115,16 @@ namespace BaoCaoSXKD
                 for (int q = 0; q < tramD2.Count; q++) { dl.Dat(k11.Id, tramD2[q].Id, t12, 7 + q); NhapTramForm.CongVaoDoi(dl, k11, tramD2[q].Id, t12); }
                 double tongMoi = Enumerable.Range(0, tramD2.Count).Sum(q => 7.0 + q);
                 Dung("nhập KD11 theo trạm: thiếu trạm giữ số đội, đủ " + tramD2.Count + " trạm thì đội = " + tongMoi, doiGiu && dl.Lay(k11.Id, doi2.Id, t12) == tongMoi);
+                // phát ra đội = tổng các trạm - súc xả mạng lưới (SX13 của đội)
+                ChiTieu sx1 = ma("SX1"), sx13 = ma("SX13");
+                var cuPr = tramD2.Select(x => dl.Lay(sx1.Id, x.Id, t12)).ToList();
+                double? doiPr = dl.Lay(sx1.Id, doi2.Id, t12), doiSx = dl.Lay(sx13.Id, doi2.Id, t12);
+                dl.Dat(sx1.Id, tramD2[0].Id, t12, 186031); dl.Dat(sx1.Id, tramD2[1].Id, t12, 40512);
+                dl.Dat(sx13.Id, doi2.Id, t12, 1500);
+                NhapTramForm.CongDoi(dl, sx1, doi2.Id, t12);
+                Dung("nước phát ra đội 2 = 186.031 + 40.512 - súc xả 1.500 = 225.043", dl.Lay(sx1.Id, doi2.Id, t12) == 225043);
+                for (int q = 0; q < tramD2.Count; q++) dl.Dat(sx1.Id, tramD2[q].Id, t12, cuPr[q]);
+                dl.Dat(sx1.Id, doi2.Id, t12, doiPr); dl.Dat(sx13.Id, doi2.Id, t12, doiSx);
                 for (int q = 0; q < tramD2.Count; q++) dl.Dat(k11.Id, tramD2[q].Id, t12, cu[q]);
                 dl.Dat(k11.Id, doi2.Id, t12, doiCu);
                 bt.XoaBoNho();
