@@ -215,6 +215,11 @@ namespace BaoCaoSXKD
                 Dung("DMA: xuất rồi nạp lại file nhập liệu năm 2026 (kỳ 02/2026 - kỳ 01/2027) giữ nguyên số", dm2.CuaDoi(d1).Count == 29
                     && dm2.So.Count == dm.So.Keys.Count(k => !k.EndsWith("|2026|1"))
                     && Math.Abs(dm2.LuyKe(dm2.CuaDoi(d1).First(v => v.Dmz == "KDC DIC").Id, 2026, 12).TyLe.Value - 40.39) < 0.01);
+                var bn = BaoCaoDma.SoBangNam(dm, d, d1, 2026).Trang[0];
+                Func<int, int, object> oBn = (r, c) => { SortedDictionary<int, TT.XO> dr; TT.XO o; return bn.Dong.TryGetValue(r, out dr) && dr.TryGetValue(c, out o) ? o.GiaTri : null; };
+                Dung("DMA: bảng tổng hợp năm theo mẫu phòng: KDC DIC tháng 11 = 83,38, phát ra 349, luỹ kế 4.288 / 2.556 = 40,39%",
+                    BaoCaoDma.ThangCuoi(dm, d1, 2026) == 11 && Equals(oBn(8, 2), "DMZ 1: KDC DIC") && Math.Abs((double)oBn(8, 13) - 83.38) < 0.01
+                    && (double)oBn(8, 14) == 349 && (double)oBn(8, 16) == 4288 && (double)oBn(8, 17) == 2556 && Math.Abs((double)oBn(8, 19) - 40.39) < 0.01);
                 // năm báo cáo = kỳ 02/N .. kỳ 01/N+1; ghi chú theo vùng, theo kỳ
                 var dm3 = DuLieuDma.DocXml(dm.GhiXml());
                 SoDma k1 = dm3.LayHoacTao(dic.Id, 2027, 1);

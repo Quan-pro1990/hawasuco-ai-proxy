@@ -76,6 +76,7 @@ Bố cục theo file "Thất thoát Đ1". Phần mềm có sẵn số Đội 1 n
   - Chỉ nhập 2 cột nền vàng: SL cấp vào vùng và SL chuẩn thu. SL thất thoát, TL TT, so kỳ trước và luỹ kế tự tính.
   - Kỳ chỉ có tỷ lệ thì gõ thẳng vào cột TL TT. Ctrl+V dán khối số từ Excel.
   - Năm báo cáo N gồm kỳ 02/N đến kỳ 01/N+1 (tháng 1 đến 12 năm N), giống báo cáo tỷ lệ thất thoát: báo cáo tháng 1/2026 là kỳ 02/2026, kỳ 01/2027 là kỳ cuối năm 2026. Luỹ kế năm cộng cả 12 kỳ.
+  - Nút "Bảng tổng hợp tỷ lệ thất thoát nước năm" (trang Báo cáo thất thoát vùng DMA): xuất Excel theo mẫu phòng, mỗi DMZ một dòng, tỷ lệ từng tháng kèm kỳ HĐ đến tháng mới nhất, phát ra / chuẩn thu tháng, luỹ kế, so cùng kỳ (điểm %, khi năm trước đủ số). Cột So KH và Kế hoạch năm để trống cho phòng điền.
   - Cột "Ghi chú" (nhập theo kỳ) ghi cho từng vùng trong kỳ; khi xem trước / xuất báo cáo tự in vào phần Ghi chú dạng "Kỳ 01/2027 - KDC DIC: …". Nút "Ghi chú báo cáo…" vẫn dùng cho ghi chú chung của cả năm.
 - **+ Tạo kỳ …**: tạo kỳ kế tiếp sau kỳ cuối đã có số. Qua kỳ 12 thì sang kỳ 01 năm sau (sản lượng tháng 12). Kỳ vừa tạo được chọn sẵn để nhập.
 - **Sửa tên vùng ngay trên lưới** (khi nhập theo kỳ): gõ đè vào ô Vùng DMA (đổi tên cả vùng), ô DMZ hoặc ô Số hộ.

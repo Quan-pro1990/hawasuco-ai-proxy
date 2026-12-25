@@ -824,6 +824,8 @@ namespace BaoCaoSXKD
             var list = new FlowLayoutPanel { Dock = DockStyle.Left, Width = Ui.S(560), FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
             list.Controls.Add(The("Tổng hợp tỷ lệ thất thoát", "Một trang: các vùng DMA, DMZ, số hộ, kích cỡ TLK, tỷ lệ thất thoát kỳ 1 đến kỳ 12, luỹ kế năm, cột tổng đội và ghi chú.",
                 () => Mot(true, false)));
+            list.Controls.Add(The("Bảng tổng hợp tỷ lệ thất thoát nước năm", "Theo mẫu phòng: mỗi DMZ một dòng, tỷ lệ từng tháng (kèm kỳ HĐ) đến tháng báo cáo, phát ra / chuẩn thu tháng, luỹ kế, so cùng kỳ, so KH, kế hoạch năm.",
+                () => Doi == 0 ? null : new List<FileXemTruoc> { new FileXemTruoc(BaoCaoDma.TenFileBangNam(phien.Dl, Doi, Nam), BaoCaoDma.SoBangNam(phien.Dma.Dl, phien.Dl, Doi, Nam)) }));
             list.Controls.Add(The("Số liệu chi tiết thất thoát", "Mỗi khối 3 vùng: tháng, kỳ hoá đơn, SL cấp vào vùng, SL chuẩn thu, SL thất thoát, TL TT (%), luỹ kế năm.",
                 () => Mot(false, true)));
             list.Controls.Add(The("Báo cáo đầy đủ (1 file, 2 trang)", "Tổng hợp tỷ lệ và số liệu chi tiết trong cùng một file Excel.",

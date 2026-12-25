@@ -812,6 +812,135 @@ namespace BaoCaoSXKD
 
         static string BoDauTen(string s) { return TT.NhapExcel.BoDau(s ?? "").Replace("Đ", "D").Replace("đ", "d"); }
 
+        static void DatO(TT.XTrang t, int r, int c, double? v, TT.XKieu k)
+        {
+            if (v.HasValue) t.Dat(r, c, v.Value, k); else t.Kieu(r, c, k);
+        }
+
+        public static string TenFileBangNam(DuLieu sx, int doiId, int nam)
+        {
+            return "Bang tong hop ty le that thoat nuoc " + BoDauTen(FileDma.TenDoiNgan(sx, doiId)) + " nam " + nam;
+        }
+
+        /// <summary>Tháng cuối (1..12) của năm báo cáo đã có số hoặc đã tạo kỳ; 0 nếu chưa có.</summary>
+        public static int ThangCuoi(DuLieuDma dl, int doiId, int nam)
+        {
+            for (int i = 12; i >= 1; i--) if (dl.CoKyBc(doiId, nam, i)) return i;
+            return 0;
+        }
+
+        public static TT.XSo SoBangNam(DuLieuDma dl, DuLieu sx, int doiId, int nam)
+        {
+            var so = new TT.XSo();
+            BangNam(so.Them("TH TLTT nam " + nam), dl, sx, doiId, nam);
+            return so;
+        }
+
+        /// <summary>
+        /// Bảng tổng hợp tỷ lệ thất thoát nước năm (mẫu phòng): mỗi DMZ một dòng, tỷ lệ tháng 1 đến tháng báo cáo (kỳ HĐ = tháng + 1),
+        /// phát ra / chuẩn thu tháng báo cáo, luỹ kế (phát ra, chuẩn thu, thất thoát, tỷ lệ), so cùng kỳ, so KH, kế hoạch năm.
+        /// </summary>
+        public static void BangNam(TT.XTrang t, DuLieuDma dl, DuLieu sx, int doiId, int nam)
+        {
+            int M = Math.Max(1, ThangCuoi(dl, doiId, nam));
+            var dau = new TT.XKieu { Co = 11, Dam = true, Ngang = "center", Khung = true, XuongDong = true };
+            var dauNghieng = dau.Voi(k => { k.Dam = false; k.Nghieng = true; });
+            var ten = new TT.XKieu { Co = 11, Ngang = "left", Khung = true, XuongDong = true };
+            var tenDam = ten.Voi(k => k.Dam = true);
+            var nhomK = new TT.XKieu { Co = 11, Ngang = "center", Khung = true, XuongDong = true };
+            var tl = new TT.XKieu { Co = 11, Ngang = "center", Khung = true, DinhDang = "#,##0.00" };
+            var sl = new TT.XKieu { Co = 11, Ngang = "right", Khung = true, DinhDang = "#,##0" };
+            Func<TT.XKieu, double?, TT.XKieu> am = (k, v) => v.HasValue && v.Value < 0 ? k.Voi(x => x.Mau = "FFFF0000") : k;
+
+            int cT = 3, cPr = cT + M, cCt = cPr + 1, cLk = cCt + 1, cCk = cLk + 4, cSkh = cCk + 1, cKh = cCk + 2;
+            t.RongCot[1] = 13; t.RongCot[2] = 34;
+            for (int i = 0; i < M; i++) t.RongCot[cT + i] = 9;
+            t.RongCot[cPr] = 11; t.RongCot[cCt] = 11;
+            for (int c = cLk; c < cLk + 4; c++) t.RongCot[c] = 12;
+            t.RongCot[cLk + 3] = 9;
+            t.RongCot[cCk] = 9; t.RongCot[cSkh] = 9; t.RongCot[cKh] = 10;
+
+            var cty = new TT.XKieu { Co = 11, Dam = true, Ngang = "center" };
+            t.GopO(1, 1, 1, 3, sx.CaiDat.TenCongTy1, cty);
+            t.GopO(2, 1, 2, 3, sx.CaiDat.TenCongTy2, cty);
+            t.GopO(4, 1, 4, cKh, "BẢNG TỔNG HỢP TỶ LỆ THẤT THOÁT NƯỚC " + FileDma.TenDoiNgan(sx, doiId).ToUpper() + " NĂM " + nam, new TT.XKieu { Co = 13, Dam = true, Ngang = "center" });
+            t.CaoDong[4] = 22;
+
+            int h1 = 6, h2 = 7;
+            t.GopO(h1, 1, h2, 1, "STT", dau);
+            t.GopO(h1, 2, h2, 2, "Tên đơn vị", dau);
+            t.GopO(h1, cT, h1, cCt, "Tỷ lệ thất thoát từng tháng năm " + nam, dau);
+            for (int i = 1; i <= M; i++)
+            {
+                string ky = i < 12 ? "HĐ Kỳ " + (i + 1) : "HĐ Kỳ 1/" + (nam + 1);
+                t.Dat(h2, cT + i - 1, "Tháng " + i + "\n(" + ky + ")", dau);
+            }
+            t.Dat(h2, cPr, "Phát ra\ntháng " + M, dau);
+            t.Dat(h2, cCt, "Chuẩn thu\ntháng " + M, dau);
+            t.GopO(h1, cLk, h1, cLk + 3, "Luỹ kế đến tháng " + M + " năm " + nam, dau);
+            string[] lk = { "Tổng nước\nphát ra", "Tổng nước\nchuẩn thu", "Nước\nthất thoát", "Tỷ lệ TT\n%" };
+            for (int q = 0; q < 4; q++) t.Dat(h2, cLk + q, lk[q], dau);
+            t.GopO(h1, cCk, h2, cCk, "So với\ncùng kỳ", dau);
+            t.GopO(h1, cSkh, h2, cSkh, "So KH\n" + nam, dau);
+            t.GopO(h1, cKh, h2, cKh, "Kế\nhoạch\nnăm\n" + nam, dau);
+            t.CaoDong[h1] = 22; t.CaoDong[h2] = 48;
+
+            int r = h2 + 1;
+            Action<VungDmaSx, string, bool> dong = (v, tenDong, dam) =>
+            {
+                t.Dat(r, 2, tenDong, dam ? tenDam : ten);
+                for (int i = 1; i <= M; i++)
+                {
+                    double? x = dl.TinhBc(v.Id, nam, i).TyLe;
+                    var k = tl.Voi(z => { z.Dam = dam; z.Nghieng = i == M; });
+                    if (x.HasValue) t.Dat(r, cT + i - 1, x.Value, am(k, x)); else t.Dat(r, cT + i - 1, "-", k);
+                }
+                KqDma th = dl.TinhBc(v.Id, nam, M), l = dl.LuyKe(v.Id, nam, M), lTruoc = dl.LuyKe(v.Id, nam - 1, M);
+                var kSl = sl.Voi(z => z.Dam = dam);
+                DatO(t, r, cPr, th.CapVao, kSl);
+                DatO(t, r, cCt, th.ChuanThu, kSl);
+                DatO(t, r, cLk, l.CapVao, kSl);
+                DatO(t, r, cLk + 1, l.ChuanThu, kSl);
+                DatO(t, r, cLk + 2, l.ThatThoat, am(kSl, l.ThatThoat));
+                var kTl = tl.Voi(z => z.Dam = dam);
+                DatO(t, r, cLk + 3, l.TyLe, am(kTl, l.TyLe));
+                // so cùng kỳ (điểm %): chỉ khi năm trước có số đủ các tháng như năm nay (tránh so luỹ kế 1 tháng với cả năm)
+                int coNay = 0, coTruoc = 0;
+                for (int i = 1; i <= M; i++) { if (dl.TinhBc(v.Id, nam, i).CapVao.HasValue) coNay++; if (dl.TinhBc(v.Id, nam - 1, i).CapVao.HasValue) coTruoc++; }
+                double? ck = l.TyLe.HasValue && lTruoc.TyLe.HasValue && coTruoc >= coNay ? l.TyLe - lTruoc.TyLe : null;   // điểm %
+                DatO(t, r, cCk, ck, am(kTl, ck));
+                t.Kieu(r, cSkh, kTl);
+                t.Kieu(r, cKh, kTl);
+                t.CaoDong[r] = tenDong.Length > 30 ? 30 : 18;
+                r++;
+            };
+            foreach (var nhom in dl.NhomDma(doiId))
+            {
+                int r1 = r;
+                var con = nhom.Where(x => x.Loai == LoaiVungDma.Vung).ToList();
+                var tong = nhom.FirstOrDefault(x => x.Loai == LoaiVungDma.TongDma);
+                if (tong != null && con.Count > 0)
+                {
+                    for (int k = 0; k < con.Count; k++) dong(con[k], "DMZ " + (k + 1) + ": " + con[k].Dmz, false);
+                    dong(tong, "Tổng " + nhom[0].Dma, true);
+                }
+                else foreach (var x in nhom) dong(x, x.TenHien, false);
+                if (r - 1 > r1) t.GopO(r1, 1, r - 1, 1, nhom[0].Dma, nhomK);
+                else t.Dat(r1, 1, nhom[0].Dma, nhomK);
+                if (r - r1 == 1) t.CaoDong[r1] = 30;
+            }
+            var doi = dl.CuaDoi(doiId).FirstOrDefault(v => v.Loai == LoaiVungDma.TongDoi);
+            if (doi != null)
+            {
+                t.Dat(r, 1, "", nhomK.Voi(k => k.Nen = "FFDDEBF7"));
+                int rd = r;
+                dong(doi, "Tổng " + FileDma.TenDoiDai(sx, doiId), true);
+                for (int c = 1; c <= cKh; c++) { var o = t.Dong[rd][c]; if (o.Kieu != null) o.Kieu = o.Kieu.Voi(k => k.Nen = "FFDDEBF7"); }
+            }
+            t.Ngang = true;
+            t.CoDinhDong = h2; t.CoDinhCot = 2;
+        }
+
         public static TT.XSo TaoSo(DuLieuDma dl, DuLieu sx, int doiId, int nam, bool tongHop, bool chiTiet)
         {
             var so = new TT.XSo();
