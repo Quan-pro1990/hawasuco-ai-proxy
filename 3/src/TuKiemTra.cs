@@ -91,7 +91,7 @@ namespace BaoCaoSXKD
             Console.WriteLine("Nhập theo trạm cấp nước:");
             {
                 var dl = kho.DuLieu;
-                Dung("đủ " + NhapTramForm.MaTheoTram.Length + " chỉ tiêu phụ lục tách theo trạm (PL2a, 2b, 3, 4, 5, 7, 8c)", NhapTramForm.MaTheoTram.Length == 29 && NhapTramForm.MaTheoTram.All(m => dl.TimChiTieu(m) != null));
+                Dung("đủ " + NhapTramForm.MaTheoTram.Length + " chỉ tiêu phụ lục tách theo trạm (PL2a, 2b, 3, 4, 5, 7, 8c)", NhapTramForm.MaTheoTram.Length == 31 && NhapTramForm.MaTheoTram.All(m => dl.TimChiTieu(m) != null));
                 DonVi doi2 = dl.DonVi.First(x => x.SoDoiThatThoat == 2);
                 DonVi tx = dl.KhuVucCua(doi2.Id).First();
                 int t12 = KyBaoCao.TinhSoThu(2026, 12);

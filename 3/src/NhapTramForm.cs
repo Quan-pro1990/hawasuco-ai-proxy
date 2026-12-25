@@ -16,10 +16,10 @@ namespace BaoCaoSXKD
         /// <summary>Nhóm chỉ tiêu theo phụ lục có dòng trạm.</summary>
         public static readonly string[][] Nhom =
         {
-            new[] { "Sản lượng, chuẩn thu, doanh thu, lắp đặt mới (PL2a, 2b, 3, 4)", "SX1", "SX2", "KD1", "KD3", "KD5" },
+            new[] { "Sản lượng (phát ra, súc xả, mua sỉ), chuẩn thu, doanh thu, lắp đặt mới (PL2a, 2b, 3, 4)", "SX1", "SX13", "SX2", "KD1", "KD3", "KD5" },
             new[] { "Chăm sóc khách hàng (PL5a, 5b)", "KD11", "KD12", "KD7", "KD9", "KD10", "KD8", "KD6", "KD13", "KD14", "KD15" },
             new[] { "Khách hàng theo đối tượng (PL7)", "KD17", "KD18", "KD19", "KD20", "KD16" },
-            new[] { "Hoá chất, điện, định mức (PL8c)", "SX3", "SX4", "SX5", "SX6", "SX8", "SX9", "SX10", "SX11", "SX12" },
+            new[] { "Hoá chất, điện, dầu, định mức (PL8c)", "SX3", "SX4", "SX5", "SX6", "SX7", "SX8", "SX9", "SX10", "SX11", "SX12" },
         };
         public static string[] MaTheoTram { get { return Nhom.SelectMany(n => n.Skip(1)).Distinct().ToArray(); } }
 

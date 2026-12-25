@@ -102,10 +102,10 @@ Bố cục theo file "Thất thoát Đ1". Phần mềm có sẵn số Đội 1 n
 ## Nhập số liệu theo trạm cấp nước
 
 Các phụ lục 2a, 2b, 3, 4, 7 có dòng từng trạm (Vị Thanh, TX. Long Mỹ, Huyện Long Mỹ, Cây Dương, Tân Phước Hưng, Ngã Bảy, Tăng áp - Cái Tắc, Ngã Sáu, Đông Phú, Tân Bình, Một Ngàn). Ở trang **Nhập số liệu tháng** bấm **"Nhập theo trạm cấp nước…"**: bảng giống phụ lục, mỗi đội rồi các trạm. Chọn nhóm chỉ tiêu ở ô trên cùng:
-  - Sản lượng, chuẩn thu, doanh thu, lắp đặt mới (PL2a, 2b, 3, 4): SX1, SX2, KD1, KD3, KD5.
+  - Sản lượng, chuẩn thu, doanh thu, lắp đặt mới (PL2a, 2b, 3, 4): SX1 phát ra, SX13 nước súc xả, SX2 mua sỉ, KD1, KD3, KD5.
   - Chăm sóc khách hàng (PL5a, 5b): kiểm tra, bấm chì, thay TLK hư / nâng dời / bồi hoàn / hết kiểm định, sửa chữa, cúp nước, mở nước (tổng thay TLK tự cộng).
   - Khách hàng theo đối tượng (PL7): KD17 đến KD20, KD16 tổng khách hàng.
-  - Hoá chất, điện, định mức (PL8c): SX3 đến SX9; mức dùng PAC, clo, điện (SX10 - SX12) tự tính cho từng trạm.
+  - Hoá chất, điện, dầu, định mức (PL8c): SX3 đến SX9 (có SX7 dầu); mức dùng PAC, clo, điện (SX10 - SX12) tự tính cho từng trạm.
   - Hoặc "Tất cả chỉ tiêu có dòng trạm".
 - Cột "Đạt % KH tháng" của phụ lục 5 chỉ có ở dòng đội (kế hoạch giao theo đội).
 - Gõ số tháng của từng trạm vào ô vàng (ô cam là còn trống). Khi đã nhập đủ mọi trạm của một đội, số đội tự cộng từ các trạm (ô đội chuyển xám, không gõ tay nữa). Đội còn trạm chưa nhập thì số đội giữ như đã nhập, không bị thay bằng tổng thiếu.

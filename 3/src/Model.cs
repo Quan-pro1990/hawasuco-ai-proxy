@@ -322,6 +322,7 @@ namespace BaoCaoSXKD
             Nhom(d, "I", "SẢN XUẤT NƯỚC");
             Them(d, "SX1", "Sản lượng nước phát ra", "m³", CachCoSo.ThatThoat, NguonThatThoat.PhatRa, "", true, 0, true);
             Them(d, "SX2", "Trong đó: nước mua sỉ của các đơn vị liên doanh", "m³", CachCoSo.Nhap, 0, "", true, 1, false);
+            Them(d, "SX13", "Nước súc xả", "m³", CachCoSo.Nhap, 0, "", false, 0, false);
             Them(d, "SX3", "Sản lượng nước xử lý bằng PAC", "m³", CachCoSo.Nhap, 0, "", true, 0, false);
             Them(d, "SX4", "Sản lượng nước xử lý bằng clo", "m³", CachCoSo.Nhap, 0, "", true, 0, false);
             Them(d, "SX5", "Sản lượng nước tính định mức điện", "m³", CachCoSo.Nhap, 0, "", true, 0, false);
