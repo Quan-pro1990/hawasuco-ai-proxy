@@ -212,8 +212,29 @@ namespace BaoCaoSXKD
                 Dung("TLTT: bảng có 6 đội + toàn công ty, 14 dòng", tl.Cac.Count == 7 && tl.Dong.Count == 14 && XuatTyLeThatThoat.SoBang(tl).Trang.Count == 1);
                 var zbd = new System.IO.Compression.ZipArchive(new MemoryStream(XuatTyLeThatThoat.FileBieuDo(tl)));
                 Dung("TLTT: file biểu đồ có 4 biểu đồ Excel", zbd.Entries.Count(x => x.FullName.StartsWith("xl/charts/chart")) == 4 && zbd.GetEntry("xl/drawings/drawing1.xml") != null);
-                Dung("DMA: xuất rồi nạp lại file nhập liệu giữ nguyên số", dm2.CuaDoi(d1).Count == 29 && dm2.So.Count == dm.So.Count
+                Dung("DMA: xuất rồi nạp lại file nhập liệu năm 2026 (kỳ 02/2026 - kỳ 01/2027) giữ nguyên số", dm2.CuaDoi(d1).Count == 29
+                    && dm2.So.Count == dm.So.Keys.Count(k => !k.EndsWith("|2026|1"))
                     && Math.Abs(dm2.LuyKe(dm2.CuaDoi(d1).First(v => v.Dmz == "KDC DIC").Id, 2026, 12).TyLe.Value - 40.39) < 0.01);
+                // năm báo cáo = kỳ 02/N .. kỳ 01/N+1; ghi chú theo vùng, theo kỳ
+                var dm3 = DuLieuDma.DocXml(dm.GhiXml());
+                SoDma k1 = dm3.LayHoacTao(dic.Id, 2027, 1);
+                k1.CapVao = 1000; k1.ChuanThu = 600; k1.GhiChu = "thay TLK tổng";
+                dm3.LayHoacTao(dic.Id, 2026, 5).GhiChu = "rò rỉ ống";
+                var dm4 = DuLieuDma.DocXml(dm3.GhiXml());
+                var gck = dm4.GhiChuKy(d1, 2026);
+                KqDma lk3 = dm4.LuyKe(dic.Id, 2026, 12), lk2 = dm.LuyKe(dic.Id, 2026, 12);
+                Dung("DMA: kỳ 01/2027 thuộc năm báo cáo 2026 (vị trí 12, tháng 12/2026), luỹ kế cộng thêm", !dm4.CacNam(d1).Contains(2027) && dm4.CacNam(d1).Contains(2026)
+                    && dm4.TinhBc(dic.Id, 2026, 12).CapVao == 1000 && FileDma.TenKyBc(2026, 1) == "Kỳ 02/2026" && FileDma.TenKyBc(2026, 12) == "Kỳ 01/2027"
+                    && lk3.CapVao == (lk2.CapVao ?? 0) + 1000 && lk3.ChuanThu == (lk2.ChuanThu ?? 0) + 600);
+                Dung("DMA: ghi chú từng vùng theo kỳ lưu file và vào phần ghi chú báo cáo", gck.Count == 2
+                    && gck[0] == "- Kỳ 05/2026 - KDC DIC: rò rỉ ống" && gck[1] == "- Kỳ 01/2027 - KDC DIC: thay TLK tổng");
+                string fnl3 = Path.Combine(ra, "dma-nhap-lieu-3.xlsx");
+                FileDma.SoNhapLieu(dm4, d, d1, 2026).Luu(fnl3);
+                var dm5 = new DuLieuDma();
+                FileDma.Nhap(fnl3, dm5, d1);
+                VungDmaSx dic5 = dm5.CuaDoi(d1).First(v => v.Dmz == "KDC DIC");
+                Dung("DMA: file nhập liệu năm 2026 có dòng kỳ 01/2027, nạp lại đúng kỳ", dm5.Lay(dic5.Id, 2027, 1) != null && dm5.Lay(dic5.Id, 2027, 1).CapVao == 1000
+                    && dm5.Lay(dic5.Id, 2026, 1) == null);
             }
 
             // ---- sổ theo dõi nước phát ra hàng ngày (file riêng so_phat_ra.xml)

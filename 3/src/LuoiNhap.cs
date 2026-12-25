@@ -13,6 +13,8 @@ namespace BaoCaoSXKD
         public Func<int, int, bool> CoTheSua = (r, c) => false;
         /// <summary>Ghi giá trị vào ô (r, c); trả false nếu không nhận. Dùng khi dán / xoá.</summary>
         public Func<int, int, double?, bool> GhiO = (r, c, v) => false;
+        /// <summary>Ô chữ (vd ghi chú): ghi chữ dán vào; trả về false nếu ô không phải ô chữ.</summary>
+        public Func<int, int, string, bool> GhiChuO = null;
         /// <summary>Gọi sau khi dán / xoá nhiều ô (để lưu một lần).</summary>
         public Action XongNhieuO = () => { };
         public bool GiuO;
@@ -115,6 +117,7 @@ namespace BaoCaoSXKD
                     int c = c0 + j;
                     if (c >= ColumnCount) break;
                     if (!CoTheSua(r, c)) continue;
+                    if (GhiChuO != null && GhiChuO(r, c, cells[j])) { nhan++; continue; }
                     double? v;
                     if (!So.TryDoc(cells[j], out v)) { loi++; continue; }
                     if (GhiO(r, c, v)) nhan++;

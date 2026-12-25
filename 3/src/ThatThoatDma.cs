@@ -34,7 +34,8 @@ namespace BaoCaoSXKD
     public class SoDma
     {
         public double? CapVao, ChuanThu, TyLe;   // TyLe: tỷ lệ gõ thẳng khi kỳ đó không có sản lượng
-        public bool Trong { get { return CapVao == null && ChuanThu == null && TyLe == null; } }
+        public string GhiChu;                     // ghi chú của vùng trong kỳ (in vào phần ghi chú báo cáo)
+        public bool Trong { get { return CapVao == null && ChuanThu == null && TyLe == null && string.IsNullOrWhiteSpace(GhiChu); } }
     }
 
     /// <summary>Kết quả tính của một vùng trong một kỳ (hoặc lũy kế).</summary>
@@ -46,7 +47,38 @@ namespace BaoCaoSXKD
 
     public class DuLieuDma
     {
-        public const int KyLuyKeTu = 2, KyLuyKeDen = 12;   // lũy kế năm = kỳ 02 đến kỳ 12 (tháng 1 đến 11), như file gốc
+        /// <summary>
+        /// Năm báo cáo N gồm 12 kỳ: kỳ 02/N … kỳ 12/N và kỳ 01/(N+1), tức sản lượng tháng 1 đến tháng 12 năm N, giống báo cáo tỷ lệ thất thoát
+        /// (báo cáo tháng 1/N là kỳ 02/N). "Vị trí" i = 1..12 trong năm báo cáo = tháng i.
+        /// </summary>
+        public static void KyThuc(int namBc, int i, out int nam, out int ky)
+        {
+            if (i >= 12) { nam = namBc + 1; ky = 1; } else { nam = namBc; ky = i + 1; }
+        }
+        public static int NamBc(int nam, int ky) { return ky == 1 ? nam - 1 : nam; }
+        public static int ViTri(int ky) { return ky == 1 ? 12 : ky - 1; }
+
+        public SoDma LayBc(int vung, int namBc, int i) { int n, k; KyThuc(namBc, i, out n, out k); return Lay(vung, n, k); }
+        public SoDma LayHoacTaoBc(int vung, int namBc, int i) { int n, k; KyThuc(namBc, i, out n, out k); return LayHoacTao(vung, n, k); }
+        public void DonBc(int vung, int namBc, int i) { int n, k; KyThuc(namBc, i, out n, out k); Don(vung, n, k); }
+        public KqDma TinhBc(int vung, int namBc, int i) { int n, k; KyThuc(namBc, i, out n, out k); return Tinh(vung, n, k); }
+        public bool CoKyBc(int doiId, int namBc, int i) { int n, k; KyThuc(namBc, i, out n, out k); return CoKy(doiId, n, k); }
+
+        /// <summary>Ghi chú từng vùng theo kỳ của năm báo cáo, dạng "Kỳ 02/2026 - KDC DIC: …".</summary>
+        public List<string> GhiChuKy(int doiId, int namBc)
+        {
+            var l = new List<string>();
+            var vung = CuaDoi(doiId);
+            for (int i = 1; i <= 12; i++)
+                foreach (var v in vung)
+                {
+                    SoDma s = LayBc(v.Id, namBc, i);
+                    if (s == null || string.IsNullOrWhiteSpace(s.GhiChu)) continue;
+                    int n, k; KyThuc(namBc, i, out n, out k);
+                    l.Add("- " + FileDma.TenKy(n, k) + " - " + (v.Loai == LoaiVungDma.TongDoi ? "Toàn đội" : v.TenHien) + ": " + s.GhiChu.Trim());
+                }
+            return l;
+        }
 
         public readonly List<VungDmaSx> Vung = new List<VungDmaSx>();
         public readonly Dictionary<string, SoDma> So = new Dictionary<string, SoDma>();
@@ -136,12 +168,12 @@ namespace BaoCaoSXKD
             foreach (string k in So.Keys)
             {
                 string[] p = k.Split('|');
-                if (ids.Contains(int.Parse(p[0]))) nam.Add(int.Parse(p[1]));
+                if (ids.Contains(int.Parse(p[0]))) nam.Add(NamBc(int.Parse(p[1]), int.Parse(p[2])));
             }
             foreach (string k in KyMo)
             {
                 string[] p = k.Split('|');
-                if (int.Parse(p[0]) == doiId) nam.Add(int.Parse(p[1]));
+                if (int.Parse(p[0]) == doiId) nam.Add(NamBc(int.Parse(p[1]), int.Parse(p[2])));
             }
             return nam.OrderBy(n => n).ToList();
         }
@@ -162,15 +194,15 @@ namespace BaoCaoSXKD
             return kq;
         }
 
-        /// <summary>Lũy kế năm: cộng SL cấp vào và SL chuẩn thu kỳ 02 đến kỳ [den] (tối đa kỳ 12).</summary>
-        public KqDma LuyKe(int vung, int nam, int den)
+        /// <summary>Lũy kế năm báo cáo [namBc]: cộng SL cấp vào và SL chuẩn thu tháng 1 đến tháng [den] (kỳ 02/N đến kỳ den+1, tháng 12 = kỳ 01/N+1).</summary>
+        public KqDma LuyKe(int vung, int namBc, int den)
         {
             var kq = new KqDma();
             double cap = 0, chuan = 0;
             int nCap = 0, nChuan = 0;
-            for (int ky = KyLuyKeTu; ky <= Math.Min(den, KyLuyKeDen); ky++)
+            for (int i = 1; i <= Math.Min(den, 12); i++)
             {
-                SoDma s = Lay(vung, nam, ky);
+                SoDma s = LayBc(vung, namBc, i);
                 if (s == null) continue;
                 if (s.CapVao != null) { cap += s.CapVao.Value; nCap++; }
                 if (s.ChuanThu != null) { chuan += s.ChuanThu.Value; nChuan++; }
@@ -249,6 +281,7 @@ namespace BaoCaoSXKD
                 if (kv.Value.CapVao != null) e.Add(new XAttribute("Cap", S(kv.Value.CapVao)));
                 if (kv.Value.ChuanThu != null) e.Add(new XAttribute("Chuan", S(kv.Value.ChuanThu)));
                 if (kv.Value.TyLe != null) e.Add(new XAttribute("TyLe", S(kv.Value.TyLe)));
+                if (!string.IsNullOrWhiteSpace(kv.Value.GhiChu)) e.Add(new XAttribute("GC", kv.Value.GhiChu));
                 so.Add(e);
             }
             root.Add(so);
@@ -294,7 +327,7 @@ namespace BaoCaoSXKD
             if (es != null)
                 foreach (var e in es.Elements("S"))
                 {
-                    var s = new SoDma { CapVao = D(e.Attribute("Cap")), ChuanThu = D(e.Attribute("Chuan")), TyLe = D(e.Attribute("TyLe")) };
+                    var s = new SoDma { CapVao = D(e.Attribute("Cap")), ChuanThu = D(e.Attribute("Chuan")), TyLe = D(e.Attribute("TyLe")), GhiChu = (string)e.Attribute("GC") };
                     if (!s.Trong) d.So[K((int)e.Attribute("V"), (int)e.Attribute("Nam"), (int)e.Attribute("Ky"))] = s;
                 }
             var eg = root.Element("GhiChu");
@@ -395,6 +428,9 @@ namespace BaoCaoSXKD
 
         public static string TenThang(int nam, int ky) { return ky == 1 ? "12/" + (nam - 1) : (ky - 1) + "/" + nam; }
         public static string TenKy(int nam, int ky) { return "Kỳ " + ky.ToString("00") + "/" + nam; }
+        /// <summary>Tên kỳ / tháng của vị trí i (1..12) trong năm báo cáo.</summary>
+        public static string TenKyBc(int namBc, int i) { int n, k; DuLieuDma.KyThuc(namBc, i, out n, out k); return TenKy(n, k); }
+        public static string TenThangBc(int namBc, int i) { return i + "/" + namBc; }
 
         // --------------------------------------------------------- đọc
 
@@ -485,9 +521,13 @@ namespace BaoCaoSXKD
             {
                 VungDmaSx v = thuTu[i];
                 int r0 = khoi[i].Value[0], c0 = khoi[i].Value[1];
-                for (int ky = 1; ky <= 12; ky++)
+                for (int dongKy = 1; dongKy <= 12; dongKy++)
                 {
-                    int r = r0 + ky - 1;
+                    int r = r0 + dongKy - 1;
+                    // cột "Kỳ hóa đơn" ghi "Kỳ 02/2026": lấy đúng kỳ thật (file mới theo năm báo cáo kỳ 02 → kỳ 01 năm sau, file gốc kỳ 01 → 12)
+                    int namKy = kq.Nam, ky = dongKy;
+                    var mk = System.Text.RegularExpressions.Regex.Match(tn.Chu(r, 2), @"(\d{1,2})\s*/\s*(\d{4})");
+                    if (mk.Success) { ky = int.Parse(mk.Groups[1].Value); namKy = int.Parse(mk.Groups[2].Value); if (ky < 1 || ky > 12) { ky = dongKy; namKy = kq.Nam; } }
                     var s = new SoDma { CapVao = GiaTri(tn, r, c0, 0), ChuanThu = GiaTri(tn, r, c0 + 1, 0) };
                     if (s.CapVao == null || s.ChuanThu == null)
                     {
@@ -495,9 +535,9 @@ namespace BaoCaoSXKD
                         TT.OXls o = tn.Lay(r, c0 + 3);
                         if (o != null && o.Formula == null && o.Number != null) s.TyLe = o.Number;
                     }
-                    SoDma dich = dl.LayHoacTao(v.Id, kq.Nam, ky);
+                    SoDma dich = dl.LayHoacTao(v.Id, namKy, ky);
                     dich.CapVao = s.CapVao; dich.ChuanThu = s.ChuanThu; dich.TyLe = s.TyLe;
-                    dl.Don(v.Id, kq.Nam, ky);
+                    dl.Don(v.Id, namKy, ky);
                     if (!s.Trong) kq.SoO++;
                 }
             }
@@ -602,7 +642,7 @@ namespace BaoCaoSXKD
                 "",
                 "1. Trang \"" + TrangVung + "\": danh sách vùng DMA / DMZ, số hộ KH, kích cỡ TLK, vị trí lắp, ghi chú. Dòng \"Tổng ...\" là đồng hồ tổng của vùng DMA; dòng \"Tổng cộng\" là toàn đội (số hộ tự cộng).",
                 "2. Trang \"" + TrangNhap + "\": ô B2 là năm. Mỗi kỳ chỉ nhập 2 cột nền vàng: SL cấp vào vùng (m3) và SL chuẩn thu (m3); SL thất thoát và TL TT (%) tự tính.",
-                "   Kỳ nào chỉ có tỷ lệ (không có sản lượng) thì gõ thẳng số % vào cột TL TT. Luỹ kế năm = tổng kỳ 02 đến kỳ 12 (tháng 1 đến tháng 11).",
+                "   Kỳ nào chỉ có tỷ lệ (không có sản lượng) thì gõ thẳng số % vào cột TL TT. Năm báo cáo N gồm kỳ 02/N đến kỳ 01/N+1 (tháng 1 đến 12/N), luỹ kế = tổng 12 kỳ.",
                 "3. Trang \"" + TrangGhiChu + "\": mỗi dòng một ghi chú, in ở cuối báo cáo tổng hợp.",
                 "4. Xong, trong phần mềm Báo cáo SXKD mở \"Nhập số liệu DMA\" > \"Nhập từ Excel…\" để nạp file này (thay danh sách vùng và số liệu năm của đội).",
                 "5. Giữ thứ tự các khối trong trang \"" + TrangNhap + "\" đúng thứ tự vùng trong trang \"" + TrangVung + "\" (khối cuối là toàn đội)."
@@ -696,8 +736,8 @@ namespace BaoCaoSXKD
             t.GopO(r0, 2, r0 + 2, 2, "Kỳ hóa đơn", dauThuong);
             for (int ky = 1; ky <= 12; ky++)
             {
-                t.Dat(r0 + 2 + ky, 1, TenThang(nam, ky), oChu);
-                t.Dat(r0 + 2 + ky, 2, TenKy(nam, ky), oChu);
+                t.Dat(r0 + 2 + ky, 1, TenThangBc(nam, ky), oChu);
+                t.Dat(r0 + 2 + ky, 2, TenKyBc(nam, ky), oChu);
             }
             int rLk = r0 + 15;
             t.GopO(rLk, 1, rLk, 2, "Luỹ kế năm " + nam, lk);
@@ -717,8 +757,8 @@ namespace BaoCaoSXKD
                 for (int ky = 1; ky <= 12; ky++)
                 {
                     int r = r0 + 2 + ky;
-                    KqDma kq = v == null ? new KqDma() : dl.Tinh(v.Id, nam, ky);
-                    SoDma s = v == null ? null : dl.Lay(v.Id, nam, ky);
+                    KqDma kq = v == null ? new KqDma() : dl.TinhBc(v.Id, nam, ky);
+                    SoDma s = v == null ? null : dl.LayBc(v.Id, nam, ky);
                     if (nhap)
                     {
                         if (kq.CapVao != null) t.Dat(r, c, kq.CapVao.Value, soNhap); else t.Kieu(r, c, soNhap);
@@ -736,7 +776,7 @@ namespace BaoCaoSXKD
                     }
                 }
                 KqDma l = v == null ? new KqDma() : dl.LuyKe(v.Id, nam, 12);
-                int rd = r0 + 3 + DuLieuDma.KyLuyKeTu - 1, rc = r0 + 2 + DuLieuDma.KyLuyKeDen;
+                int rd = r0 + 3, rc = r0 + 14;   // cả 12 tháng của năm báo cáo
                 if (nhap)
                 {
                     t.CongThuc(rLk, c, "IF(COUNT(" + A + rd + ":" + A + rc + ")=0,\"\",SUM(" + A + rd + ":" + A + rc + "))", (object)l.CapVao ?? "", lkSo);
@@ -811,7 +851,7 @@ namespace BaoCaoSXKD
             t.Dat(3, 1, "DMZ", dau);
             t.Dat(4, 1, "Số hộ KH", dau);
             t.Dat(5, 1, "Kích cở TLK", dau);
-            for (int ky = 1; ky <= 12; ky++) t.Dat(5 + ky, 1, "Kỳ " + ky, dau);
+            for (int ky = 1; ky <= 12; ky++) t.Dat(5 + ky, 1, ky < 12 ? "Kỳ " + (ky + 1) : "Kỳ 1/" + (nam + 1), dau);
             t.Dat(18, 1, "Luỹ kế", dauTong);
 
             int col = 2;
@@ -832,7 +872,7 @@ namespace BaoCaoSXKD
                 t.Dat(5, c, v.Loai == LoaiVungDma.TongDoi ? "" : v.KichCo, oChu.Voi(k => k.Dam = la));
                 for (int ky = 1; ky <= 12; ky++)
                 {
-                    double? tl = dl.Tinh(v.Id, nam, ky).TyLe;
+                    double? tl = dl.TinhBc(v.Id, nam, ky).TyLe;
                     var k = am(oSo.Voi(x => x.Dam = la), tl);
                     if (tl != null) t.Dat(5 + ky, c, tl.Value, k); else t.Dat(5 + ky, c, "-", k);
                 }
@@ -841,7 +881,7 @@ namespace BaoCaoSXKD
             }
             t.Dat(20, 1, "Ghi chú:", new TT.XKieu { Co = Co, Dam = true });
             int r = 21;
-            foreach (string g in dl.LayGhiChu(doiId, nam))
+            foreach (string g in dl.LayGhiChu(doiId, nam).Concat(dl.GhiChuKy(doiId, nam)))
             {
                 t.GopO(r, 1, r, Math.Max(2, soCot), g, new TT.XKieu { Co = Co, Ngang = "left", XuongDong = true });
                 t.CaoDong[r] = g.Length > soCot * 9 ? 42 : 21;

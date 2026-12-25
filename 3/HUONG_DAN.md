@@ -75,7 +75,8 @@ Bố cục theo file "Thất thoát Đ1". Phần mềm có sẵn số Đội 1 n
   - *Cả năm một vùng*: mỗi dòng một kỳ.
   - Chỉ nhập 2 cột nền vàng: SL cấp vào vùng và SL chuẩn thu. SL thất thoát, TL TT, so kỳ trước và luỹ kế tự tính.
   - Kỳ chỉ có tỷ lệ thì gõ thẳng vào cột TL TT. Ctrl+V dán khối số từ Excel.
-  - Luỹ kế năm cộng kỳ 02 đến kỳ 12 (tháng 1 đến 11), như file gốc.
+  - Năm báo cáo N gồm kỳ 02/N đến kỳ 01/N+1 (tháng 1 đến 12 năm N), giống báo cáo tỷ lệ thất thoát: báo cáo tháng 1/2026 là kỳ 02/2026, kỳ 01/2027 là kỳ cuối năm 2026. Luỹ kế năm cộng cả 12 kỳ.
+  - Cột "Ghi chú" (nhập theo kỳ) ghi cho từng vùng trong kỳ; khi xem trước / xuất báo cáo tự in vào phần Ghi chú dạng "Kỳ 01/2027 - KDC DIC: …". Nút "Ghi chú báo cáo…" vẫn dùng cho ghi chú chung của cả năm.
 - **+ Tạo kỳ …**: tạo kỳ kế tiếp sau kỳ cuối đã có số. Qua kỳ 12 thì sang kỳ 01 năm sau (sản lượng tháng 12). Kỳ vừa tạo được chọn sẵn để nhập.
 - **Sửa tên vùng ngay trên lưới** (khi nhập theo kỳ): gõ đè vào ô Vùng DMA (đổi tên cả vùng), ô DMZ hoặc ô Số hộ.
 - **Thêm / sửa vùng…** (hoặc bấm chuột phải trên lưới): thêm DMZ vào vùng đang chọn, thêm vùng DMA mới, sửa tên, số hộ và thông tin dòng, xoá dòng, mở bảng thông tin tất cả vùng.

@@ -71,7 +71,7 @@ namespace BaoCaoSXKD
             Font = Ui.Base;
             Label sub;
             var header = Ui.PageHeader("Nhập số liệu thất thoát vùng DMA",
-                "Riêng với số liệu SXKD tháng. Mỗi vùng mỗi kỳ hoá đơn nhập SL cấp vào vùng và SL chuẩn thu (nền vàng); SL thất thoát, tỷ lệ tự tính. Kỳ chỉ có tỷ lệ thì gõ thẳng vào cột TL TT. Luỹ kế năm = kỳ 02 đến kỳ 12 (tháng 1 đến 11).", out sub);
+                "Riêng với số liệu SXKD tháng. Mỗi vùng mỗi kỳ hoá đơn nhập SL cấp vào vùng và SL chuẩn thu (nền vàng); SL thất thoát, tỷ lệ tự tính. Kỳ chỉ có tỷ lệ thì gõ thẳng vào cột TL TT. Năm báo cáo N = kỳ 02/N đến kỳ 01/N+1 (tháng 1 đến 12/N), luỹ kế cộng cả 12 kỳ. Cột Ghi chú ghi cho từng vùng trong kỳ, tự đưa vào phần ghi chú báo cáo.", out sub);
             sub.MaximumSize = new Size(Ui.S(1100), 0);
 
             var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, Padding = Ui.Pad(0, 2, 0, 8) };
@@ -110,6 +110,7 @@ namespace BaoCaoSXKD
             grid = new LuoiNhap { Dock = DockStyle.Fill };
             grid.CoTheSua = CoTheSua;
             grid.GhiO = (r, c, v) => GhiSo(r, c, v);
+            grid.GhiChuO = (r, c, t) => GhiChu(r, c, t);
             grid.XongNhieuO = () => { Luu(); NapGiaTri(); };
             grid.CellParsing += Grid_CellParsing;
             grid.CellEndEdit += (s, e) => NapGiaTri();
@@ -159,8 +160,8 @@ namespace BaoCaoSXKD
             var vung = Dl.CuaDoi(Doi);
             for (int ky = 1; ky <= 12; ky++)
             {
-                cboXem.Items.Add(new MucChon<int>(ky, "Nhập theo kỳ: " + FileDma.TenKy(Nam, ky) + " (tháng " + FileDma.TenThang(Nam, ky) + ")"));
-                if (Dl.CoKy(Doi, Nam, ky)) kyCuoi = ky;
+                cboXem.Items.Add(new MucChon<int>(ky, "Nhập theo kỳ: " + FileDma.TenKyBc(Nam, ky) + " (tháng " + FileDma.TenThangBc(Nam, ky) + ")"));
+                if (Dl.CoKyBc(Doi, Nam, ky)) kyCuoi = ky;
             }
             foreach (var v in vung)
                 cboXem.Items.Add(new MucChon<int>(-v.Id, "Cả năm một vùng: " + (v.Loai == LoaiVungDma.TongDoi ? FileDma.TenDoiDai(phien.Dl, Doi) : v.TenHien)));
@@ -198,13 +199,13 @@ namespace BaoCaoSXKD
             Dl.MoKy(Doi, nam, ky);
             Luu();
             dangNap = true;
-            ChonDma.NapNam(phien, cboNam, Doi, nam);
-            NapXem(ky);
+            ChonDma.NapNam(phien, cboNam, Doi, DuLieuDma.NamBc(nam, ky));
+            NapXem(DuLieuDma.ViTri(ky));
             dangNap = false;
             NapLuoi();
             Ui.Info(FindForm(), "Đã tạo " + FileDma.TenKy(nam, ky) + " (sản lượng tháng " + FileDma.TenThang(nam, ky) + ") cho " + FileDma.TenDoiDai(phien.Dl, Doi)
                 + ".\nNhập SL cấp vào vùng và SL chuẩn thu vào các ô nền vàng; Enter xuống ô kế tiếp, Ctrl+V dán khối số từ Excel."
-                + (ky == 1 ? "\nKỳ 01 là kỳ đầu năm " + nam + " (sản lượng tháng 12/" + (nam - 1) + "); luỹ kế năm " + nam + " cộng từ kỳ 02." : ""));
+                + (ky == 1 ? "\nKỳ 01/" + nam + " (sản lượng tháng 12/" + (nam - 1) + ") là kỳ cuối của năm báo cáo " + (nam - 1) + " (kỳ 02/" + (nam - 1) + " đến kỳ 01/" + nam + ")." : ""));
         }
 
         void NapLuoi()
@@ -225,6 +226,7 @@ namespace BaoCaoSXKD
                 grid.Columns.Add(Ui.Col("TL kỳ trước (%)", 90, true));
                 grid.Columns.Add(Ui.Col("Tăng / giảm (điểm %)", 95, true));
                 grid.Columns.Add(Ui.Col("TL luỹ kế (%)", 90, true));
+                grid.Columns.Add(Ui.Col("Ghi chú", 260, false));
                 grid.Columns[0].Frozen = true;
                 grid.Columns[1].Frozen = true;
                 string dmaTruoc = null;
@@ -244,7 +246,8 @@ namespace BaoCaoSXKD
                 grid.Columns.Add(Ui.Col("SL chuẩn thu (m³)", 140, true));
                 grid.Columns.Add(Ui.Col("SL thất thoát (m³)", 130, true));
                 grid.Columns.Add(Ui.Col("TL TT (%)", 100, true));
-                for (int ky = 1; ky <= 12; ky++) grid.Rows.Add(FileDma.TenThang(Nam, ky), FileDma.TenKy(Nam, ky));
+                grid.Columns.Add(Ui.Col("Ghi chú", 320, false));
+                for (int ky = 1; ky <= 12; ky++) grid.Rows.Add(FileDma.TenThangBc(Nam, ky), FileDma.TenKyBc(Nam, ky));
                 grid.Rows.Add("Luỹ kế năm " + Nam, "");
             }
             grid.ResumeLayout();
@@ -261,14 +264,14 @@ namespace BaoCaoSXKD
             {
                 if (r < 0 || r >= dong.Count) return false;
                 v = dong[r]; ky = Xem;
-                truong = c == 3 ? 0 : c == 4 ? 1 : c == 6 ? 2 : -1;
+                truong = c == 3 ? 0 : c == 4 ? 1 : c == 6 ? 2 : c == 10 ? 3 : -1;
             }
             else
             {
                 v = Dl.Vung.FirstOrDefault(x => x.Id == -Xem);
                 if (v == null || r < 0 || r >= 12) return false;
                 ky = r + 1;
-                truong = c == 2 ? 0 : c == 3 ? 1 : c == 5 ? 2 : -1;
+                truong = c == 2 ? 0 : c == 3 ? 1 : c == 5 ? 2 : c == 6 ? 3 : -1;
             }
             return true;
         }
@@ -293,8 +296,8 @@ namespace BaoCaoSXKD
         {
             VungDmaSx v; int ky, truong;
             if (!Muc(r, c, out v, out ky, out truong) || truong < 0) return false;
-            if (truong < 2) return true;
-            SoDma s = Dl.Lay(v.Id, Nam, ky);
+            if (truong < 2 || truong == 3) return true;
+            SoDma s = Dl.LayBc(v.Id, Nam, ky);
             return s == null || s.CapVao == null || s.ChuanThu == null;
         }
 
@@ -308,11 +311,12 @@ namespace BaoCaoSXKD
             }
             VungDmaSx v; int ky, truong;
             if (!Muc(r, c, out v, out ky, out truong) || truong < 0) return false;
-            SoDma s = Dl.LayHoacTao(v.Id, Nam, ky);
-            if (truong == 0) s.CapVao = val;
+            SoDma s = Dl.LayHoacTaoBc(v.Id, Nam, ky);
+            if (truong == 3) s.GhiChu = null;   // Delete xoá ghi chú
+            else if (truong == 0) s.CapVao = val;
             else if (truong == 1) s.ChuanThu = val;
             else s.TyLe = val;
-            Dl.Don(v.Id, Nam, ky);
+            Dl.DonBc(v.Id, Nam, ky);
             return true;
         }
 
@@ -338,6 +342,13 @@ namespace BaoCaoSXKD
                 BeginInvoke(new Action(() => { dangNap = true; NapXem(Xem); dangNap = false; }));
                 return;
             }
+            if (GhiChu(e.RowIndex, e.ColumnIndex, text))
+            {
+                Luu();
+                e.Value = text.Trim();
+                e.ParsingApplied = true;
+                return;
+            }
             double? v;
             if (!So.TryDoc(text, out v))
             {
@@ -353,6 +364,18 @@ namespace BaoCaoSXKD
             e.ParsingApplied = true;
         }
 
+        /// <summary>Ghi chú của vùng trong kỳ (cột Ghi chú); false nếu ô không phải cột ghi chú.</summary>
+        bool GhiChu(int r, int c, string text)
+        {
+            VungDmaSx v; int ky, truong;
+            if (!Muc(r, c, out v, out ky, out truong) || truong != 3) return false;
+            SoDma s = Dl.LayHoacTaoBc(v.Id, Nam, ky);
+            string t = (text ?? "").Replace("\r", " ").Replace("\n", " ").Trim();
+            s.GhiChu = t.Length == 0 ? null : t;
+            Dl.DonBc(v.Id, Nam, ky);
+            return true;
+        }
+
         static string Sl(double? v) { return So.Hien(v, 0); }
         static string Tl(double? v) { return So.Hien(v, 2); }
 
@@ -366,8 +389,8 @@ namespace BaoCaoSXKD
                 for (int r = 0; r < dong.Count; r++)
                 {
                     var v = dong[r];
-                    KqDma k = Dl.Tinh(v.Id, nam, ky);
-                    KqDma t = ky > 1 ? Dl.Tinh(v.Id, nam, ky - 1) : Dl.Tinh(v.Id, nam - 1, 12);
+                    KqDma k = Dl.TinhBc(v.Id, nam, ky);
+                    KqDma t = ky > 1 ? Dl.TinhBc(v.Id, nam, ky - 1) : Dl.TinhBc(v.Id, nam - 1, 12);
                     KqDma l = Dl.LuyKe(v.Id, nam, ky);
                     var row = grid.Rows[r];
                     row.Cells[3].Value = Sl(k.CapVao);
@@ -381,9 +404,11 @@ namespace BaoCaoSXKD
                     row.Cells[8].Tag = lech;
                     row.Cells[9].Value = Tl(l.TyLe);
                     row.Cells[9].Tag = l.TyLe;
+                    SoDma sg = Dl.LayBc(v.Id, nam, ky);
+                    row.Cells[10].Value = sg == null ? "" : sg.GhiChu ?? "";
                     if (k.CoSo) coSo++;
                 }
-                lblTom.Text = FileDma.TenKy(nam, ky) + ": " + coSo + "/" + dong.Count + " vùng đã có số. Dòng nền xanh là đồng hồ tổng (Tổng DMA, toàn đội). Ctrl+V dán khối số từ Excel, Delete xoá ô.";
+                lblTom.Text = FileDma.TenKyBc(nam, ky) + ": " + coSo + "/" + dong.Count + " vùng đã có số. Dòng nền xanh là đồng hồ tổng (Tổng DMA, toàn đội). Ctrl+V dán khối số từ Excel, Delete xoá ô.";
             }
             else
             {
@@ -391,17 +416,19 @@ namespace BaoCaoSXKD
                 if (v == null) return;
                 for (int ky = 1; ky <= 13; ky++)
                 {
-                    KqDma k = ky <= 12 ? Dl.Tinh(v.Id, nam, ky) : Dl.LuyKe(v.Id, nam, 12);
+                    KqDma k = ky <= 12 ? Dl.TinhBc(v.Id, nam, ky) : Dl.LuyKe(v.Id, nam, 12);
                     var row = grid.Rows[ky - 1];
                     row.Cells[2].Value = Sl(k.CapVao);
                     row.Cells[3].Value = Sl(k.ChuanThu);
                     row.Cells[4].Value = Sl(k.ThatThoat);
                     row.Cells[5].Value = Tl(k.TyLe);
                     row.Cells[5].Tag = k.TyLe;
+                    SoDma sg = ky <= 12 ? Dl.LayBc(v.Id, nam, ky) : null;
+                    row.Cells[6].Value = sg == null ? "" : sg.GhiChu ?? "";
                 }
                 lblTom.Text = (v.Loai == LoaiVungDma.TongDoi ? FileDma.TenDoiDai(phien.Dl, Doi) : v.Dma + " / " + v.Dmz)
                     + (Dl.SoHo(v).HasValue ? " - " + So.Hien(Dl.SoHo(v), 0) + " hộ" : "") + (string.IsNullOrEmpty(v.KichCo) ? "" : ", TLK " + v.KichCo)
-                    + ". Luỹ kế năm cộng kỳ 02 đến kỳ 12.";
+                    + ". Luỹ kế năm cộng kỳ 02 đến kỳ 01 năm sau (tháng 1 đến 12).";
             }
             grid.Invalidate();
         }

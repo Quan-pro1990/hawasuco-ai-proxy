@@ -324,8 +324,8 @@ namespace BaoCaoSXKD
             var vung = phien.Dma.Dl.CuaDoi(Doi);
             for (int ky = 1; ky <= 12; ky++)
             {
-                cboKy.Items.Add(new MucChon<int>(ky, FileDma.TenKy(Nam, ky) + " (tháng " + FileDma.TenThang(Nam, ky) + ")"));
-                if (phien.Dma.Dl.CoKy(Doi, Nam, ky)) cuoi = ky;
+                cboKy.Items.Add(new MucChon<int>(ky, FileDma.TenKyBc(Nam, ky) + " (tháng " + FileDma.TenThangBc(Nam, ky) + ")"));
+                if (phien.Dma.Dl.CoKyBc(Doi, Nam, ky)) cuoi = ky;
             }
             int muon = giu > 0 ? giu : cuoi;
             cboKy.SelectedIndex = muon - 1;
@@ -334,7 +334,9 @@ namespace BaoCaoSXKD
         void Ve()
         {
             if (Doi == 0 || Ky == 0) return;
-            ve.Du = SoDashboardDma.Tinh(phien, Doi, Nam, Ky);
+            int n, k;
+            DuLieuDma.KyThuc(Nam, Ky, out n, out k);
+            ve.Du = SoDashboardDma.Tinh(phien, Doi, n, k);
             ve.Invalidate();
         }
 
@@ -352,7 +354,7 @@ namespace BaoCaoSXKD
         void LuuAnh()
         {
             if (ve.Du == null) return;
-            using (var d = new SaveFileDialog { Filter = "Ảnh PNG (*.png)|*.png", FileName = "Dashboard that thoat DMA " + FileDma.TenDoiNgan(phien.Dl, Doi).Replace("Đ", "D") + " ky " + Ky.ToString("00") + "-" + Nam + ".png" })
+            using (var d = new SaveFileDialog { Filter = "Ảnh PNG (*.png)|*.png", FileName = "Dashboard that thoat DMA " + FileDma.TenDoiNgan(phien.Dl, Doi).Replace("Đ", "D") + " ky " + ve.Du.Ky.ToString("00") + "-" + ve.Du.Nam + ".png" })
             {
                 if (d.ShowDialog(FindForm()) != DialogResult.OK) return;
                 using (var b = ve.Anh(new Size(1920, 1080))) b.Save(d.FileName, System.Drawing.Imaging.ImageFormat.Png);
