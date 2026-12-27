@@ -1,0 +1,47 @@
+{
+  "manifest_version": 3,
+  "name": "TaiNhanh – bắt link tải",
+  "version": "1.0.0",
+  "description": "Chuyển link tải và video trên trang sang phần mềm TaiNhanh.",
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "trang.js"
+      ],
+      "all_frames": true,
+      "run_at": "document_idle"
+    }
+  ],
+  "minimum_chrome_version": "116",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApxkpS8/PnvP5Ja7ILO2tiwuuE5G1tTnzxY6rBs+DWMCqFuXrIWYvEAy1yado6UwAMMGKlAU+R7lNYwV07NxfjcKUOKnwhqR7MMSMoF6lKxV45XHRcQmahejO4rA7HUskjTejaPFFACqsHIMaVkxc8Pobs0jqIMJHwH45oMh+l3kvAw4z7DS50ZQPtqpt/pH8a6FgKbDOlrY+Y/0/6B9kMU2WLwUtKrxC+lS+F2rRW9bGKCWdXGxtV3+YzJX+6DwMc+u0TRImLpOP1fDp/rIHcmc5lj+VFiVntyp8Kbn+ulaBqVyHjCJXUaZKzvu4mosIMsXTZxAqCGP64+mzE3S05wIDAQAB",
+  "permissions": [
+    "downloads",
+    "nativeMessaging",
+    "cookies",
+    "contextMenus",
+    "webRequest",
+    "webNavigation",
+    "storage",
+    "scripting"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "nen.js"
+  },
+  "action": {
+    "default_popup": "bang.html",
+    "default_title": "TaiNhanh"
+  }
+}
