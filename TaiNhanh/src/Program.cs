@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -21,8 +23,12 @@ namespace TaiNhanh
             if (a.Contains("--huy-dang-ky")) { DangKy.Xoa(); return 0; }
             if (a.Contains("--thoat"))
             {
-                if (KenhNoiBo.Gui("{\"loai\":\"thoat\"}") != null) Thread.Sleep(500);
-                return 0;
+                // Chờ đóng hẳn để bộ cài thay được tệp .exe.
+                string kq = KenhNoiBo.Gui("{\"loai\":\"thoat\"}");
+                if (kq == null) return 0;
+                int pid = Convert.ToInt32(((Dictionary<string, object>)Kho.Json().DeserializeObject(kq))["pid"]);
+                try { using (Process p = Process.GetProcessById(pid)) return p.WaitForExit(20000) ? 0 : 1; }
+                catch (ArgumentException) { return 0; /* đã đóng */ }
             }
 
             bool moi;

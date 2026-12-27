@@ -240,7 +240,7 @@ namespace TaiNhanh
             {
                 case "mo": BeginInvoke(new Action(HienLen)); break;
                 case "huongdan": BeginInvoke(new Action(() => { HienLen(); new TienIchForm().Show(); })); break;
-                case "thoat": BeginInvoke(new Action(Thoat)); break;
+                case "thoat": BeginInvoke(new Action(Thoat)); return "{\"ok\":true,\"pid\":" + Process.GetCurrentProcess().Id + "}";
                 case "tai":
                     YeuCau y = DocYeuCau(o, o);
                     if (y == null) return "{\"ok\":false,\"loi\":\"Link không hợp lệ\"}";

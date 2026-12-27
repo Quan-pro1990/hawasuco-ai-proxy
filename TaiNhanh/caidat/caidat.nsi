@@ -48,7 +48,7 @@ Section "TaiNhanh (bắt buộc)" SecChinh
   ${If} ${FileExists} "$INSTDIR\TaiNhanh.exe"
     DetailPrint "Đóng bản đang chạy..."
     ExecWait '"$INSTDIR\TaiNhanh.exe" --thoat'
-    Sleep 3000
+    Sleep 500
   ${EndIf}
   SetOutPath "$INSTDIR"
   File "${NGUON}\TaiNhanh.exe"
@@ -83,7 +83,7 @@ SectionEnd
 
 Section "Uninstall"
   ExecWait '"$INSTDIR\TaiNhanh.exe" --thoat'
-  Sleep 3000
+  Sleep 500
   ExecWait '"$INSTDIR\TaiNhanh.exe" --huy-dang-ky'
   ; Chỉ xoá đúng những tệp bộ cài đã đặt, không đụng tới tệp người dùng để chung thư mục.
   Delete "$INSTDIR\TaiNhanh.exe"
