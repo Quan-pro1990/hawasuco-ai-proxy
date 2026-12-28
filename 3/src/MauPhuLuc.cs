@@ -835,6 +835,13 @@ namespace BaoCaoSXKD
                     Hv[i + 1, j] = (Lk(ma[j], dv) ?? 0) / chia[j];
                     Mv[i + 1, j] = (V(ma[j], dv, s - 12) ?? 0) / chia[j];
                     Nv[i + 1, j] = (Lk(ma[j], dv, s - 12) ?? 0) / chia[j];
+                    if (j == MUA)
+                    {
+                        // cùng kỳ lũy kế mua liên doanh chỉ dùng khi năm trước có đủ số các tháng (thiếu tháng thì để trống, khỏi so sai)
+                        int du = 0;
+                        for (int q = s - 12 - (thang - 1); q <= s - 12; q++) if (V(ma[j], dv, q).HasValue) du++;
+                        if (du < thang) Nv[i + 1, j] = 0;
+                    }
                 }
             foreach (var A in new[] { D, Ev, Hv, Mv, Nv })
                 for (int i = 1; i <= nDoi; i++) A[i, TSX] = (A == Mv || A == Nv) && A[i, MUA] == 0 ? 0 : A[i, PR] - A[i, MUA];
@@ -845,7 +852,8 @@ namespace BaoCaoSXKD
                 if (A == D) continue;
                 double tu = 0, tu2 = 0, tb = 0;
                 for (int i = 1; i <= nDoi; i++) { tu += A[i, TTh] * A[i, TL]; tu2 += A[i, DT] * A[i, THD]; tb += A[i, THD]; }
-                A[0, TL] = A[0, TTh] != 0 ? tu / A[0, TTh] : 0;
+                // tỷ lệ thất thoát toàn công ty = (phát ra - tiêu thụ) / phát ra, như trang nhập liệu (KD2)
+                A[0, TL] = A[0, PR] != 0 ? (A[0, PR] - A[0, TTh]) / A[0, PR] * 100 : 0;
                 A[0, THD] = A[0, DT] != 0 ? tu2 / A[0, DT] : (nDoi > 0 ? tb / nDoi : 0);
             }
             D[0, TL] = Kh("KD2", 0) ?? 0;
@@ -900,7 +908,7 @@ namespace BaoCaoSXKD
                         Func<string, int, string> cong = (cot, jj) => string.Join("+", dongDau.Skip(1).Select(x => cot + (x + 4 + jj)));
                         Func<string, string> tyLe = cot =>
                         {
-                            if (j == TL) return "IFERROR((" + string.Join("+", dongDau.Skip(1).Select(x => "(" + cot + (x + 4 + TTh) + "*" + cot + (x + 4 + TL) + ")")) + ")/" + cot + (r0 + 4 + TTh) + ",0)";
+                            if (j == TL) return "IFERROR((" + cot + (r0 + 4 + PR) + "-" + cot + (r0 + 4 + TTh) + ")/" + cot + (r0 + 4 + PR) + "*100,0)";
                             return "IFERROR((" + string.Join("+", dongDau.Skip(1).Select(x => "(" + cot + (x + 4 + DT) + "*" + cot + (x + 4 + THD) + ")")) + ")/" + cot + (r0 + 4 + DT) + ",AVERAGE(" + string.Join(",", dongDau.Skip(1).Select(x => cot + (x + 4 + THD))) + "))";
                         };
                         if (tl) tr.Dat(r, 4, dD, kSo.Voi(x => x.DinhDang = "0.0"));
