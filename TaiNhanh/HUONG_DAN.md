@@ -5,12 +5,22 @@ Chạy trên Windows 10/11, không cần quyền quản trị. Tệp cài: `TaiN
 ## Cài đặt
 
 1. Chạy `TaiNhanh-Setup.exe`. Tệp chưa có chữ ký số nên Windows có thể hiện "Windows protected your PC": bấm **More info → Run anyway**.
-2. Cài xong, cửa sổ **Gắn tiện ích vào trình duyệt** tự mở. Với Chrome, Edge, Cốc Cốc, Brave, làm một lần cho mỗi trình duyệt:
-   - mở trang tiện ích (`chrome://extensions`, `edge://extensions`…), bật **Chế độ dành cho nhà phát triển**;
-   - bấm **Tải tiện ích đã giải nén**, chọn thư mục `%LOCALAPPDATA%\Programs\TaiNhanh\TienIch\chrome`.
+2. Cài xong, cửa sổ **Gắn tiện ích vào trình duyệt** tự mở. Làm một lần cho mỗi trình duyệt (Chrome, Edge, Cốc Cốc, Brave):
+   - bấm tên trình duyệt, nhấn Ctrl+V vào thanh địa chỉ rồi Enter;
+   - bật **Chế độ dành cho nhà phát triển**;
+   - kéo ô xanh **TaiNhanh** thả vào trang. Cửa sổ hiện "✓ Đã gắn xong" là được.
 3. Firefox bản thường chỉ nhận tiện ích đã ký. Khi chưa ký, phải gắn tạm qua `about:debugging` và gắn lại sau mỗi lần mở Firefox.
 
-Trình duyệt không cho phần mềm ngoài tự gắn tiện ích. Muốn bỏ bước 2 thì phải đưa tiện ích lên Chrome Web Store / Edge Add-ons / addons.mozilla.org. Mã tiện ích trên cửa hàng sẽ khác, khi đó sửa `IdChrome` trong `src/KetNoi.cs`.
+Sau khi cài bản TaiNhanh mới, bấm nút tải lại (↻) của TaiNhanh trong trang tiện ích.
+
+## Để trình duyệt tự gắn hoàn toàn
+
+Trình duyệt chỉ cho phần mềm ngoài tự gắn tiện ích đã có trên cửa hàng của họ:
+
+1. Chạy `build.sh`, nộp `dung/tienich-cuahang.zip` lên Chrome Web Store (phí đăng ký nhà phát triển một lần) và Edge Add-ons.
+2. Khi được duyệt, điền mã tiện ích vào `IdCuaHangChrome`, `IdCuaHangEdge` trong `src/KetNoi.cs` rồi build lại.
+
+Từ đó, cài TaiNhanh xong thì trình duyệt tự tải tiện ích và chỉ hỏi người dùng bấm **Bật tiện ích**.
 
 ## Dùng
 

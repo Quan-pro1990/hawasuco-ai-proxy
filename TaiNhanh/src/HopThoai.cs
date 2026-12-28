@@ -277,50 +277,94 @@ namespace TaiNhanh
         static NumericUpDown So(int v, int min, int max) { return new NumericUpDown { Minimum = min, Maximum = max, Value = v }; }
     }
 
-    /// <summary>Hướng dẫn gắn tiện ích: trình duyệt không cho phần mềm ngoài tự gắn nên người dùng phải bấm một lần.</summary>
+    /// <summary>Gắn tiện ích: trình duyệt bắt người dùng tự xác nhận, nên chỉ rút gọn thao tác và báo khi đã nối được.</summary>
     class TienIchForm : HopThoai
     {
-        class TrinhDuyet { public string Ten, Exe, Trang; }
+        class TrinhDuyet { public string Ma, Ten, Exe, Trang; }
 
         static readonly TrinhDuyet[] cac = {
-            new TrinhDuyet { Ten = "Google Chrome", Exe = "chrome.exe", Trang = "chrome://extensions" },
-            new TrinhDuyet { Ten = "Microsoft Edge", Exe = "msedge.exe", Trang = "edge://extensions" },
-            new TrinhDuyet { Ten = "Cốc Cốc", Exe = "browser.exe", Trang = "coccoc://extensions" },
-            new TrinhDuyet { Ten = "Brave", Exe = "brave.exe", Trang = "brave://extensions" },
-            new TrinhDuyet { Ten = "Firefox", Exe = "firefox.exe", Trang = "about:debugging#/runtime/this-firefox" } };
+            new TrinhDuyet { Ma = "chrome", Ten = "Google Chrome", Exe = "chrome.exe", Trang = "chrome://extensions" },
+            new TrinhDuyet { Ma = "edge", Ten = "Microsoft Edge", Exe = "msedge.exe", Trang = "edge://extensions" },
+            new TrinhDuyet { Ma = "coccoc", Ten = "Cốc Cốc", Exe = "browser.exe", Trang = "coccoc://extensions" },
+            new TrinhDuyet { Ma = "chrome", Ten = "Brave", Exe = "brave.exe", Trang = "brave://extensions" },
+            new TrinhDuyet { Ma = "firefox", Ten = "Firefox", Exe = "firefox.exe", Trang = "about:debugging#/runtime/this-firefox" } };
+
+        readonly string goc = Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), "TienIch");
+        readonly Label tinhTrang = new Label { AutoSize = true, MaximumSize = new Size(Ui.Co(590), 0), Margin = new Padding(3, 10, 3, 3), Font = new Font(Ui.Chu, FontStyle.Bold) };
+        readonly Timer dongHo = new Timer { Interval = 700 };
+        TrinhDuyet dangGan;
+        DateTime tuLuc = DateTime.UtcNow;
+        bool xong;
+        Point nhan;
 
         public TienIchForm() : base("Gắn tiện ích vào trình duyệt – TaiNhanh")
         {
-            string goc = Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), "TienIch");
-            HangRong(new Label { AutoSize = true, MaximumSize = new Size(Ui.Co(590), 0), Text = "Mỗi trình duyệt chỉ cần làm một lần. Bấm tên trình duyệt để mở nó; địa chỉ trang tiện ích sẽ được chép sẵn." });
-            var hang = new FlowLayoutPanel { AutoSize = true };
+            Chu("1.  Bấm trình duyệt bạn dùng:");
+            var hang = new FlowLayoutPanel { AutoSize = true, Margin = new Padding(Ui.Co(18), 0, 3, 3) };
             foreach (TrinhDuyet t in cac)
             {
                 string exe = Tim(t.Exe);
                 if (exe == null) continue;
                 TrinhDuyet td = t;
                 var b = new Button { Text = t.Ten, AutoSize = true, Padding = new Padding(8, 4, 8, 4) };
-                b.Click += (s, e) => { Ui.Chep(td.Trang); try { Process.Start(exe, td.Trang); } catch (System.ComponentModel.Win32Exception) { } };
+                b.Click += (s, e) => Mo(td, exe);
                 hang.Controls.Add(b);
             }
             HangRong(hang);
-            HangRong(new Label
+            Chu("2.  Ở trình duyệt vừa mở: bấm vào thanh địa chỉ, nhấn Ctrl+V rồi Enter (địa chỉ đã được chép sẵn).");
+            Chu("3.  Bật công tắc “Chế độ dành cho nhà phát triển” (Developer mode) ở góc trang.");
+            Chu("4.  Kéo ô xanh dưới đây thả vào giữa trang đó:");
+            var keo = new Label
             {
-                AutoSize = true, MaximumSize = new Size(Ui.Co(590), 0), Margin = new Padding(3, 10, 3, 10),
-                Text = "Chrome, Edge, Cốc Cốc, Brave:\n" +
-                       "  1. Nếu trang tiện ích không tự mở, dán địa chỉ (Ctrl+V) vào thanh địa chỉ rồi Enter.\n" +
-                       "  2. Bật “Chế độ dành cho nhà phát triển” (Developer mode).\n" +
-                       "  3. Bấm “Tải tiện ích đã giải nén” (Load unpacked).\n" +
-                       "  4. Bấm nút “Chép đường dẫn” dưới đây, dán vào ô Thư mục rồi bấm Chọn thư mục.\n\n" +
-                       "Firefox: bấm “Tải tiện ích tạm thời”, chọn tệp manifest.json trong thư mục firefox. " +
-                       "Firefox bản thường gỡ tiện ích chưa ký mỗi khi đóng, nên phải gắn lại sau mỗi lần mở."
-            });
-            var o = new TextBox { Text = Path.Combine(goc, "chrome"), ReadOnly = true };
-            Hang("Thư mục", o);
+                Text = "⬇  TaiNhanh – kéo tôi vào trang tiện ích", AutoSize = false, Size = new Size(Ui.Co(330), Ui.Co(46)), TextAlign = ContentAlignment.MiddleCenter,
+                BackColor = Ui.Xanh, ForeColor = Color.White, Font = new Font(Ui.Chu.FontFamily, 10.5f, FontStyle.Bold), Cursor = Cursors.Hand, Margin = new Padding(Ui.Co(22), 4, 3, 4)
+            };
+            keo.MouseDown += (s, e) => nhan = e.Location;
+            keo.MouseMove += (s, e) =>
+            {
+                if (e.Button != MouseButtons.Left || Math.Abs(e.X - nhan.X) + Math.Abs(e.Y - nhan.Y) < 6) return;
+                keo.DoDragDrop(new DataObject(DataFormats.FileDrop, new[] { ThuMucTienIch }), DragDropEffects.Copy | DragDropEffects.Link | DragDropEffects.Move);
+            };
+            HangRong(keo);
+            HangRong(tinhTrang);
+            Chu("Không kéo thả được? Bấm “Tải tiện ích đã giải nén” trên trang đó, rồi dán đường dẫn từ nút “Chép đường dẫn”.").ForeColor = Color.DimGray;
             Nut("Đóng", Close);
             Nut("Mở thư mục", () => { if (Directory.Exists(goc)) Process.Start(goc); });
-            Nut("Chép đường dẫn", () => Ui.Chep(o.Text));
-            Xep(640, 360);
+            Nut("Chép đường dẫn", () => Ui.Chep(ThuMucTienIch));
+            TopMost = true; // còn thấy ô kéo khi trình duyệt hiện lên
+            Bao("Chưa gắn. Hãy bắt đầu từ bước 1.", Color.DimGray);
+            dongHo.Tick += (s, e) =>
+            {
+                // Người dùng có thể tự mở trình duyệt, bỏ qua bước 1: khi đó nhận bất kỳ trình duyệt nào vừa nối.
+                TrinhDuyet t = xong ? null : dangGan != null ? (DaGan.TuLuc(dangGan.Ma, tuLuc) ? dangGan : null) : cac.FirstOrDefault(x => DaGan.TuLuc(x.Ma, tuLuc));
+                if (t == null) return;
+                xong = true;
+                Bao("✓ Đã gắn xong vào " + t.Ten + ". TaiNhanh sẽ tự bắt link và video.", Ui.Luc);
+            };
+            dongHo.Start();
+            FormClosed += (s, e) => dongHo.Dispose();
+            Xep(640, 400);
+        }
+
+        string ThuMucTienIch { get { return Path.Combine(goc, dangGan != null && dangGan.Ma == "firefox" ? "firefox" : "chrome"); } }
+
+        Label Chu(string s) { return HangRong(new Label { Text = s, AutoSize = true, MaximumSize = new Size(Ui.Co(600), 0), Margin = new Padding(3, 7, 3, 3) }); }
+
+        void Bao(string s, Color c) { tinhTrang.Text = s; tinhTrang.ForeColor = c; }
+
+        void Mo(TrinhDuyet t, string exe)
+        {
+            dangGan = t;
+            xong = false;
+            tuLuc = DateTime.UtcNow;
+            Ui.Chep(t.Trang);
+            Bao(t.Ma == "firefox"
+                ? "Firefox: bỏ qua bước 3 và 4, bấm “Tải tiện ích tạm thời” rồi chọn manifest.json trong thư mục firefox. Phải gắn lại mỗi lần mở Firefox."
+                : "Đang chờ " + t.Ten + "… Cửa sổ này sẽ tự báo khi gắn xong.", Ui.Xanh);
+            try { Process.Start(exe, t.Trang); } catch (System.ComponentModel.Win32Exception) { }
+            // Đưa cửa sổ về góc phải dưới để không che trang tiện ích.
+            Rectangle v = Screen.FromControl(this).WorkingArea;
+            Location = new Point(v.Right - Width - Ui.Co(12), v.Bottom - Height - Ui.Co(12));
         }
 
         static string Tim(string exe)

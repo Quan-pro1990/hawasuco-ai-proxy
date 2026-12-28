@@ -68,16 +68,15 @@ namespace TaiNhanh
         readonly Timer dongHo = new Timer { Interval = 500 };
         readonly Dictionary<MucTai, ListViewItem> dong = new Dictionary<MucTai, ListViewItem>();
         readonly ToolStrip thanh = new ToolStrip { GripStyle = ToolStripGripStyle.Hidden, Padding = new Padding(6, 4, 6, 4) };
-        bool choHien, thoatHan, nhacAn;
+        bool thoatHan, nhacAn;
         string clipTruoc;
         MucTai mucBao;
 
         [DllImport("user32.dll")] static extern bool AddClipboardFormatListener(IntPtr h);
         [DllImport("user32.dll")] static extern bool RemoveClipboardFormatListener(IntPtr h);
 
-        public MainForm(bool chayNgam)
+        public MainForm()
         {
-            choHien = !chayNgam;
             Text = "TaiNhanh – Tải tệp nhanh";
             Font = Ui.Chu;
             Icon = Ui.BieuTuong;
@@ -191,15 +190,8 @@ namespace TaiNhanh
 
         // ---------- Cửa sổ và khay ----------
 
-        protected override void SetVisibleCore(bool v)
-        {
-            if (!choHien) v = false;
-            base.SetVisibleCore(v);
-        }
-
         public void HienLen()
         {
-            choHien = true;
             Show();
             if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
             Activate();
@@ -222,11 +214,16 @@ namespace TaiNhanh
             base.OnFormClosing(e);
         }
 
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            base.OnFormClosed(e);
+            Application.ExitThread();
+        }
+
         void Thoat()
         {
             thoatHan = true;
             Close();
-            Application.Exit();
         }
 
         // ---------- Nhận link ----------

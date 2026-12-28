@@ -145,6 +145,7 @@ namespace TaiNhanh
                     var o = Kho.Json().DeserializeObject(tin) as Dictionary<string, object>;
                     object loai = null;
                     if (o != null) o.TryGetValue("loai", out loai);
+                    if ("hoi".Equals(loai)) { object ua; o.TryGetValue("userAgent", out ua); DaGan.Ghi(ua as string); }
                     if ("hoi".Equals(loai)) kq = CauHinh(); // không cần mở phần mềm chỉ để hỏi cấu hình
                     else kq = KenhNoiBo.GuiHoacMo(tin) ?? "{\"ok\":false,\"loi\":\"Không mở được TaiNhanh\"}";
                 }
@@ -167,6 +168,22 @@ namespace TaiNhanh
                 loaiTru = (c.TrangLoaiTru ?? "").ToLowerInvariant().Split(tach, StringSplitOptions.RemoveEmptyEntries)
             });
         }
+    }
+
+    /// <summary>Ghi nhận tiện ích ở trình duyệt nào đã nối được, để cửa sổ hướng dẫn báo ngay.</summary>
+    static class DaGan
+    {
+        static string Tep(string ten) { return Path.Combine(Kho.ThuMuc, "dagan-" + ten + ".txt"); }
+
+        public static void Ghi(string userAgent)
+        {
+            string u = userAgent ?? "";
+            if (u == "") return;
+            string ten = u.Contains("Edg/") ? "edge" : u.Contains("coc_coc") ? "coccoc" : u.Contains("Firefox/") ? "firefox" : "chrome";
+            try { File.WriteAllText(Tep(ten), ""); } catch (IOException) { }
+        }
+
+        public static bool TuLuc(string ten, DateTime utc) { return File.Exists(Tep(ten)) && File.GetLastWriteTimeUtc(Tep(ten)) >= utc; }
     }
 
     static class TienTrinh
@@ -207,6 +224,8 @@ namespace TaiNhanh
     {
         public const string Ten = "vn.tainhanh.caunoi";
         public const string IdChrome = "oieakoifpeleojmhpjgohdpeknbcgebe"; // suy từ "key" trong manifest của tiện ích
+        // Điền sau khi tiện ích được duyệt trên cửa hàng: từ đó trình duyệt tự gắn, người dùng chỉ bấm "Bật tiện ích".
+        const string IdCuaHangChrome = "", IdCuaHangEdge = "";
         const string IdFirefox = "tainhanh@tainhanh.vn";
         const string KhoaChay = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
@@ -219,11 +238,19 @@ namespace TaiNhanh
 
         public static void Ghi()
         {
-            string c = GhiTep("caunoi-chrome.json", new Dictionary<string, object> { { "allowed_origins", new[] { "chrome-extension://" + IdChrome + "/" } } });
+            string c = GhiTep("caunoi-chrome.json", new Dictionary<string, object> { { "allowed_origins", new[] { IdChrome, IdCuaHangChrome, IdCuaHangEdge }.Where(x => x != "").Select(x => "chrome-extension://" + x + "/").ToArray() } });
             string f = GhiTep("caunoi-firefox.json", new Dictionary<string, object> { { "allowed_extensions", new[] { IdFirefox } } });
             if (!HeThong.LaWindows) return;
             foreach (string k in nhomChrome) Dat(k, c);
             Dat(Firefox, f);
+            GanTuCuaHang(@"Software\Google\Chrome", IdCuaHangChrome, "https://clients2.google.com/service/update2/crx");
+            GanTuCuaHang(@"Software\Microsoft\Edge", IdCuaHangEdge, "https://edge.microsoft.com/extensionwebstorebase/v1/crx");
+        }
+
+        static void GanTuCuaHang(string goc, string id, string nguon)
+        {
+            if (id == "") return;
+            using (RegistryKey k = Registry.CurrentUser.CreateSubKey(goc + @"\Extensions\" + id)) k.SetValue("update_url", nguon);
         }
 
         static string GhiTep(string ten, Dictionary<string, object> o)
@@ -244,6 +271,8 @@ namespace TaiNhanh
             if (!HeThong.LaWindows) return;
             foreach (string k in nhomChrome.Concat(new[] { Firefox }))
                 Registry.CurrentUser.DeleteSubKeyTree(k + @"\NativeMessagingHosts\" + Ten, false);
+            if (IdCuaHangChrome != "") Registry.CurrentUser.DeleteSubKeyTree(@"Software\Google\Chrome\Extensions\" + IdCuaHangChrome, false);
+            if (IdCuaHangEdge != "") Registry.CurrentUser.DeleteSubKeyTree(@"Software\Microsoft\Edge\Extensions\" + IdCuaHangEdge, false);
             KhoiDongCungWindows = false;
         }
 

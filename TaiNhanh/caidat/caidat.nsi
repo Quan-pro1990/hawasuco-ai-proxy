@@ -2,7 +2,7 @@
 Unicode true
 !include MUI2.nsh
 !include LogicLib.nsh
-!define PB "1.0.0"
+!define PB "1.1.0"
 !define GO "Software\Microsoft\Windows\CurrentVersion\Uninstall\TaiNhanh"
 Name "TaiNhanh"
 OutFile "${DICH}"
@@ -11,7 +11,7 @@ InstallDirRegKey HKCU "Software\TaiNhanh" "ThuMuc"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 ManifestDPIAware true
-VIProductVersion "1.0.0.0"
+VIProductVersion "1.1.0.0"
 VIAddVersionKey /LANG=1066 "ProductName" "TaiNhanh"
 VIAddVersionKey /LANG=1066 "FileDescription" "Bộ cài TaiNhanh"
 VIAddVersionKey /LANG=1066 "FileVersion" "${PB}"
@@ -102,6 +102,7 @@ Section "Uninstall"
   Delete "$LOCALAPPDATA\TaiNhanh\*.json"
   Delete "$LOCALAPPDATA\TaiNhanh\*.bak"
   Delete "$LOCALAPPDATA\TaiNhanh\*.tmp"
+  Delete "$LOCALAPPDATA\TaiNhanh\dagan-*.txt"
   Delete "$LOCALAPPDATA\TaiNhanh\kenh.txt"
   Delete "$LOCALAPPDATA\TaiNhanh\loi.log"
   RMDir "$LOCALAPPDATA\TaiNhanh"

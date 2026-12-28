@@ -22,4 +22,15 @@ for t in chrome firefox; do
   for f in dung/TienIch/$t/*; do echo "Delete \"\$INSTDIR\\TienIch\\$t\\$(basename "$f")\""; done >> dung/go-tienich.nsh
 done
 makensis -V2 -INPUTCHARSET UTF8 -DNGUON="$PWD/dung" -DDICH="$PWD/TaiNhanh-Setup.exe" caidat/caidat.nsi
-ls -l TaiNhanh-Setup.exe
+# Gói nộp Chrome Web Store / Edge Add-ons: cửa hàng tự cấp mã nên phải bỏ "key".
+python3 - <<'P'
+import json, zipfile, os
+d = 'dung/TienIch/chrome'
+with zipfile.ZipFile('dung/tienich-cuahang.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+    for f in sorted(os.listdir(d)):
+        if f == 'manifest.json':
+            m = json.load(open(d + '/' + f, encoding='utf-8')); m.pop('key')
+            z.writestr(f, json.dumps(m, ensure_ascii=False, indent=2))
+        else: z.write(d + '/' + f, f)
+P
+ls -l TaiNhanh-Setup.exe dung/tienich-cuahang.zip

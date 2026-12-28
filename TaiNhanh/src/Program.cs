@@ -45,10 +45,11 @@ namespace TaiNhanh
                 Application.ThreadException += (s, e) => GhiLoi(e.Exception);
                 AppDomain.CurrentDomain.UnhandledException += (s, e) => GhiLoi(e.ExceptionObject as Exception);
                 try { DangKy.Ghi(); } catch (Exception ex) { GhiLoi(ex); }
-                var f = new MainForm(a.Contains("--khay"));
+                var f = new MainForm();
+                if (!a.Contains("--khay")) f.Show();
                 if (a.Contains("--huong-dan")) new TienIchForm().Show();
                 if (url != null) f.MoHopThoaiTai(url);
-                Application.Run(f);
+                Application.Run(); // không gắn với cửa sổ chính: chạy ngầm vẫn phải tải và nhận link
                 GC.KeepAlive(mutex);
             }
             return 0;

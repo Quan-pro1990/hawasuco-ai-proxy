@@ -10,7 +10,7 @@ const hetGio = (p, ms) => Promise.race([p, new Promise((_, loi) => setTimeout(()
 let cauHinh = null, lucHoi = 0;
 async function layCauHinh() {
   if (!cauHinh || Date.now() - lucHoi > 5000) {
-    const c = await hetGio(gui({ loai: 'hoi' }), 5000);
+    const c = await hetGio(gui({ loai: 'hoi', userAgent: navigator.userAgent }), 5000);
     if (!c?.ok) throw new Error(c?.loi || 'TaiNhanh không trả lời');
     cauHinh = c; lucHoi = Date.now();
   }
@@ -177,6 +177,7 @@ function baoLoi(tabId, e) {
 
 // ---------- Menu chuột phải ----------
 api.runtime.onInstalled.addListener(() => {
+  layCauHinh().catch(e => console.warn('TaiNhanh:', e.message)); // báo cho phần mềm biết đã gắn xong
   api.contextMenus.removeAll(() => {
     api.contextMenus.create({ id: 'link', title: 'Tải bằng TaiNhanh', contexts: ['link', 'image', 'video', 'audio'] });
     api.contextMenus.create({ id: 'tatca', title: 'Tải tất cả link trong trang bằng TaiNhanh', contexts: ['page'] });
