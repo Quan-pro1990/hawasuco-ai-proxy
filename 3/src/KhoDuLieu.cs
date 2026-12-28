@@ -168,7 +168,7 @@ namespace BaoCaoSXKD
                 + "Đã cập nhật " + doi + " ô số liệu năm 2026 theo file báo cáo: tỷ lệ thu hoá đơn tháng lấy theo trang \"Thu HĐ\" "
                 + "(bảng 6 các trang tháng là số lũy kế), lũy kế chăm sóc khách hàng (thay TLK…) theo mục b trang CSKH, số cùng kỳ toàn công ty theo trang tổng hợp."
                 + (khoach > 0 ? " Kế hoạch 2026 nước phát ra, mua nước liên doanh (" + khoach + " ô) theo QĐ 02/QĐ-CNHG." : "")
-                + (cungKy > 0 ? " Cùng kỳ thay thủy lượng kế tháng 12/2025 và lũy kế năm 2025 theo phụ lục 5a, 5b năm 2025 (" + cungKy + " ô)." : "")
+                + (cungKy > 0 ? " Cùng kỳ năm 2025 (" + cungKy + " ô): thay thủy lượng kế tháng 12/2025 và lũy kế theo phụ lục 5a, 5b; lũy kế nước phát ra, chuẩn thu đến tháng 12/2025 theo bảng 3 tỷ lệ thất thoát tháng 12/2025." : "")
                 + (saoLuu != null ? "\nBản dữ liệu trước khi cập nhật: " + saoLuu : "");
         }
 

@@ -118,13 +118,19 @@ namespace BaoCaoSXKD
                 {
                     // Sản lượng: từng tháng lấy từ phần mềm thất thoát, tháng nào bên đó chưa có thì dùng số nhập tay.
                     if (tu == den) return TuLienKet(ct, dv, tu) ?? SoNhapTay(ct, dv, tu);
-                    if (dv == DonVi.ToanCongTy && KyBaoCao.ThangCua(tu) == 1)
-                    {
-                        double? lkNhap = d.LayLuyKeNhap(ct.Id, dv, den);
-                        if (lkNhap.HasValue) return lkNhap;
-                    }
                     double tong = 0;
                     bool co = false;
+                    if (KyBaoCao.ThangCua(tu) == 1)
+                    {
+                        // lũy kế từ đầu năm nhập sẵn (vd cùng kỳ lũy kế theo báo cáo năm trước) ở tháng m: lấy số đó rồi cộng tiếp các tháng sau m
+                        for (int m = den; m >= tu; m--)
+                        {
+                            double? lkNhap = d.LayLuyKeNhap(ct.Id, dv, m);
+                            if (!lkNhap.HasValue) continue;
+                            tong = lkNhap.Value; co = true; tu = m + 1;
+                            break;
+                        }
+                    }
                     for (int s = tu; s <= den; s++)
                     {
                         double? x = Thang(ct, dv, s);
