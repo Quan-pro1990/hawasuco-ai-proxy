@@ -829,6 +829,13 @@ namespace BaoCaoSXKD
             return 0;
         }
 
+        /// <summary>Tên DMA bỏ số thứ tự đầu ("8. Cầu Cái Tư - Phạm Hùng" → "Cầu Cái Tư - Phạm Hùng").</summary>
+        static string TenGon(string dma)
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(dma ?? "", @"^\s*\d+\s*[\.\)]\s*(.*)$");
+            return m.Success ? m.Groups[1].Value : (dma ?? "");
+        }
+
         public static TT.XSo SoBangNam(DuLieuDma dl, DuLieu sx, int doiId, int nam)
         {
             var so = new TT.XSo();
@@ -863,7 +870,7 @@ namespace BaoCaoSXKD
             var cty = new TT.XKieu { Co = 11, Dam = true, Ngang = "center" };
             t.GopO(1, 1, 1, 3, sx.CaiDat.TenCongTy1, cty);
             t.GopO(2, 1, 2, 3, sx.CaiDat.TenCongTy2, cty);
-            t.GopO(4, 1, 4, cKh, "BẢNG TỔNG HỢP TỶ LỆ THẤT THOÁT NƯỚC " + FileDma.TenDoiNgan(sx, doiId).ToUpper() + " NĂM " + nam, new TT.XKieu { Co = 13, Dam = true, Ngang = "center" });
+            t.GopO(4, 1, 4, cKh, "BẢNG TỔNG HỢP TỶ LỆ THẤT THOÁT NƯỚC NĂM " + nam, new TT.XKieu { Co = 13, Dam = true, Ngang = "center" });
             t.CaoDong[4] = 22;
 
             int h1 = 6, h2 = 7;
@@ -914,28 +921,36 @@ namespace BaoCaoSXKD
                 t.CaoDong[r] = tenDong.Length > 30 ? 30 : 18;
                 r++;
             };
+            // như mẫu: ẩn DMZ / vùng chưa có số liệu trong năm, không có dòng tổng đội
+            Func<VungDmaSx, bool> coSo = v =>
+            {
+                for (int i = 1; i <= M; i++) { var k = dl.TinhBc(v.Id, nam, i); if (k.CapVao.HasValue || k.ChuanThu.HasValue) return true; }
+                return false;
+            };
             foreach (var nhom in dl.NhomDma(doiId))
             {
                 int r1 = r;
-                var con = nhom.Where(x => x.Loai == LoaiVungDma.Vung).ToList();
+                var con = nhom.Where(x => x.Loai == LoaiVungDma.Vung && coSo(x)).ToList();
                 var tong = nhom.FirstOrDefault(x => x.Loai == LoaiVungDma.TongDma);
                 if (tong != null && con.Count > 0)
                 {
                     for (int k = 0; k < con.Count; k++) dong(con[k], "DMZ " + (k + 1) + ": " + con[k].Dmz, false);
                     dong(tong, "Tổng " + nhom[0].Dma, true);
                 }
-                else foreach (var x in nhom) dong(x, x.TenHien, false);
+                else if (tong != null)
+                {
+                    if (!coSo(tong)) continue;
+                    dong(tong, TenGon(nhom[0].Dma), false);
+                }
+                else
+                {
+                    var hien = nhom.Where(coSo).ToList();
+                    if (hien.Count == 0) continue;
+                    foreach (var x in hien) dong(x, x.TenHien, false);
+                }
                 if (r - 1 > r1) t.GopO(r1, 1, r - 1, 1, nhom[0].Dma, nhomK);
                 else t.Dat(r1, 1, nhom[0].Dma, nhomK);
                 if (r - r1 == 1) t.CaoDong[r1] = 30;
-            }
-            var doi = dl.CuaDoi(doiId).FirstOrDefault(v => v.Loai == LoaiVungDma.TongDoi);
-            if (doi != null)
-            {
-                t.Dat(r, 1, "", nhomK.Voi(k => k.Nen = "FFDDEBF7"));
-                int rd = r;
-                dong(doi, "Tổng " + FileDma.TenDoiDai(sx, doiId), true);
-                for (int c = 1; c <= cKh; c++) { var o = t.Dong[rd][c]; if (o.Kieu != null) o.Kieu = o.Kieu.Voi(k => k.Nen = "FFDDEBF7"); }
             }
             t.Ngang = true;
             t.CoDinhDong = h2; t.CoDinhCot = 2;
