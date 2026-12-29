@@ -79,6 +79,12 @@ namespace ToolkitIT
 
         public static int Chay(NhatKy log, string exe, string thamSo, Encoding ma, bool hienLenh)
         {
+            return Chay(log, exe, thamSo, ma, hienLenh, null);
+        }
+
+        /// <summary>Như Chay; nhanDong (nếu có) được xem trước mỗi dòng kết quả, trả true = dòng dữ liệu, không ghi nhật ký.</summary>
+        public static int Chay(NhatKy log, string exe, string thamSo, Encoding ma, bool hienLenh, Func<string, bool> nhanDong)
+        {
             if (hienLenh && log != null) log.Lenh(Path.GetFileName(exe) + " " + thamSo);
             var psi = new ProcessStartInfo(exe, thamSo ?? "");
             psi.UseShellExecute = false;
@@ -96,7 +102,9 @@ namespace ToolkitIT
                     p.StartInfo = psi;
                     p.OutputDataReceived += (s, e) =>
                     {
-                        if (e.Data == null || log == null) return;
+                        if (e.Data == null) return;
+                        if (nhanDong != null && nhanDong(LamSach(e.Data))) return;
+                        if (log == null) return;
                         string d = loc.Loc(e.Data);
                         if (d != null) log.Ghi(d);
                     };
@@ -259,6 +267,26 @@ namespace ToolkitIT
             try
             {
                 return Chay(log, PowerShellExe, "-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + tep + "\"", Encoding.UTF8, false);
+            }
+            finally
+            {
+                try { File.Delete(tep); } catch (Exception) { }
+            }
+        }
+
+        /// <summary>Chạy PowerShell, ghi nhật ký; các dòng bắt đầu bằng "@@" là dữ liệu trả về (bỏ "@@"), không ghi nhật ký.</summary>
+        public static int ChayPS(NhatKy log, string script, List<string> duLieu)
+        {
+            string tep = TaoTepPS(script);
+            try
+            {
+                return Chay(log, PowerShellExe, "-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + tep + "\"", Encoding.UTF8, false,
+                    dong =>
+                    {
+                        if (!dong.StartsWith("@@")) return false;
+                        lock (duLieu) duLieu.Add(dong.Substring(2));
+                        return true;
+                    });
             }
             finally
             {

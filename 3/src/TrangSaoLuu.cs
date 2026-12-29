@@ -137,14 +137,20 @@ foreach ($t in $ds) {
         {
             TacVu.Chay("Tạo điểm khôi phục", log =>
             {
-                HeThong.DatDword(log, @"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore", "SystemRestorePointCreationFrequency", 0);
-                int ma = HeThong.ChayPS(log,
-                    "$o = $env:SystemDrive + '\\'\r\n" +
-                    "Enable-ComputerRestore -Drive $o -ErrorAction SilentlyContinue\r\n" +
-                    "Checkpoint-Computer -Description ('IT Toolkit ' + (Get-Date -Format 'dd/MM/yyyy HH:mm')) -RestorePointType MODIFY_SETTINGS -ErrorAction Stop\r\n" +
-                    "Write-Output 'Đã tạo điểm khôi phục.'");
-                if (ma != 0) throw new LoiTacVu("Không tạo được điểm khôi phục (System Protection có thể đang bị tắt bởi chính sách).");
+                if (!TaoDiemKhoiPhuc(log)) throw new LoiTacVu("Không tạo được điểm khôi phục (System Protection có thể đang bị tắt bởi chính sách).");
             });
+        }
+
+        /// <summary>Tạo điểm khôi phục ngay trong tác vụ đang chạy; trả false nếu không tạo được.</summary>
+        public static bool TaoDiemKhoiPhuc(NhatKy log)
+        {
+            HeThong.DatDword(log, @"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore", "SystemRestorePointCreationFrequency", 0);
+            int ma = HeThong.ChayPS(log,
+                "$o = $env:SystemDrive + '\\'\r\n" +
+                "Enable-ComputerRestore -Drive $o -ErrorAction SilentlyContinue\r\n" +
+                "Checkpoint-Computer -Description ('IT Toolkit ' + (Get-Date -Format 'dd/MM/yyyy HH:mm')) -RestorePointType MODIFY_SETTINGS -ErrorAction Stop\r\n" +
+                "Write-Output 'Đã tạo điểm khôi phục.'");
+            return ma == 0;
         }
 
         void ChepDuLieu(bool saoLuu)

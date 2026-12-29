@@ -93,7 +93,7 @@ namespace ToolkitIT
 
             ThemMenu("Kiểm tra cấu hình", Ic.ManHinh, Tone.Xanh, "Phần cứng, Windows, ổ cứng, mạng, bảo mật của máy", () => new TrangCauHinh());
             ThemMenu("Tạo USB cài Windows", Ic.Usb, Tone.Tim, "Tạo USB boot từ file ISO, file tự động cài autounattend.xml", () => new TrangUsbBoot());
-            ThemMenu("Driver - Thiết bị", Ic.ThietBi, Tone.Ngoc, "Thiết bị thiếu driver, sao lưu và cài lại driver", () => new TrangDriver());
+            ThemMenu("Driver - Thiết bị", Ic.ThietBi, Tone.Ngoc, "Tự dò & cài driver theo dòng máy / main, Windows Update, kho driver offline", () => new TrangDriver());
             ThemMenu("Sao lưu - Phục hồi", Ic.KhoiPhuc, Tone.XanhLa, "Điểm khôi phục, dữ liệu người dùng, Wi-Fi", () => new TrangSaoLuu());
             ThemMenu("Ghost - Acronis", Ic.O, Tone.Cam, "Sao lưu / bung tệp .gho (Ghost) và .tib (Acronis) qua WinPE, không cần USB", () => new TrangGhost());
             ThemMenu("Cài đặt Office", Ic.VanBan, Tone.Cam, "Cài Office chính hãng bằng Office Deployment Tool của Microsoft", () => new TrangOffice());

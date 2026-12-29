@@ -236,6 +236,17 @@ namespace ToolkitIT
             Padding = Ui.Pad(16, 12, 16, 14);
         }
 
+        /// <summary>Thẻ tự cao: chiều cao = đáy control con thấp nhất (con xếp Dock = Top), tính lại mỗi lần xếp bố cục.</summary>
+        protected override void OnLayout(LayoutEventArgs e)
+        {
+            base.OnLayout(e);
+            if (!AutoSize || Dock != DockStyle.Top) return;
+            int h = 0;
+            foreach (Control c in Controls) if (c.Visible && c.Dock == DockStyle.Top) h = Math.Max(h, c.Bottom);
+            h += Padding.Bottom;
+            if (h > Padding.Vertical && Height != h) Height = h;
+        }
+
         /// <summary>Thẻ tự cao theo nội dung (xếp Dock = Top bên trong).</summary>
         public static TheBo TuCao()
         {
@@ -320,8 +331,24 @@ namespace ToolkitIT
             if (Width <= 4) return;
             int h = TextRenderer.MeasureText(Text ?? "", Font, new Size(Width - Padding.Horizontal - 2, int.MaxValue),
                 TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.TextBoxControl).Height + Padding.Vertical;
-            if (h != Height) Height = h;
+            if (h == Height) return;
+            Height = h;
+            // Chữ đổi số dòng thường xảy ra NGAY TRONG lúc thẻ cha đang xếp bố cục (vừa gán chiều rộng),
+            // lúc đó lệnh xếp lại bị bỏ qua → hẹn xếp lại các khung cha tự co giãn sau khi lượt hiện tại xong.
+            if (henXepLai || !IsHandleCreated) return;
+            henXepLai = true;
+            BeginInvoke((Action)(() =>
+            {
+                henXepLai = false;
+                for (Control c = Parent; c != null; c = c.Parent)
+                {
+                    c.PerformLayout();
+                    if (!c.AutoSize) break;
+                }
+            }));
         }
+
+        bool henXepLai;
     }
 
     /// <summary>Khung ghi chú nền màu (lưu ý quan trọng, cảnh báo).</summary>

@@ -11,7 +11,7 @@ driver, sao lưu, cài Office, bản quyền, sửa lỗi Windows, BitLocker, **
 
 ## Tải về & chạy
 
-Gói `ITToolkit_1.0.0.zip` có sẵn `ITToolkit.exe` đã biên dịch: giải nén, nhấp đúp `ITToolkit.exe` (xem `DOC_TRUOC.txt`).
+Gói `ITToolkit_1.1.0.zip` có sẵn `ITToolkit.exe` đã biên dịch: giải nén, nhấp đúp `ITToolkit.exe` (xem `DOC_TRUOC.txt`).
 Tệp chưa ký số nên Windows SmartScreen có thể hỏi: *More info → Run anyway* (hoặc *Unblock* tệp .zip trước khi giải nén).
 
 Tự biên dịch lại: chạy `build.bat` (nhấp đúp) trên máy Windows → được `ITToolkit.exe` cạnh tệp `build.bat`
@@ -23,7 +23,7 @@ Tự biên dịch lại: chạy `build.bat` (nhấp đúp) trên máy Windows �
 |---|---|
 | **Kiểm tra cấu hình** | Windows (bản, build, ngày cài), hãng / model, mainboard, BIOS, UEFI / Legacy, Secure Boot, TPM, pin; CPU, từng thanh RAM (DDR, MHz); ổ cứng SSD / HDD / NVMe + sức khỏe, dung lượng trống từng ổ; card màn hình; card mạng (IP, MAC, gateway, DNS). Sao chép / lưu .txt, báo cáo pin laptop, kiểm tra RAM, chkdsk. |
 | **Tạo USB cài Windows** | Chọn USB + ISO → xóa, định dạng FAT32 (MBR chạy cả UEFI và Legacy, hoặc GPT), chép bộ cài, tự chia `install.wim` > 4 GB, ghi boot code Legacy. Tạo `autounattend.xml`: tài khoản cục bộ, bỏ tài khoản Microsoft, múi giờ Việt Nam, tùy chọn bỏ kiểm tra TPM / Secure Boot / RAM. Chỉ nhận ổ USB, không nhận ổ đang chứa Windows, phải gõ `XOA` để xác nhận. |
-| **Driver - Thiết bị** | Liệt kê thiết bị thiếu driver / báo lỗi (mã lỗi Device Manager), tìm driver theo Hardware ID trên Microsoft Update Catalog. Sao lưu toàn bộ driver (`pnputil /export-driver`), cài lại cả thư mục driver 1 lần. Liên kết trang driver chính hãng. |
+| **Driver - Thiết bị** | **Tự dò tìm & cài driver theo dòng máy / main** (nhận diện máy hãng hay main rời, chạy lần lượt kho driver offline → Windows Update → công cụ hãng Dell / Lenovo / HP). Tìm & cài driver Windows Update theo từng driver. Kho driver offline theo `Hãng\Model`, lọc theo Hardware ID, sao lưu driver máy vào kho. Thiết bị thiếu driver, tìm theo Hardware ID, sao lưu / cài lại cả thư mục driver. Xem mục bên dưới. |
 | **Sao lưu - Phục hồi** | Tạo điểm khôi phục (tự bật System Protection), mở System Restore. Sao lưu / phục hồi dữ liệu người dùng (Desktop, Documents, Downloads, trình duyệt Chrome / Edge / Cốc Cốc / Firefox, Zalo PC, Outlook...) bằng `robocopy`. Sao lưu / phục hồi Wi-Fi kèm mật khẩu. |
 | **Ghost - Acronis** | Sao lưu / bung tệp **.gho** bằng Ghost qua WinPE tự dựng (không cần USB), kiểm tra tệp .gho, Ghost Explorer. Mở / bung tệp **.tib / .tibx** bằng Acronis True Image. Khởi động 1 lần vào WinPE cứu hộ của bạn (.wim / .iso). Xem mục bên dưới. |
 | **Cài đặt Office** | Office Deployment Tool chính hãng của Microsoft: Microsoft 365, Office LTSC 2024 / 2021 / 2019, Home 2024; chọn 32/64-bit, tiếng Việt / Anh, chọn ứng dụng; cài ngay, tải bộ cài offline (kèm `CaiDat.cmd`), gỡ sạch Office. |
@@ -82,6 +82,25 @@ Tự biên dịch lại: chạy `build.bat` (nhấp đúp) trên máy Windows �
 > Các bản sửa máy in / chia sẻ là **nới lỏng bảo mật** của Windows (bản vá PrintNightmare, chặn Guest, ký SMB) để máy cũ và máy mới
 > nói chuyện được với nhau — chỉ dùng trong mạng nội bộ tin cậy. Nút **Khôi phục bảo mật mặc định** đưa mọi thứ về như cũ.
 > Sau khi sửa lỗi chia sẻ nên khởi động lại máy.
+
+### Driver tự động theo dòng máy / main
+
+Tab **Tự động theo dòng máy / main** nhận diện máy rồi chạy lần lượt các nguồn đã tích (1 nút):
+
+| Máy | Phần mềm nhận diện theo | Nguồn driver |
+|---|---|---|
+| Máy bộ / laptop **Dell, Lenovo, HP** | Model máy (Lenovo lấy tên dễ đọc, vd *ThinkPad T14 Gen 2i*) | Kho offline → Windows Update → công cụ hãng: **Dell Command \| Update**, **Lenovo System Update** (tự cài qua winget nếu chưa có), **HP Image Assistant** (đặt vào `Tools\HPIA`) — chỉ driver, không cập nhật BIOS |
+| Laptop / máy hãng khác (ASUS, Acer, MSI laptop...) | Model máy | Kho offline → Windows Update → trang driver đúng model |
+| **Main rời** ASUS, MSI, GIGABYTE, ASRock, BIOSTAR, Huananzhi... (máy tự ráp) | Model main (vd *PRIME H610M-K D4*, *PRO B660M-A DDR4*) | Kho offline → Windows Update → trang driver đúng model, Intel DSA / driver chipset AMD |
+
+- **Windows Update**: hỏi Windows Update những driver dành cho đúng phần cứng máy (kể cả driver tùy chọn) và cài; tab riêng cho phép tích chọn từng driver.
+  Dịch vụ Windows Update đang bị tắt (công cụ chặn update) thì bật tạm rồi tắt lại như cũ.
+- **Kho driver offline**: 1 thư mục (ổ D, USB, ổ mạng) xếp `KhoDriver\_Chung\` (driver dùng mọi máy) và `KhoDriver\<Hãng>\<Model>\`.
+  Phần mềm tự chọn thư mục khớp model máy / main, đọc từng tệp `.inf` và **chỉ cài tệp có Hardware ID trùng thiết bị trong máy**
+  (bỏ bản x86 trên Windows 64-bit); Windows tự chọn bản tốt nhất. Chưa có thư mục cho model thì quét cả kho (vẫn lọc theo Hardware ID).
+- **Tạo kho nhanh**: trên máy đã cài đủ driver, bấm *Sao lưu driver máy này vào kho* → driver được xuất vào `KhoDriver\<Hãng>\<Model>`;
+  lần sau máy cùng main / model cài lại trong 1 lần, không cần mạng.
+- Nên tích *Tạo điểm khôi phục* trước khi cài. Còn thiết bị thiếu driver thì xem tab **Thiết bị - Sao lưu** để tìm theo Hardware ID.
 
 ### Ghost - Acronis (.gho / .tib)
 
