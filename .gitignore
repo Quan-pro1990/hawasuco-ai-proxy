@@ -10,3 +10,6 @@ node_modules/
 *.log
 .DS_Store
 Thumbs.db
+
+# Du lieu luong that: KHONG duoc day len GitHub
+3/DuLieu/
