@@ -94,7 +94,7 @@ Bố cục theo file "Thất thoát Đ1". Phần mềm có sẵn số Đội 1 n
   - Báo cáo đầy đủ (2 trang).
   - File nhập liệu.
 
-- **Dashboard thất thoát DMA**: chọn đội, năm, kỳ. Bấm "Toàn màn hình" để xem cả màn hình (Esc để thoát), "Lưu ảnh…" để lưu PNG 1920×1080.
+- **Dashboard thất thoát DMA**: chọn đội, năm, kỳ. Bấm "Toàn màn hình" để xem cả màn hình (Esc để thoát), "Lưu ảnh…" để lưu PNG khổ rộng 1920. Cuộn xuống có bảng 5 "Thống kê vùng DMA và DMZ" (số hộ, phát ra, thất thoát, luỹ kế thất thoát, tỷ lệ, so tháng trước). Vùng có tỷ lệ thất thoát tăng so với tháng trước được tô đỏ, có ▲ đỏ, và hiện dòng cảnh báo đỏ ở đầu bảng và trên đầu trang. Tỷ lệ cao hơn kế hoạch của đội ghi chữ đỏ; 3 vùng thất thoát nhiều nhất tô ô đỏ.
   - 5 thẻ số của toàn đội: tổng số hộ (KD16 của tháng), SL cấp vào (đồng hồ tổng đội, chưa có thì lấy SX1), SL chuẩn thu (KD1), SL thất thoát, tỷ lệ thất thoát. Các SL tính theo m³/ngày.
   - 3 biểu đồ cơ cấu số hộ, SL cấp vào, SL thất thoát: phần đã quản lý bằng các vùng DMA (đồng hồ tổng DMA hoặc vùng lẻ) so với phần chưa quản lý.
   - Biểu đồ tỷ trọng đóng góp thất thoát theo từng vùng DMA.
