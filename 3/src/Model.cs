@@ -364,10 +364,10 @@ namespace BaoCaoSXKD
             CuoiKy(Them(d, "TH1", "Hoá đơn tồn các kỳ trước", "hoá đơn", CachCoSo.Nhap, 0, "", false, 0, false));
             CuoiKy(Them(d, "TH2", "Hoá đơn phát hành trong kỳ", "hoá đơn", CachCoSo.Nhap, 0, "", true, 0, false));
             CuoiKy(Them(d, "TH3", "Hoá đơn thu được", "hoá đơn", CachCoSo.Nhap, 0, "", true, 0, false));
-            CuoiKy(Them(d, "TH4", "Hoá đơn tồn cuối kỳ", "hoá đơn", CachCoSo.Nhap, 0, "", false, 0, false));
+            Them(d, "TH4", "Hoá đơn tồn cuối kỳ", "hoá đơn", CachCoSo.CongThuc, 0, "TH1 + TH2 - TH3", false, 0, false);
             CuoiKy(Them(d, "TH5", "Tiền nước tồn cuối kỳ", "đồng", CachCoSo.Nhap, 0, "", false, 0, false));
             Le(ChenhLech(Them(d, "TH6", "Tỷ lệ thu hoá đơn", "%", CachCoSo.CongThuc, 0, "TH3 / (TH1 + TH2) * 100", true, 0, true)), 2);
-            Le(ChenhLech(Them(d, "TH7", "Tỷ lệ tồn hoá đơn", "‰", CachCoSo.CongThuc, 0, "TH4 / (TH1 + TH2) * 1000", false, 0, false)), 2);
+            Le(ChenhLech(Them(d, "TH7", "Tỷ lệ tồn hoá đơn", "%", CachCoSo.CongThuc, 0, "TH4 / (TH1 + TH2) * 100", false, 0, false)), 2);
 
             Nhom(d, "IV", "LAO ĐỘNG");
             CuoiKy(Them(d, "LD1", "Nhân sự các đội cấp nước", "người", CachCoSo.Nhap, 0, "", true, 0, false));
@@ -430,6 +430,19 @@ namespace BaoCaoSXKD
                     co = moi;
                 }
                 truoc = co;
+            }
+            // 31/12/2026: TH4 hoá đơn tồn cuối kỳ tự tính = TH1 + TH2 - TH3; TH7 tỷ lệ tồn hoá đơn tính % (trước là ‰)
+            ChiTieu th4 = d.TimChiTieu("TH4"), th7 = d.TimChiTieu("TH7");
+            if (th4 != null && th4.CachCoSo == CachCoSo.Nhap)
+            {
+                th4.CachCoSo = CachCoSo.CongThuc; th4.CongThuc = "TH1 + TH2 - TH3";
+                th4.CachCong = CachCong.CongThuc; th4.CachLuyKe = CachLuyKe.CongThuc;
+                them.Add("TH4 Hoá đơn tồn cuối kỳ: tự tính = TH1 + TH2 - TH3");
+            }
+            if (th7 != null && th7.Dvt == "‰")
+            {
+                th7.Dvt = "%"; th7.CongThuc = "TH4 / (TH1 + TH2) * 100";
+                them.Add("TH7 Tỷ lệ tồn hoá đơn: tính theo % (trước là ‰)");
             }
             if (d.KhuVuc.Count == 0)
                 foreach (DonVi kvMau in mau.KhuVuc)
