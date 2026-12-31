@@ -10,3 +10,7 @@ node_modules/
 *.log
 .DS_Store
 Thumbs.db
+
+# Ban sao luu tu dong cua phan mem SXKD
+3/DuLieu/SaoLuu/
+3/DuLieu/*.bak

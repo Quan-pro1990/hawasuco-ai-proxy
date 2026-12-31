@@ -1,0 +1,168 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ThatThoatDma PhienBan="1">
+  <Vung>
+    <V Id="1" Doi="1" Dma="1. DMA 1. Phường 4 - Vị Tân" Dmz="KDC DIC" Loai="0" SoHo="4" KichCo="25 ly" ViTri="Đầu cổng B" GhiChu="Thay TLK mẹ bồng con - 25 ly ngày 26/10; kỳ 12 điều chỉnh chuẩn thu từ 6 hộ xuống 4 hộ" />
+    <V Id="2" Doi="1" Dma="1. DMA 1. Phường 4 - Vị Tân" Dmz="Lung Nia" Loai="0" SoHo="383" KichCo="50 ly" ViTri="Đầu đường Lung nia" />
+    <V Id="3" Doi="1" Dma="1. DMA 1. Phường 4 - Vị Tân" Dmz="Mương Lộ 62" Loai="0" SoHo="74" KichCo="25 ly" ViTri="Chân cầu Mương lộ 62" />
+    <V Id="4" Doi="1" Dma="1. DMA 1. Phường 4 - Vị Tân" Dmz="Hàng Tràm Cầu Nhà Cháy" Loai="0" SoHo="141" KichCo="50 ly" ViTri="Chân cầu nhà cháy" />
+    <V Id="5" Doi="1" Dma="1. DMA 1. Phường 4 - Vị Tân" Dmz="Kênh Cơ Nhì - Kênh Nhà Thờ (Vườn bông 1)" Loai="0" SoHo="146" KichCo="50 ly" ViTri="Cầu vườn bông" GhiChu="Ngày lập vùng 16/09/2026; Thay TLK ngày 30/10" />
+    <V Id="6" Doi="1" Dma="1. DMA 1. Phường 4 - Vị Tân" Dmz="Hẻm trường học (Vườn Bông 2)" Loai="0" SoHo="127" KichCo="50 ly" ViTri="Cầu vườn bông" GhiChu="Ngày lập vùng 16/09/2026; Thay TLK ngày 30/10; sai số TLK +3,5%" />
+    <V Id="7" Doi="1" Dma="1. DMA 1. Phường 4 - Vị Tân" Dmz="Cầu 10 mét" Loai="0" KichCo="150 ly" GhiChu="Ngày 19/11/2026" />
+    <V Id="8" Doi="1" Dma="1. DMA 1. Phường 4 - Vị Tân" Dmz="Trên cầu 30/4" Loai="0" ViTri="Trên cầu" GhiChu="Sai số TLK +10%" />
+    <V Id="9" Doi="1" Dma="1. DMA 1. Phường 4 - Vị Tân" Dmz="Dưới cầu 30/4" Loai="0" ViTri="Dưới cầu" GhiChu="Sai số TLK -8,21%" />
+    <V Id="10" Doi="1" Dma="1. DMA 1. Phường 4 - Vị Tân" Dmz="Cầu Xà No" Loai="0" KichCo="200 ly" ViTri="Giữa cầu" GhiChu="Sai số TLK +23%" />
+    <V Id="11" Doi="1" Dma="1. DMA 1. Phường 4 - Vị Tân" Dmz="Tổng DMA 1" Loai="1" SoHo="7922" KichCo="2 cái 200 ly, 1 cái 150 ly" ViTri="Cầu Xà No, cầu 30/4" />
+    <V Id="12" Doi="1" Dma="2. DMA II. Ba Liên - Tám Ngàn" Dmz="Ba Liên - Cầu Mới" Loai="0" KichCo="150 ly" ViTri="Cầu Ba Liên" />
+    <V Id="13" Doi="1" Dma="2. DMA II. Ba Liên - Tám Ngàn" Dmz="Cầu Mới - Tám Ngàn" Loai="0" KichCo="150 ly" ViTri="Tám Ngàn" />
+    <V Id="14" Doi="1" Dma="2. DMA II. Ba Liên - Tám Ngàn" Dmz="Kênh Chùa" Loai="0" KichCo="50 ly" ViTri="QL 61C Kênh Chùa" />
+    <V Id="15" Doi="1" Dma="2. DMA II. Ba Liên - Tám Ngàn" Dmz="Tổng DMA II" Loai="1" SoHo="1186" KichCo="2 cái 150 ly, 1 cái 50 ly" />
+    <V Id="16" Doi="1" Dma="3. DMA Cụm CN P7" Dmz="Cụm CN P7" Loai="0" SoHo="26" KichCo="1 cái 150 ly" ViTri="Đầu cổng" />
+    <V Id="17" Doi="1" Dma="4. KDC 586" Dmz="KDC 586" Loai="0" SoHo="274" KichCo="100 ly" ViTri="Đầu cổng 1" />
+    <V Id="18" Doi="1" Dma="5. KDC Dầu Khí" Dmz="Dầu Khí" Loai="0" SoHo="22" KichCo="100 ly" ViTri="Đường Võ Nguyên Giáp" />
+    <V Id="19" Doi="1" Dma="6. Trần Thủ Độ" Dmz="Trần Thủ Độ" Loai="0" SoHo="99" KichCo="100 ly x 20 ly" ViTri="Đầu đường Trần Thủ Độ" />
+    <V Id="20" Doi="1" Dma="7. Chợ P7" Dmz="Chợ P7" Loai="0" SoHo="302" KichCo="100 ly + 15 ly" ViTri="Bến xe Buýt" GhiChu="Ngày phân vùng 20/05/2026" />
+    <V Id="21" Doi="1" Dma="8. Cầu Cái Tư - Phạm Hùng" Dmz="Phạm Hùng - Cái Tư (TLK 100)" Loai="0" SoHo="235" KichCo="100 ly" ViTri="Đường Phạm Hùng" GhiChu="Ngày phân vùng 17/10/2026" />
+    <V Id="22" Doi="1" Dma="8. Cầu Cái Tư - Phạm Hùng" Dmz="Phạm Hùng - Cái Tư (TLK 50)" Loai="0" SoHo="62" KichCo="50 ly" ViTri="Trường học" />
+    <V Id="23" Doi="1" Dma="8. Cầu Cái Tư - Phạm Hùng" Dmz="Tổng DMA 8" Loai="1" SoHo="297" />
+    <V Id="24" Doi="1" Dma="9. Cầu Kênh Mới" Dmz="Cầu Kênh Mới (TLK 100 ly)" Loai="0" SoHo="924" KichCo="100 ly" ViTri="2 bên cầu Kênh Mới" GhiChu="Ngày phân vùng 17/10/2026" />
+    <V Id="25" Doi="1" Dma="9. Cầu Kênh Mới" Dmz="Cầu Kênh Mới (TLK 50 ly)" Loai="0" SoHo="156" KichCo="50 ly" />
+    <V Id="26" Doi="1" Dma="9. Cầu Kênh Mới" Dmz="Tổng DMA 9" Loai="1" SoHo="1080" />
+    <V Id="27" Doi="1" Dma="10. Xẻo Giá" Dmz="Xẻo Giá" Loai="0" SoHo="456" KichCo="100 ly" ViTri="Đầu tuyến Kinh Vị Bình" GhiChu="Ngày phân vùng 17/10/2026" />
+    <V Id="28" Doi="1" Dma="11. Vùng 3/2 - Vị Thuỷ" Dmz="Vùng 3/2 - Vị Thuỷ (Cầu Miễu)" Loai="0" SoHo="601" KichCo="150 ly" ViTri="Cầu Miễu" GhiChu="Ngày phân vùng 19/10/2026" />
+    <V Id="29" Doi="1" Dma="Tổng cộng (Đội 1)" Dmz="" Loai="2" />
+  </Vung>
+  <SoLieu>
+    <S V="11" Nam="2026" Ky="1" Cap="146760" Chuan="117245" />
+    <S V="11" Nam="2026" Ky="10" Cap="169333" Chuan="124728" />
+    <S V="11" Nam="2026" Ky="11" Cap="164866.304" Chuan="117214" />
+    <S V="11" Nam="2026" Ky="12" Cap="168355.946" Chuan="124532" />
+    <S V="11" Nam="2026" Ky="2" Cap="150640" Chuan="123227" />
+    <S V="11" Nam="2026" Ky="3" Cap="128540" Chuan="104051" />
+    <S V="11" Nam="2026" Ky="4" Cap="198530" Chuan="163391" />
+    <S V="11" Nam="2026" Ky="5" Cap="180290" Chuan="144557" />
+    <S V="11" Nam="2026" Ky="6" Cap="178280" Chuan="143495" />
+    <S V="11" Nam="2026" Ky="7" Cap="174610" Chuan="132247" />
+    <S V="11" Nam="2026" Ky="8" Cap="154840" Chuan="122738" />
+    <S V="11" Nam="2026" Ky="9" Cap="172090" Chuan="131571" />
+    <S V="12" Nam="2026" Ky="12" Cap="15470" Chuan="9166" />
+    <S V="13" Nam="2026" Ky="12" Cap="6470" Chuan="5532" />
+    <S V="14" Nam="2026" Ky="12" Cap="3433" Chuan="1063" />
+    <S V="15" Nam="2026" Ky="1" Cap="23620" Chuan="15409" />
+    <S V="15" Nam="2026" Ky="10" Cap="26473" Chuan="15459" />
+    <S V="15" Nam="2026" Ky="11" Cap="25997" Chuan="16446" />
+    <S V="15" Nam="2026" Ky="12" Cap="25373" Chuan="15757" />
+    <S V="15" Nam="2026" Ky="2" Cap="24090" Chuan="16348" />
+    <S V="15" Nam="2026" Ky="3" Cap="20500" Chuan="14113" />
+    <S V="15" Nam="2026" Ky="4" Cap="36328" Chuan="21994" />
+    <S V="15" Nam="2026" Ky="5" Cap="30533" Chuan="19925" />
+    <S V="15" Nam="2026" Ky="6" Cap="34383" Chuan="18611" />
+    <S V="15" Nam="2026" Ky="7" Cap="24140" Chuan="15517" />
+    <S V="15" Nam="2026" Ky="8" Cap="27543" Chuan="16286" />
+    <S V="15" Nam="2026" Ky="9" Cap="26724" Chuan="17651" />
+    <S V="16" Nam="2026" Ky="1" Cap="18538" Chuan="15838" />
+    <S V="16" Nam="2026" Ky="10" Cap="16500" Chuan="15391" />
+    <S V="16" Nam="2026" Ky="11" Cap="18350" Chuan="18095" />
+    <S V="16" Nam="2026" Ky="12" Cap="23180" Chuan="22831" />
+    <S V="16" Nam="2026" Ky="2" Cap="17730" Chuan="16127" />
+    <S V="16" Nam="2026" Ky="3" Cap="15860" Chuan="13417" />
+    <S V="16" Nam="2026" Ky="4" Cap="16790" Chuan="15495" />
+    <S V="16" Nam="2026" Ky="5" Cap="16445" Chuan="13500" />
+    <S V="16" Nam="2026" Ky="6" Cap="17610" Chuan="16160" />
+    <S V="16" Nam="2026" Ky="7" Cap="17160" Chuan="16714" />
+    <S V="16" Nam="2026" Ky="8" Cap="17027.5" Chuan="15477" />
+    <S V="16" Nam="2026" Ky="9" Cap="18150" Chuan="16922" />
+    <S V="17" Nam="2026" Ky="1" Cap="4292" Chuan="3578" />
+    <S V="17" Nam="2026" Ky="10" Cap="4473" Chuan="3680" />
+    <S V="17" Nam="2026" Ky="11" Cap="4036" Chuan="3366" />
+    <S V="17" Nam="2026" Ky="12" Cap="4405" Chuan="3784" />
+    <S V="17" Nam="2026" Ky="2" Cap="4231" Chuan="3668" />
+    <S V="17" Nam="2026" Ky="3" Cap="3796" Chuan="2997" />
+    <S V="17" Nam="2026" Ky="4" TyLe="13.52" />
+    <S V="17" Nam="2026" Ky="5" Cap="4927" Chuan="4206" />
+    <S V="17" Nam="2026" Ky="6" Cap="4566" Chuan="3868" />
+    <S V="17" Nam="2026" Ky="7" Cap="4468" Chuan="4004" />
+    <S V="17" Nam="2026" Ky="8" Cap="4061" Chuan="3126" />
+    <S V="17" Nam="2026" Ky="9" Cap="4986" Chuan="4000" />
+    <S V="18" Nam="2026" Ky="1" Cap="540" Chuan="495" />
+    <S V="18" Nam="2026" Ky="10" Cap="737" Chuan="655" />
+    <S V="18" Nam="2026" Ky="11" Cap="598" Chuan="554" />
+    <S V="18" Nam="2026" Ky="12" Cap="693" Chuan="583" />
+    <S V="18" Nam="2026" Ky="2" Cap="593" Chuan="548" />
+    <S V="18" Nam="2026" Ky="3" Cap="449" Chuan="429" />
+    <S V="18" Nam="2026" Ky="4" TyLe="-0.45" />
+    <S V="18" Nam="2026" Ky="5" Cap="591" Chuan="538" />
+    <S V="18" Nam="2026" Ky="6" Cap="604" Chuan="598" />
+    <S V="18" Nam="2026" Ky="7" Cap="564" Chuan="587" />
+    <S V="18" Nam="2026" Ky="8" Cap="507" Chuan="518" />
+    <S V="18" Nam="2026" Ky="9" Cap="666" Chuan="670" />
+    <S V="19" Nam="2026" Ky="1" Cap="1421" Chuan="1401" />
+    <S V="19" Nam="2026" Ky="10" Cap="1856" Chuan="1528" />
+    <S V="19" Nam="2026" Ky="11" Cap="1656" Chuan="1557" />
+    <S V="19" Nam="2026" Ky="12" Cap="1727" Chuan="1669" />
+    <S V="19" Nam="2026" Ky="2" Cap="1588" Chuan="1528" />
+    <S V="19" Nam="2026" Ky="3" Cap="1400" Chuan="1353" />
+    <S V="19" Nam="2026" Ky="4" Cap="1705" Chuan="1889" />
+    <S V="19" Nam="2026" Ky="5" Cap="1543" Chuan="1745" />
+    <S V="19" Nam="2026" Ky="6" Cap="1733" Chuan="1745" />
+    <S V="19" Nam="2026" Ky="7" Cap="1646" Chuan="1626" />
+    <S V="19" Nam="2026" Ky="8" Cap="1335" Chuan="1452" />
+    <S V="19" Nam="2026" Ky="9" Cap="1533" Chuan="1486" />
+    <S V="1" Nam="2026" Ky="1" Cap="496" Chuan="426" />
+    <S V="1" Nam="2026" Ky="10" Cap="385" Chuan="155" />
+    <S V="1" Nam="2026" Ky="11" Cap="357" Chuan="102" />
+    <S V="1" Nam="2026" Ky="12" Cap="349" Chuan="58" />
+    <S V="1" Nam="2026" Ky="2" Cap="634" Chuan="618" />
+    <S V="1" Nam="2026" Ky="3" Cap="345" Chuan="302" />
+    <S V="1" Nam="2026" Ky="4" TyLe="41.22" />
+    <S V="1" Nam="2026" Ky="5" Cap="430" Chuan="353" />
+    <S V="1" Nam="2026" Ky="6" Cap="533" Chuan="286" />
+    <S V="1" Nam="2026" Ky="7" Cap="319" Chuan="211" />
+    <S V="1" Nam="2026" Ky="8" Cap="478" Chuan="258" />
+    <S V="1" Nam="2026" Ky="9" Cap="458" Chuan="213" />
+    <S V="20" Nam="2026" Ky="10" Cap="6491" Chuan="4292" />
+    <S V="20" Nam="2026" Ky="11" Cap="6350" Chuan="4121" />
+    <S V="20" Nam="2026" Ky="12" Cap="5729" Chuan="4578" />
+    <S V="20" Nam="2026" Ky="6" TyLe="38.596734016053141" />
+    <S V="20" Nam="2026" Ky="7" Cap="5238" Chuan="4305" />
+    <S V="20" Nam="2026" Ky="8" Cap="7018" Chuan="5889" />
+    <S V="20" Nam="2026" Ky="9" Cap="5721" Chuan="4771" />
+    <S V="23" Nam="2026" Ky="12" Cap="3779" Chuan="3706" />
+    <S V="26" Nam="2026" Ky="12" Cap="13005" Chuan="11477" />
+    <S V="27" Nam="2026" Ky="12" Cap="3878" Chuan="3791" />
+    <S V="28" Nam="2026" Ky="12" Cap="22947" Chuan="18260" />
+    <S V="29" Nam="2026" Ky="1" Cap="440684" Chuan="393205" />
+    <S V="29" Nam="2026" Ky="10" Cap="509739" Chuan="415392" />
+    <S V="29" Nam="2026" Ky="11" Cap="496474" Chuan="406026" />
+    <S V="29" Nam="2026" Ky="12" Cap="514269" Chuan="432591" />
+    <S V="29" Nam="2026" Ky="2" Cap="511887" Chuan="415790" />
+    <S V="29" Nam="2026" Ky="3" Cap="501878" Chuan="344234" />
+    <S V="29" Nam="2026" Ky="4" Cap="576335" Chuan="525688" />
+    <S V="29" Nam="2026" Ky="5" Cap="580654" Chuan="471712" />
+    <S V="29" Nam="2026" Ky="6" Cap="569939" Chuan="465603" />
+    <S V="29" Nam="2026" Ky="7" Cap="572924" Chuan="440388" />
+    <S V="29" Nam="2026" Ky="8" Cap="503943" Chuan="401831" />
+    <S V="29" Nam="2026" Ky="9" Cap="521828" Chuan="439014" />
+    <S V="2" Nam="2026" Ky="10" Cap="4964" Chuan="3922" />
+    <S V="2" Nam="2026" Ky="11" Cap="5695" Chuan="4418" />
+    <S V="2" Nam="2026" Ky="12" Cap="5127" Chuan="4324" />
+    <S V="3" Nam="2026" Ky="10" Cap="1290" Chuan="1478" />
+    <S V="3" Nam="2026" Ky="11" Cap="1431" Chuan="1652" />
+    <S V="3" Nam="2026" Ky="12" Cap="1634.8740523355341" Chuan="1337" />
+    <S V="4" Nam="2026" Ky="10" Cap="2411" Chuan="2286" />
+    <S V="4" Nam="2026" Ky="11" Cap="2572" Chuan="1730" />
+    <S V="4" Nam="2026" Ky="12" Cap="2095" Chuan="1890" />
+    <S V="5" Nam="2026" Ky="11" Cap="2280" Chuan="1368" />
+    <S V="5" Nam="2026" Ky="12" Cap="2803" Chuan="1295" />
+    <S V="6" Nam="2026" Ky="11" Cap="4138" Chuan="1536" />
+    <S V="6" Nam="2026" Ky="12" Cap="1989" Chuan="1494" />
+  </SoLieu>
+  <GhiChu>
+    <G Doi="1" Nam="2026">
+      <D>- KDC DIC kỳ 12 điều chỉnh chuẩn thu từ 6 hộ xuống 4 hộ (do trước đây lấy dư 2 hộ mặt ngoài Võ Nguyên Giáp)</D>
+      <D>- Vùng Vườn Bông (Kênh Cơ Nhì) thất thoát tăng</D>
+      <D>- Vùng vườn bông (hẻm trường học) ngày 30/10 thay TLK do chạy nhanh thất thoát kỳ 12 ghi nhận 24,89%</D>
+      <D>- Vùng DMZ Ba Liên - Cầu Mới và Kênh Chùa tỷ lệ thất thoát cao</D>
+      <D>- Vùng Cầu Miếu - Vị Thuỷ tỷ lệ thất thoát cao</D>
+    </G>
+  </GhiChu>
+</ThatThoatDma>
