@@ -259,7 +259,8 @@ namespace ToolkitIT
         /// <summary>Hardware ID / Compatible ID đủ cụ thể (có mã hãng / mã thiết bị) để so với tệp .inf.</summary>
         static bool CuThe(string id)
         {
-            return id.Contains("VEN_") || id.Contains("VID_") || id.Contains("DEV_") || id.StartsWith("ACPI\\");
+            return id.Contains("VEN_") || id.Contains("VID_") || id.Contains("DEV_") || id.StartsWith("ACPI\\") ||
+                   id.StartsWith("USBPRINT\\") || id.StartsWith("WSDPRINT\\") || id.StartsWith("LPTENUM\\") || id.StartsWith("DOT4PRT\\");
         }
 
         /// <summary>Bảng mã thiết bị của máy: Hardware ID → thiết bị.</summary>
@@ -291,12 +292,12 @@ namespace ToolkitIT
         }
 
         static readonly Regex MA_INF = new Regex(
-            @"(?<![A-Za-z0-9_\\])(?:PCI|USB|HDAUDIO|ACPI|HID|INTELAUDIO|DISPLAY|BTH|BTHENUM|BTHLEDEVICE|SD|SWD|SCSI|SDIO|NVME|UEFI|MEI|IDE|UMB)\\[A-Za-z0-9_&\-\.]+",
+            @"(?<![A-Za-z0-9_\\])(?:PCI|USB|HDAUDIO|ACPI|HID|INTELAUDIO|DISPLAY|BTH|BTHENUM|BTHLEDEVICE|SD|SWD|SCSI|SDIO|NVME|UEFI|MEI|IDE|UMB|USBPRINT|WSDPRINT|LPTENUM|DOT4PRT)\\[A-Za-z0-9_&\-\.]+",
             RegexOptions.IgnoreCase);
         static readonly Regex DRIVER_VER = new Regex(@"^\s*DriverVer\s*=\s*([^;\r\n]+)", RegexOptions.IgnoreCase | RegexOptions.Multiline);
         static readonly Regex LOP = new Regex(@"^\s*Class\s*=\s*""?([A-Za-z0-9_]+)", RegexOptions.IgnoreCase | RegexOptions.Multiline);
 
-        static bool BoQuaTheoKienTruc(string duongDan)
+        public static bool BoQuaTheoKienTruc(string duongDan)
         {
             if (!Environment.Is64BitOperatingSystem) return false;
             foreach (string phan in duongDan.ToUpperInvariant().Split('\\', '/'))
@@ -304,12 +305,13 @@ namespace ToolkitIT
             return false;
         }
 
-        static void TimInf(string thuMuc, List<string> kq, int sau)
+        public static void TimInf(string thuMuc, List<string> kq, int sau)
         {
             if (sau > 12 || kq.Count > 50000) return;
             try
             {
-                kq.AddRange(Directory.GetFiles(thuMuc, "*.inf"));
+                foreach (string f in Directory.GetFiles(thuMuc))
+                    if (f.EndsWith(".inf", StringComparison.OrdinalIgnoreCase)) kq.Add(f);   // cả .INF viết hoa
                 foreach (string d in Directory.GetDirectories(thuMuc))
                 {
                     try { if ((File.GetAttributes(d) & FileAttributes.ReparsePoint) != 0) continue; }

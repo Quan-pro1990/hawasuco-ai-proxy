@@ -21,6 +21,7 @@ namespace ToolkitIT
             tab.Them("Tạo user chia sẻ - LAN", Ic.NguoiDung, new TabTaiKhoan());
             tab.Them("Fix chia sẻ dữ liệu", Ic.ThuMuc, new TabChiaSe());
             tab.Them("Sửa lỗi Scan", Ic.Quet, new TabScan());
+            tab.Them("Cài driver máy in", Ic.TaiVe, new TabDriverMayIn());
             Ui.ThemFill(this, tab);
             tab.DoiTab += (s, e) =>
             {

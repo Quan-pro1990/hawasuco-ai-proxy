@@ -1,4 +1,4 @@
-﻿IT TOOLKIT 1.1.0 - Bộ công cụ kỹ thuật viên cho Windows 10 / 11
+﻿IT TOOLKIT 1.2.0 - Bộ công cụ kỹ thuật viên cho Windows 10 / 11
 =================================================================
 
 CÁCH CHẠY

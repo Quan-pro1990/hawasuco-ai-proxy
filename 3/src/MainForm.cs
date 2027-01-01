@@ -100,7 +100,7 @@ namespace ToolkitIT
             ThemMenu("Bản quyền - Gỡ crack", Ic.Quyen, Tone.Vang, "Kiểm tra bản quyền, nhập key, gỡ dấu vết crack / KMS lậu", () => new TrangBanQuyen());
             ThemMenu("Tiện ích - Sửa lỗi Win", Ic.SuaChua, Tone.Do, "Sửa lỗi hệ thống, dọn dẹp, mạng, tùy chỉnh Windows", () => new TrangTienIch());
             ThemMenu("BitLocker - EFS", Ic.Khoa, Tone.Xam, "Tắt / tạm dừng BitLocker, khóa khôi phục, giải mã EFS", () => new TrangBitLocker());
-            ThemMenu("Máy in - Chia sẻ LAN", Ic.MayIn, Tone.Xanh, "Sửa lỗi máy in mạng, chia sẻ dữ liệu, tài khoản LAN, scan", () => new TrangMayIn());
+            ThemMenu("Máy in - Chia sẻ LAN", Ic.MayIn, Tone.Xanh, "Cài driver máy in các hãng, sửa lỗi máy in mạng, chia sẻ dữ liệu, tài khoản LAN, scan", () => new TrangMayIn());
             ThemMenu("Kho phần mềm", Ic.Apps, Tone.Tim, "Cài phần mềm miễn phí bằng winget, tải ISO / driver chính hãng", () => new TrangPhanMem());
 
             // ---- khung phải: tiêu đề + (trang | nhật ký) ----

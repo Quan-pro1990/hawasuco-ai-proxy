@@ -11,7 +11,7 @@ driver, sao lưu, cài Office, bản quyền, sửa lỗi Windows, BitLocker, **
 
 ## Tải về & chạy
 
-Gói `ITToolkit_1.1.0.zip` có sẵn `ITToolkit.exe` đã biên dịch: giải nén, nhấp đúp `ITToolkit.exe` (xem `DOC_TRUOC.txt`).
+Gói `ITToolkit_1.2.0.zip` có sẵn `ITToolkit.exe` đã biên dịch: giải nén, nhấp đúp `ITToolkit.exe` (xem `DOC_TRUOC.txt`).
 Tệp chưa ký số nên Windows SmartScreen có thể hỏi: *More info → Run anyway* (hoặc *Unblock* tệp .zip trước khi giải nén).
 
 Tự biên dịch lại: chạy `build.bat` (nhấp đúp) trên máy Windows → được `ITToolkit.exe` cạnh tệp `build.bat`
@@ -30,7 +30,7 @@ Tự biên dịch lại: chạy `build.bat` (nhấp đúp) trên máy Windows �
 | **Bản quyền - Gỡ crack** | Trạng thái kích hoạt Windows & Office (kênh Retail / OEM / Volume, 5 ký tự cuối key, máy chủ KMS). Nhập key Windows / Office hợp lệ và kích hoạt online. **Gỡ crack**: quét và gỡ dấu vết KMSpico, KMSAuto, AAct, KMS_VL_ALL... (tác vụ hẹn giờ, dịch vụ, thư mục, hook SppExtComObj, loại trừ Defender, máy chủ KMS lạ). |
 | **Tiện ích - Sửa lỗi Win** | DISM / SFC, reset Windows Update, sửa Microsoft Store, chkdsk, đồng bộ giờ, .NET 3.5; dọn Temp / thùng rác / WinSxS; flush DNS, xin lại IP, reset Winsock, đặt DNS; hiện đuôi tệp, tệp ẩn, This PC, menu chuột phải kiểu cũ Win 11, tắt Fast Startup, nguồn hiệu suất cao; mở nhanh 16 công cụ hệ thống. |
 | **BitLocker - EFS** | Trạng thái mã hóa từng ổ; xem / lưu khóa khôi phục; tắt BitLocker (giải mã), tạm dừng / bật lại; mở khóa ổ bằng khóa khôi phục; chặn Windows tự mã hóa ổ. Tìm và giải mã tệp EFS. |
-| **Máy in - Chia sẻ LAN** | 5 tab, xem bên dưới. |
+| **Máy in - Chia sẻ LAN** | 6 tab, xem bên dưới (có **cài driver máy in các hãng**). |
 | **Kho phần mềm** | Tích chọn rồi cài im lặng hàng loạt bằng winget (Chrome, Cốc Cốc, Foxit, 7-Zip, UltraViewer, AnyDesk, Zoom, VLC, VC++ Runtime, CPU-Z, CrystalDiskInfo, Rufus, Ventoy...), cập nhật tất cả phần mềm, tìm ID phần mềm. Liên kết tải ISO Windows, ODT, Zalo, UniKey. |
 
 ### Máy in - Chia sẻ LAN
@@ -50,6 +50,35 @@ Tự biên dịch lại: chạy `build.bat` (nhấp đúp) trên máy Windows �
    có thể từ chối đăng nhập chia sẻ giữa các máy này).
 5. **Sửa lỗi Scan** — Tạo thư mục nhận scan (Scan to Folder), sửa lỗi máy photocopy không quét vào thư mục được, bật / tắt SMB 1.0
    cho máy đời cũ, khởi động lại dịch vụ WIA, cài Windows Fax and Scan.
+6. **Cài driver máy in** — xem mục *Cài driver máy in các hãng* bên dưới.
+
+#### Cài driver máy in các hãng
+
+**Dò máy in** (bấm *Dò máy in*):
+- máy in cắm **USB**, kể cả máy đang thiếu driver (đọc hãng / model từ mã IEEE-1284 của máy in);
+- máy in Windows thấy qua mạng (**WSD**);
+- máy in **đã cài**, đánh dấu máy đang dùng driver chung của Windows;
+- **quét mạng LAN bằng SNMP** (community `public`, khoảng 3 giây): đọc đúng hãng / model máy in mạng theo IP. Có thể *Thêm máy in theo địa chỉ IP*.
+
+Nhận diện: Canon, HP, Epson, Brother, Samsung, Ricoh, Kyocera, Fujifilm (Fuji Xerox), Xerox, Konica Minolta, Lexmark, Sharp, Toshiba, Pantum, OKI, Dell, Panasonic.
+
+**Nguồn driver** (chọn 1 rồi bấm *Cài driver & thêm máy in*):
+
+| Nguồn | Máy in USB / WSD | Máy in mạng (IP) / đã cài |
+|---|---|---|
+| **Tự động** | Kho driver máy in (khớp **Hardware ID**) → Windows Update (chỉ driver của đúng máy in đó) → Windows tự tạo máy in | Kho driver máy in, khớp theo **tên model** (chọn sẵn driver giống nhất, hỏi lại) |
+| **Tệp tải từ trang hãng** | `.inf`, `.zip`, `.exe` (giải nén bằng 7-Zip, tự cài 7-Zip qua winget nếu thiếu) | như bên trái, rồi chọn model |
+| **Driver chung của Windows** | — | Microsoft **IPP** Class Driver (máy đời mới Mopria / AirPrint), **PCL6** Class Driver (máy laser), **PS** Class Driver |
+
+Máy in mạng: phần mềm tạo cổng TCP/IP chuẩn `IP_<địa chỉ>` (RAW 9100) rồi thêm máy in. Máy in đã cài: đổi sang driver mới, giữ nguyên cổng.
+Nút *Trang driver chính hãng* mở trang tải đúng model trên web hãng; *Driver universal của hãng* mở trang driver dùng chung cả dòng máy
+(Canon Generic Plus UFR II, HP Universal Print Driver, Brother Universal Printer Driver, RICOH PCL6 for Universal Print, Kyocera KX,
+Xerox / FUJIFILM Global Print Driver, Konica Minolta / Lexmark / Sharp / Samsung / Epson Universal Print Driver, Toshiba Universal Printer 2).
+
+**Kho driver máy in**: 1 thư mục chứa driver đã giải nén (mặc định `KhoDriver\MayIn`), xếp tùy ý, vd `MayIn\Canon\LBP2900`.
+Trên máy đã cài đúng driver, bấm *Sao lưu driver máy in vào kho* (chép gói driver của các máy in đang cài, bỏ driver sẵn của Windows)
+để máy khác dùng lại không cần tải. *Giải nén bộ cài của hãng* lấy tệp `.inf` từ bộ cài `.exe` để bỏ vào kho.
+Kho driver máy in nằm trong kho driver chung nên trang **Driver - Thiết bị → Tự động** cũng cài luôn máy in USB đang thiếu driver.
 
 #### Mã lỗi máy in
 
@@ -173,6 +202,8 @@ Tìm ID bằng ô **Tìm trên winget** ở đầu trang (kết quả hiện tro
 | `NhatKy.cs` | Nhật ký dùng chung + chạy tác vụ nền song song |
 | `SuaLoi.cs` | Danh mục lỗi máy in / chia sẻ LAN và các bước sửa |
 | `WinPE.cs` | Dựng WinPE từ Windows RE, mục khởi động ramdisk 1 lần (bcdedit), kịch bản Ghost chạy trong WinPE |
+| `DriverTuDong.cs` | Nhận diện máy / main, kho driver offline (lọc theo Hardware ID), Windows Update, công cụ hãng Dell / Lenovo / HP |
+| `DriverMayIn.cs`, `Snmp.cs` | Dò máy in (USB / WSD / đã cài / SNMP), đọc tệp .inf máy in, khớp model, cài driver máy in các hãng |
 | `TaiKhoan.cs` | Windows Credentials (Credential Manager), tài khoản cục bộ |
 | `HopThoai.cs` | Hộp thoại nhập liệu, cửa sổ xem nội dung |
 | `Trang*.cs` | Từng trang chức năng |
