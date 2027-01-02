@@ -326,16 +326,32 @@ namespace ToolkitIT
         protected override void OnTextChanged(EventArgs e) { base.OnTextChanged(e); TinhCao(); }
         protected override void OnFontChanged(EventArgs e) { base.OnFontChanged(e); TinhCao(); }
 
+        int DoCao(int rong)
+        {
+            return TextRenderer.MeasureText(Text ?? "", Font, new Size(Math.Max(1, rong - Padding.Horizontal - 2), int.MaxValue),
+                TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.TextBoxControl).Height + Padding.Vertical;
+        }
+
+        /// <summary>Chiều cao khi xuống dòng theo chiều rộng được đề nghị — bảng (TableLayoutPanel) dùng để xếp đủ chỗ.</summary>
+        public override Size GetPreferredSize(Size deNghi)
+        {
+            int w = deNghi.Width > 4 && deNghi.Width < 100000 ? deNghi.Width : Width;
+            return new Size(w, w > 4 ? DoCao(w) : Height);
+        }
+
         void TinhCao()
         {
             if (Width <= 4) return;
-            int h = TextRenderer.MeasureText(Text ?? "", Font, new Size(Width - Padding.Horizontal - 2, int.MaxValue),
-                TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.TextBoxControl).Height + Padding.Vertical;
+            int h = DoCao(Width);
             if (h == Height) return;
-            Height = h;
+            // Trong ô bảng (Dock Fill) bảng cha quyết định chiều cao theo GetPreferredSize: gán Height ở đây
+            // chỉ làm 2 bên giành nhau → chỉ nhờ bảng xếp lại.
+            if (Dock != DockStyle.Fill) Height = h;
             // Chữ đổi số dòng thường xảy ra NGAY TRONG lúc thẻ cha đang xếp bố cục (vừa gán chiều rộng),
             // lúc đó lệnh xếp lại bị bỏ qua → hẹn xếp lại các khung cha tự co giãn sau khi lượt hiện tại xong.
-            if (henXepLai || !IsHandleCreated) return;
+            // Không hẹn lại cho cùng 1 chiều cao: chặn vòng lặp xếp lại vô tận nếu khung cha vẫn ép chiều cao khác.
+            if (henXepLai || !IsHandleCreated || h == caoDaHen) return;
+            caoDaHen = h;
             henXepLai = true;
             BeginInvoke((Action)(() =>
             {
@@ -349,6 +365,7 @@ namespace ToolkitIT
         }
 
         bool henXepLai;
+        int caoDaHen = -1;
     }
 
     /// <summary>Khung ghi chú nền màu (lưu ý quan trọng, cảnh báo).</summary>

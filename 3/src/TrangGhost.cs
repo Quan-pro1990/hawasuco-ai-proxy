@@ -18,6 +18,11 @@ namespace ToolkitIT
 
         public long DaDung { get { return Math.Max(0, KichThuoc - ConTrong); } }
 
+        public override string ToString()
+        {
+            return MoTa() + (LaWindows ? "  — Windows đang chạy" : "");
+        }
+
         public string MoTa()
         {
             return "Disk " + Dia + " - Partition " + So + (Chu.Length > 0 ? " (" + Chu + ":" : " (") +
@@ -26,7 +31,7 @@ namespace ToolkitIT
     }
 
     /// <summary>Trang Ghost - Acronis: sao lưu / bung tệp .gho (Ghost) và .tib (Acronis True Image).</summary>
-    public class TrangGhost : TrangCuon
+    public partial class TrangGhost : TrangCuon
     {
         readonly TextBox oGhost, oAcronis, oAnh;
         readonly DataGridView luoi;
@@ -39,6 +44,8 @@ namespace ToolkitIT
 
         public TrangGhost()
         {
+            Them(TaoTheBungWindows());
+
             // ---- công cụ ----
             TheBo cc = TheBo.TuCao();
             Ui.ThemDuoi(cc, new TieuDe("Công cụ Ghost / Acronis của bạn", Ic.CaiDat, Tone.Xam));
@@ -291,6 +298,7 @@ foreach ($p in (Get-Partition | Sort-Object DiskNumber, PartitionNumber)) {
                 }
                 if (ds.Count == 0) NhatKy.Chung.Canh("Không đọc được danh sách phân vùng.");
                 CapNhatChon();
+                CapNhatDich(ds);
             });
         }
 

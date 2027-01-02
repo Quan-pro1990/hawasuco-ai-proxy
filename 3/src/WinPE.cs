@@ -17,6 +17,12 @@ namespace ToolkitIT
         public int PvTrongAnh = 1;      // phân vùng số mấy trong tệp .gho (bung)
         public bool KiemTra = true;     // -chkimg sau khi sao lưu
         public bool TuDong;             // tự chạy lệnh Ghost (không cần chọn tay)
+        public bool ApWim;              // bung tệp .wim / .esd bằng DISM (không cần Ghost)
+        public int WimIndex = 1;        // bản Windows trong tệp .wim / .esd
+        public bool GiuDriver;          // sao lưu driver máy này rồi nạp vào Windows vừa bung
+        public bool TuKhoiDongLai;      // xong tự khởi động lại (có lỗi thì vẫn dừng chờ đọc)
+        public bool BungWindows;        // luồng "Bung Windows 1 nút": sửa khởi động cho Windows vừa bung
+        internal string ThuMucDriver = "";   // \ITTK_Driver\... trên ổ chứa tệp ảnh (tính 1 lần khi chuẩn bị)
     }
 
     /// <summary>
@@ -217,7 +223,7 @@ namespace ToolkitIT
             {
                 string dir = Path.Combine(ThuMucMount, "ITToolkit");
                 Directory.CreateDirectory(dir);
-                File.Copy(ghost, Path.Combine(dir, "ghost64.exe"), true);
+                if (ghost != null) File.Copy(ghost, Path.Combine(dir, "ghost64.exe"), true);
                 File.WriteAllText(Path.Combine(dir, "chay.cmd"), KICH_BAN.Replace("\r\n", "\n").Replace("\n", "\r\n"), Encoding.ASCII);
                 File.WriteAllText(Path.Combine(dir, "job.cmd"), job, Encoding.ASCII);
                 GhiTepHeThong(log, Path.Combine(ThuMucMount, @"Windows\System32\winpeshl.ini"),
@@ -263,11 +269,20 @@ namespace ToolkitIT
             KiemTraTrong(2048);
             TaoThuMuc();
             string id = Guid.NewGuid().ToString("N").Substring(0, 8).ToUpperInvariant();
+            v.ThuMucDriver = v.GiuDriver ? ThuMucDriverTuongDoi(id) : "";
             string[] bcd = TaoMucKhoiDong(log);
             try
             {
                 TaoWimGhost(log, v.Ghost, TaoJob(v, id, bcd));
                 ChepSdi(log, null);
+                if (v.GiuDriver)
+                {
+                    log.Ghi("Sao lưu driver của máy này để nạp vào Windows mới...");
+                    string thuDriver = chuAnh + ":" + v.ThuMucDriver;
+                    Directory.CreateDirectory(thuDriver);
+                    int ma = HeThong.Chay(log, HeThong.Exe("pnputil.exe"), "/export-driver * " + HeThong.Nhay(thuDriver));
+                    if (ma != 0) throw new LoiTacVu("Sao lưu driver lỗi " + ma + " — bỏ tích \"Giữ driver\" nếu không cần.");
+                }
                 File.WriteAllText(pv.Chu + ":\\ITTK_PV_" + id + ".txt", "IT Toolkit - danh dau phan vung, tu xoa sau khi xong.");
                 File.WriteAllText(chuAnh + ":\\ITTK_ANH_" + id + ".txt", "IT Toolkit - danh dau o chua tep anh, tu xoa sau khi xong.");
                 if (v.SaoLuu) Directory.CreateDirectory(Path.GetDirectoryName(v.TepAnh));
@@ -278,6 +293,13 @@ namespace ToolkitIT
                 XoaMucKhoiDong(log);
                 throw;
             }
+        }
+
+        /// <summary>Thư mục driver sao lưu (trên phân vùng chứa tệp ảnh): \ITTK_Driver\TENMAY_yyyyMMdd_ID</summary>
+        static string ThuMucDriverTuongDoi(string id)
+        {
+            string may = Regex.Replace(HeThong.KhongDau(Environment.MachineName), "[^A-Za-z0-9_-]", "");
+            return "\\ITTK_Driver\\" + (may.Length > 0 ? may : "May") + "_" + DateTime.Now.ToString("yyyyMMdd") + "_" + id;
         }
 
         static string Bien(string ten, string giaTri)
@@ -294,7 +316,12 @@ namespace ToolkitIT
             string nhan = HeThong.KhongDau(pv.Nhan);
             var sb = new StringBuilder("@echo off\r\n");
             sb.Append(Bien("ID", id));
-            sb.Append(Bien("CONGVIEC", v.SaoLuu ? "BACKUP" : "RESTORE"));
+            sb.Append(Bien("CONGVIEC", v.ApWim ? "APPLYWIM" : v.SaoLuu ? "BACKUP" : "RESTORE"));
+            sb.Append(Bien("WIMINDEX", v.WimIndex.ToString()));
+            sb.Append(Bien("DRV", v.ThuMucDriver));
+            sb.Append(Bien("TUKHOIDONG", v.TuKhoiDongLai ? "1" : "0"));
+            // bung vào phân vùng khác ổ Windows đang chạy: thêm mục khởi động, giữ Windows hiện tại làm mặc định
+            sb.Append(Bien("BCDBOOT_THEM", pv.LaWindows ? "" : "/d /addlast"));
             sb.Append(Bien("DISK", pv.Dia.ToString()));
             sb.Append(Bien("PART", pv.So.ToString()));
             sb.Append(Bien("CHU_PV", pv.Chu));
@@ -305,7 +332,7 @@ namespace ToolkitIT
             sb.Append(Bien("NEN", v.Nen.ToString()));
             sb.Append(Bien("KIEMTRA", v.KiemTra ? "1" : "0"));
             sb.Append(Bien("TUDONG", v.TuDong ? "1" : "0"));
-            sb.Append(Bien("SUA_KHOIDONG", !v.SaoLuu && pv.LaWindows ? "1" : "0"));
+            sb.Append(Bien("SUA_KHOIDONG", !v.SaoLuu && (pv.LaWindows || v.BungWindows) ? "1" : "0"));
             sb.Append(Bien("NHAN_PV", nhan.Length > 0 ? nhan : "khong nhan"));
             sb.Append(Bien("PV_GB", (pv.KichThuoc / 1073741824.0).ToString("0", System.Globalization.CultureInfo.InvariantCulture)));
             sb.Append(Bien("DIA_GB", (pv.DiaKichThuoc / 1073741824.0).ToString("0", System.Globalization.CultureInfo.InvariantCulture)));
@@ -313,6 +340,7 @@ namespace ToolkitIT
             sb.Append(Bien("BCD_OS", bcd[1]));
             sb.Append(Bien("TOMTAT", v.SaoLuu
                 ? "SAO LUU phan vung " + pv.Chu + ": ra tep " + v.TepAnh.ToUpperInvariant()
+                : v.ApWim ? "BUNG WINDOWS tu " + v.TepAnh.ToUpperInvariant() + " - ban so " + v.WimIndex + " - vao phan vung " + pv.Chu + ":"
                 : "BUNG tep " + v.TepAnh.ToUpperInvariant() + " vao phan vung " + pv.Chu + ":"));
             return sb.ToString();
         }
@@ -400,6 +428,7 @@ cd /d X:\ITToolkit
 call X:\ITToolkit\job.cmd
 set /a GDISK=DISK+1
 set ""KQ=1""
+set ""LOI=""
 cls
 echo ==================================================================
 echo   IT TOOLKIT - WinPE
@@ -419,6 +448,7 @@ if not defined O_ANH goto khongthay
 echo Phan vung can thao tac : !O_PV!:   - trong Windows la %CHU_PV%:, Disk %DISK% Partition %PART%
 echo O chua tep anh         : !O_ANH!:   - trong Windows la %CHU_ANH%:
 echo.
+if /i ""%CONGVIEC%""==""APPLYWIM"" goto apwim
 rem Xac minh: Disk/Partition (so cua Windows) dung la phan vung co tep danh dau
 > X:\ITToolkit\dp.txt echo select disk %DISK%
 >> X:\ITToolkit\dp.txt echo select partition %PART%
@@ -484,16 +514,56 @@ goto sau_ghost
 
 :sau_ghost
 echo.
-if ""!KQ!""==""0"" (echo Ghost da chay xong.) else (echo [CANH BAO] Ghost ket thuc voi ma !KQ!.)
+if ""!KQ!""==""0"" (echo Ghost da chay xong.) else (echo [CANH BAO] Ghost ket thuc voi ma !KQ!. & set ""LOI=1"")
 if /i ""%CONGVIEC%""==""BACKUP"" if ""%KIEMTRA%""==""1"" if exist ""!O_ANH!:%ANH%"" (
   echo Kiem tra tep anh...
   X:\ITToolkit\ghost64.exe -chkimg,!O_ANH!:%ANH% -batch
   if errorlevel 1 (echo [LOI] Tep anh bi loi.) else (echo Tep anh hop le.)
 )
 if ""%SUA_KHOIDONG%""==""1"" if exist ""!O_PV!:\Windows\System32\winload.*"" (
+  if defined DRV call :napdriver
   echo Cap nhat tep khoi dong cho Windows vua bung - bcdboot...
-  bcdboot !O_PV!:\Windows
+  bcdboot !O_PV!:\Windows %BCDBOOT_THEM%
 )
+goto dondep
+
+:apwim
+rem Bung tep .wim / .esd bang DISM: kiem tra moi thu TRUOC khi dinh dang, loi thi phan vung chua bi dong toi
+if not exist X:\Windows\System32\dism.exe (
+  echo [LOI] WinPE khong co DISM nen khong bung duoc tep .wim. Phan vung !O_PV!: CHUA bi dong toi.
+  set ""LOI=1""
+  goto dondep
+)
+echo Kiem tra tep anh !O_ANH!:%ANH% - ban so %WIMINDEX% ...
+dism /Get-WimInfo /WimFile:""!O_ANH!:%ANH%"" /Index:%WIMINDEX% > X:\ITToolkit\wiminfo.txt 2>&1
+if errorlevel 1 (
+  type X:\ITToolkit\wiminfo.txt
+  echo [LOI] Khong doc duoc tep anh hoac ban Windows so %WIMINDEX%. Phan vung !O_PV!: CHUA bi dong toi.
+  set ""LOI=1""
+  goto dondep
+)
+type X:\ITToolkit\wiminfo.txt
+echo.
+echo Dinh dang lai phan vung !O_PV!: - NTFS, nhan Windows ...
+> X:\ITToolkit\fmt.txt echo select volume !O_PV!
+>> X:\ITToolkit\fmt.txt echo format fs=ntfs quick label=Windows
+diskpart /s X:\ITToolkit\fmt.txt
+if errorlevel 1 (
+  echo [LOI] Khong dinh dang duoc phan vung !O_PV!:.
+  set ""LOI=1""
+  goto dondep
+)
+echo Bung Windows bang DISM - thuong 5 den 20 phut ...
+dism /Apply-Image /ImageFile:""!O_ANH!:%ANH%"" /Index:%WIMINDEX% /ApplyDir:!O_PV!:\
+set ""KQ=!errorlevel!""
+if not ""!KQ!""==""0"" (
+  echo [LOI] DISM bung loi - ma !KQ!.
+  set ""LOI=1""
+  goto dondep
+)
+if defined DRV call :napdriver
+echo Tao tep khoi dong cho Windows vua bung - bcdboot...
+bcdboot !O_PV!:\Windows %BCDBOOT_THEM%
 goto dondep
 
 :khongthay
@@ -501,6 +571,8 @@ echo [LOI] Khong tim thay phan vung can thao tac hoac o chua tep anh trong WinPE
 echo       Co the WinPE thieu driver o cung - Intel RST / VMD, RAID - hoac o bi ma hoa BitLocker.
 echo.
 set ""CHON=""
+set ""LOI=1""
+if /i ""%CONGVIEC%""==""APPLYWIM"" goto dondep
 set /p ""CHON=Go G roi Enter de mo Ghost chon tay, chi Enter de khoi dong lai: ""
 if /i ""!CHON!""==""G"" X:\ITToolkit\ghost64.exe
 goto dondep
@@ -511,9 +583,21 @@ if defined O_PV del /f /q ""!O_PV!:\ITTK_PV_%ID%.txt"" >nul 2>&1
 bcdedit /delete %BCD_OS% /f >nul 2>&1
 bcdedit /delete %BCD_DEV% /f >nul 2>&1
 echo.
+if ""%TUKHOIDONG%""==""1"" if not ""!LOI!""==""1"" (
+  echo XONG. Tu khoi dong lai sau 15 giay...
+  ping -n 16 127.0.0.1 >nul
+  wpeutil reboot
+  exit /b
+)
 echo XONG. Nhan phim bat ky de khoi dong lai may.
 pause >nul
 wpeutil reboot
+exit /b
+
+:napdriver
+echo Nap driver cua may cu vao Windows moi ...
+dism /Image:!O_PV!:\ /Add-Driver /Driver:""!O_ANH!:%DRV%"" /Recurse
+exit /b 0
 ";
     }
 }

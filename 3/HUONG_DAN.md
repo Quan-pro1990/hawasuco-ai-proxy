@@ -11,7 +11,7 @@ driver, sao lưu, cài Office, bản quyền, sửa lỗi Windows, BitLocker, **
 
 ## Tải về & chạy
 
-Gói `ITToolkit_1.2.0.zip` có sẵn `ITToolkit.exe` đã biên dịch: giải nén, nhấp đúp `ITToolkit.exe` (xem `DOC_TRUOC.txt`).
+Gói `ITToolkit_1.3.0.zip` có sẵn `ITToolkit.exe` đã biên dịch: giải nén, nhấp đúp `ITToolkit.exe` (xem `DOC_TRUOC.txt`).
 Tệp chưa ký số nên Windows SmartScreen có thể hỏi: *More info → Run anyway* (hoặc *Unblock* tệp .zip trước khi giải nén).
 
 Tự biên dịch lại: chạy `build.bat` (nhấp đúp) trên máy Windows → được `ITToolkit.exe` cạnh tệp `build.bat`
@@ -25,7 +25,7 @@ Tự biên dịch lại: chạy `build.bat` (nhấp đúp) trên máy Windows �
 | **Tạo USB cài Windows** | Chọn USB + ISO → xóa, định dạng FAT32 (MBR chạy cả UEFI và Legacy, hoặc GPT), chép bộ cài, tự chia `install.wim` > 4 GB, ghi boot code Legacy. Tạo `autounattend.xml`: tài khoản cục bộ, bỏ tài khoản Microsoft, múi giờ Việt Nam, tùy chọn bỏ kiểm tra TPM / Secure Boot / RAM. Chỉ nhận ổ USB, không nhận ổ đang chứa Windows, phải gõ `XOA` để xác nhận. |
 | **Driver - Thiết bị** | **Tự dò tìm & cài driver theo dòng máy / main** (nhận diện máy hãng hay main rời, chạy lần lượt kho driver offline → Windows Update → công cụ hãng Dell / Lenovo / HP). Tìm & cài driver Windows Update theo từng driver. Kho driver offline theo `Hãng\Model`, lọc theo Hardware ID, sao lưu driver máy vào kho. Thiết bị thiếu driver, tìm theo Hardware ID, sao lưu / cài lại cả thư mục driver. Xem mục bên dưới. |
 | **Sao lưu - Phục hồi** | Tạo điểm khôi phục (tự bật System Protection), mở System Restore. Sao lưu / phục hồi dữ liệu người dùng (Desktop, Documents, Downloads, trình duyệt Chrome / Edge / Cốc Cốc / Firefox, Zalo PC, Outlook...) bằng `robocopy`. Sao lưu / phục hồi Wi-Fi kèm mật khẩu. |
-| **Ghost - Acronis** | Sao lưu / bung tệp **.gho** bằng Ghost qua WinPE tự dựng (không cần USB), kiểm tra tệp .gho, Ghost Explorer. Mở / bung tệp **.tib / .tibx** bằng Acronis True Image. Khởi động 1 lần vào WinPE cứu hộ của bạn (.wim / .iso). Xem mục bên dưới. |
+| **Ghost - Acronis** | **Bung Windows 1 nút** thẳng từ tệp **.gho / .wim / .esd / .iso** (tự chọn ổ Windows, tự sửa khởi động, giữ driver máy). Sao lưu / bung tệp **.gho** bằng Ghost qua WinPE tự dựng (không cần USB), kiểm tra tệp .gho, Ghost Explorer. Mở / bung tệp **.tib / .tibx** bằng Acronis True Image. Khởi động 1 lần vào WinPE cứu hộ của bạn (.wim / .iso). Xem mục bên dưới. |
 | **Cài đặt Office** | Office Deployment Tool chính hãng của Microsoft: Microsoft 365, Office LTSC 2024 / 2021 / 2019, Home 2024; chọn 32/64-bit, tiếng Việt / Anh, chọn ứng dụng; cài ngay, tải bộ cài offline (kèm `CaiDat.cmd`), gỡ sạch Office. |
 | **Bản quyền - Gỡ crack** | Trạng thái kích hoạt Windows & Office (kênh Retail / OEM / Volume, 5 ký tự cuối key, máy chủ KMS). Nhập key Windows / Office hợp lệ và kích hoạt online. **Gỡ crack**: quét và gỡ dấu vết KMSpico, KMSAuto, AAct, KMS_VL_ALL... (tác vụ hẹn giờ, dịch vụ, thư mục, hook SppExtComObj, loại trừ Defender, máy chủ KMS lạ). |
 | **Tiện ích - Sửa lỗi Win** | DISM / SFC, reset Windows Update, sửa Microsoft Store, chkdsk, đồng bộ giờ, .NET 3.5; dọn Temp / thùng rác / WinSxS; flush DNS, xin lại IP, reset Winsock, đặt DNS; hiện đuôi tệp, tệp ẩn, This PC, menu chuột phải kiểu cũ Win 11, tắt Fast Startup, nguồn hiệu suất cao; mở nhanh 16 công cụ hệ thống. |
@@ -137,6 +137,27 @@ Tab **Tự động theo dòng máy / main** nhận diện máy rồi chạy lầ
 nên IT Toolkit **điều khiển ghost64.exe / Acronis của bạn** chứ không tự đọc tệp. Phần mềm không kèm sẵn Ghost / Acronis
 (có bản quyền): chọn đường dẫn ở thẻ *Công cụ*, hoặc đặt `ghost64.exe` vào thư mục `Tools` cạnh `ITToolkit.exe` để tự nhận.
 
+**Bung Windows từ tệp ghost / bộ cài (1 nút)** — thẻ đầu trang:
+
+1. Chọn tệp: **`.gho`** (bản ghost Windows, cần `ghost64.exe`), **`.wim` / `.esd`** (bản ghost dạng WIM, `install.wim`),
+   hoặc **`.iso`** bộ cài Windows (tự lấy `sources\install.wim` / `install.esd`). Với .wim / .esd / .iso, phần mềm đọc danh sách
+   bản Windows trong tệp (Home, Pro...) và chọn sẵn bản Pro.
+2. *Bung vào phân vùng*: mặc định là **ổ Windows đang chạy** (chỉ liệt kê phân vùng NTFS có chữ ổ, bỏ EFI / MSR / Recovery).
+3. Tùy chọn: **Giữ driver của máy này** (sao lưu driver bằng `pnputil /export-driver` rồi nạp vào Windows mới bằng DISM — nên dùng
+   khi bung bản ghost của máy khác), **Xong tự khởi động lại vào Windows mới**.
+4. Bấm **Bung Windows**, gõ `BUNG` để xác nhận. Phần mềm tự làm:
+
+| Tệp | Bung vào ổ Windows đang chạy | Bung vào phân vùng khác |
+|---|---|---|
+| `.gho` | Khởi động lại vào WinPE → kiểm tra số phân vùng bằng `diskpart` → Ghost bung (Ghost hỏi xác nhận lần cuối) → nạp driver → `bcdboot` → tự khởi động lại vào Windows mới | như bên trái; `bcdboot /d /addlast` thêm Windows mới vào menu khởi động, Windows cũ vẫn mặc định |
+| `.wim` / `.esd` | Khởi động lại vào WinPE → kiểm tra tệp đọc được → định dạng NTFS → `dism /Apply-Image` → nạp driver → `bcdboot` → tự khởi động lại | **Làm ngay trong Windows, không khởi động lại**: định dạng → DISM bung → nạp driver → thêm mục khởi động (cài Windows song song) |
+| `.iso` | Chép `install.wim` / `.esd` ra ổ khác còn trống ≥ 8 GB (`X:\ITTK_Win`, WinPE không mở được ISO) rồi làm như `.wim` | như `.wim` (đọc thẳng từ ISO) |
+
+Bung .wim / .esd xác định phân vùng theo **chữ ổ** (tệp đánh dấu), không phụ thuộc cách Ghost đánh số phân vùng, và kiểm tra tệp
+đọc được **trước** khi định dạng — lỗi thì phân vùng chưa bị đụng tới. Có lỗi thì WinPE dừng chờ đọc, không tự khởi động lại.
+Tệp ghost / bộ cài phải nằm ở ổ khác ổ đích; đường dẫn .gho / .wim chỉ dùng chữ không dấu. **Dữ liệu trên ổ đích bị xóa hết** —
+sao lưu Desktop / Documents / Zalo... trước (trang Sao lưu - Phục hồi). Driver sao lưu nằm ở `ITTK_Driver\` trên ổ chứa tệp ảnh.
+
 **Sao lưu / bung .gho (kể cả ổ Windows đang chạy, không cần USB boot):**
 
 1. Chọn phân vùng trong bảng, chọn *Sao lưu* hoặc *Bung*, chọn tệp `.gho` (nằm ở phân vùng **khác**; đường dẫn không dấu,
@@ -189,6 +210,8 @@ Tìm ID bằng ô **Tìm trên winget** ở đầu trang (kết quả hiện tro
 - `C:\ProgramData\ITToolkit\Office\` — setup.exe của Office Deployment Tool và tệp cấu hình.
 - `C:\ITToolkitPE\` — WinPE tạm cho Ghost / WinPE của bạn (`pe.wim`, `boot.sdi`, bản sao `winre.wim`); xóa bằng nút *Hủy lịch / dọn tệp WinPE*.
 - `ITTK_*.txt` ở gốc các ổ — tệp đánh dấu để WinPE nhận đúng ổ, tự xóa khi xong.
+- `ITTK_Driver\` (ổ chứa tệp ảnh) — driver của máy sao lưu khi bung Windows có *Giữ driver*; xóa tay khi không cần.
+- `ITTK_Win\` (ổ khác ổ đích) — `install.wim` / `.esd` chép từ ISO để WinPE bung; xóa tay sau khi bung xong.
 - `%AppData%\ITToolkit\caidat.ini` — giao diện sáng / tối, trang mở gần nhất, chiều cao ô nhật ký, đường dẫn Ghost / Acronis.
 
 ## Mã nguồn (`src`)
@@ -203,6 +226,7 @@ Tìm ID bằng ô **Tìm trên winget** ở đầu trang (kết quả hiện tro
 | `SuaLoi.cs` | Danh mục lỗi máy in / chia sẻ LAN và các bước sửa |
 | `WinPE.cs` | Dựng WinPE từ Windows RE, mục khởi động ramdisk 1 lần (bcdedit), kịch bản Ghost chạy trong WinPE |
 | `DriverTuDong.cs` | Nhận diện máy / main, kho driver offline (lọc theo Hardware ID), Windows Update, công cụ hãng Dell / Lenovo / HP |
+| `BungWindows.cs`, `TrangGhost2.cs` | Bung Windows 1 nút: đọc bản Windows trong .wim / .esd / .iso, chép từ ISO, bung bằng DISM ngay trong Windows |
 | `DriverMayIn.cs`, `Snmp.cs` | Dò máy in (USB / WSD / đã cài / SNMP), đọc tệp .inf máy in, khớp model, cài driver máy in các hãng |
 | `TaiKhoan.cs` | Windows Credentials (Credential Manager), tài khoản cục bộ |
 | `HopThoai.cs` | Hộp thoại nhập liệu, cửa sổ xem nội dung |

@@ -11,7 +11,7 @@ namespace ToolkitIT
     public static class UngDung
     {
         public const string Ten = "IT Toolkit";
-        public const string PhienBan = "1.2.0";
+        public const string PhienBan = "1.3.0";
         public const string MoTa = "Bộ công cụ kỹ thuật viên";
     }
 
